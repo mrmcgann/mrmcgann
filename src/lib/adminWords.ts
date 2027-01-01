@@ -19,6 +19,7 @@ export const ADMIN_WORDS = {
   unknownSetting: "Unknown setting.",
   noValue: "Nothing to save.",
   noRetries: "There were no failed messages to retry.",
+  nothingHeld: "Nothing's holding the database up now.",
 } as const;
 
 /** What "Run the checks" says. */
@@ -35,6 +36,9 @@ export const clockRunMessage = (closed: number, finished: number, sent: number, 
 
 /** "Retry failed messages": how many went back in the queue. */
 export const retryMessage = (n: number) => (n ? `${plural(n, "message")} put back in the queue. They go out within a minute.` : ADMIN_WORDS.noRetries);
+
+/** "Let the others past": how many were ended. */
+export const letGoMessage = (n: number) => (n ? `${n === 1 ? "It's" : `${n} of them are`} ended, and what ${n === 1 ? "it" : "they"} had begun is undone. Everything behind ${n === 1 ? "it" : "them"} goes on.` : ADMIN_WORDS.nothingHeld);
 
 /** Site health's own settings as saved: alerts and texts on unless switched off, and the database's size limit (0.5 GB to 4 TB). */
 export function healthSettings(current: unknown, b: { alerts?: unknown; sms?: unknown; db_limit_gb?: unknown }): Record<string, unknown> {

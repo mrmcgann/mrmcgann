@@ -1,14 +1,15 @@
 using System.Globalization;
 using Npgsql;
 using Tyrebiter.Api.Data;
+using Tyrebiter.Api.Endpoints;
 using Tyrebiter.Api.Wording;
 
 namespace Tyrebiter.Api.Services;
 
 /// <summary>
 /// Site health's one-press fixes (quickFix() in src/lib/health.ts), each a button an admin presses on a check that's
-/// failing: run the clock's urgent steps now, or put the messages that gave up back in the queue. Their names and words
-/// are the website's (QUICK_FIXES); the outbox is asked to send by the route that ran them.
+/// failing: run the clock's urgent steps now, put the messages that gave up back in the queue, or end what's holding the
+/// database up. Their names and words are the website's (QUICK_FIXES); the outbox is asked to send by the route that ran them.
 /// </summary>
 public sealed class QuickFixes(Db db, Sales sales, Sender sender, Health health, ILogger<QuickFixes> log)
 {
@@ -50,19 +51,39 @@ public sealed class QuickFixes(Db db, Sales sales, Sender sender, Health health,
                     }
                 }
                 var (sent, failed) = sender.CanSend ? await sender.DrainAsync(max: 2000, deadline: TimeSpan.FromSeconds(35)) : (0, 0);
-                try
-                {
-                    await health.RunChecksAsync(now, null, cancel);
-                }
-                catch (Exception e) when (e is NpgsqlException or InvalidOperationException or HttpRequestException || (e is OperationCanceledException && !cancel.IsCancellationRequested))
-                {
-                    log.LogInformation(e, "The checks didn't run after the clock; they run within the minute");
-                }
+                await LookAgainAsync(now, "the clock", cancel);
                 return AdminWords.ClockRunMessage(closed, finished, sent, failed);
             }
             case "retry-messages":
                 return AdminWords.RetryMessage(await CountAsync("select retry_failed_messages(p_hours => 24)::text", cancel));
+            case "let-go":
+            {
+                long ended;
+                try
+                {
+                    ended = await CountAsync("select db_let_go()::text", cancel);
+                }
+                catch (PostgresException e) when (e.MessageText.StartsWith("early:", StringComparison.Ordinal))
+                {
+                    throw new FixException(Members.Friendly(e, log), e);
+                }
+                await LookAgainAsync(now, "it was let go", cancel);
+                return AdminWords.LetGoMessage(ended);
+            }
         }
         throw new FixException(AdminWords.Word("unknownFix"));
+    }
+
+    /// <summary>The checks, straight after, so the page shows what it came to.</summary>
+    private async Task LookAgainAsync(DateTimeOffset now, string after, CancellationToken cancel)
+    {
+        try
+        {
+            await health.RunChecksAsync(now, null, cancel);
+        }
+        catch (Exception e) when (e is NpgsqlException or InvalidOperationException or HttpRequestException || (e is OperationCanceledException && !cancel.IsCancellationRequested))
+        {
+            log.LogInformation(e, "The checks didn't run after {What}; they run within the minute", after);
+        }
     }
 }

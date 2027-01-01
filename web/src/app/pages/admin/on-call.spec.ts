@@ -5,6 +5,7 @@ import { of } from 'rxjs';
 import { ONCALL_PAGE, type Incident } from '@/lib/onCallWords';
 import { WATCH_CARD } from '@/lib/watchWords';
 import { Api } from '../../core/api';
+import { Staff } from '../../core/staff';
 import { AdminOnCallPage } from './on-call';
 
 const wait = () => new Promise((r) => setTimeout(r, 0));
@@ -33,7 +34,7 @@ const page = (more: Record<string, unknown> = {}) => ({
   ...more,
 });
 
-async function open(data: Record<string, unknown>, query: Record<string, string> = {}, one: Incident | null = null) {
+async function open(data: Record<string, unknown>, query: Record<string, string> = {}, one: Incident | null = null, roles = ['owner']) {
   const asked: string[] = [];
   const posted: { path: string; body: Record<string, unknown> }[] = [];
   TestBed.configureTestingModule({
@@ -46,6 +47,7 @@ async function open(data: Record<string, unknown>, query: Record<string, string>
       } },
     ],
   });
+  TestBed.inject(Staff).roles.set(roles as never);
   const f = TestBed.createComponent(AdminOnCallPage);
   f.detectChanges();
   for (let i = 0; i < 3; i++) { await wait(); f.detectChanges(); }
@@ -56,6 +58,22 @@ async function open(data: Record<string, unknown>, query: Record<string, string>
 }
 
 describe('On call (migration 101)', () => {
+  it('has the button that fixes it beside what is failing, for whoever may press it', async () => {
+    const held = { key: 'db.held', title: 'Something left open in the database is holding others up (6 waiting)', at: '2026-12-22T15:00:00Z', failing: true, fix: 'Press Let the others past.', action: 'let-go' };
+    const data = page({ open: incident({ title: held.title, checks: [held, { ...held, key: 'clock.running', failing: false, action: 'run-clock' }, { ...held, key: 'website.up', action: null }] }) });
+    const r = await open(data);
+    expect(r.el.querySelectorAll('[data-testid^="oncall-fix-"]').length).toBe(1);
+    const b = r.q('oncall-fix-db.held')!;
+    expect(b.textContent).toBe('Let the others past');
+    b.click(); await r.settle();
+    expect(r.posted).toEqual([]);
+    expect(r.q('oncall-check-db.held')!.textContent).toContain('What that had begun is undone');
+    b.click(); await r.settle();
+    expect(r.posted).toEqual([{ path: '/api/admin/health', body: { action: 'quick-fix', fix: 'let-go' } }]);
+    TestBed.resetTestingModule();
+    expect((await open(data, {}, null, ['support'])).q('oncall-fix-db.held')).toBeNull();
+  });
+
   it("shows what's failing, who's been told, when it goes further, and \"I'm on it\"", async () => {
     const r = await open(page());
     expect(r.asked).toContain('/api/admin/on-call');

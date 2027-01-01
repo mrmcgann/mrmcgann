@@ -223,6 +223,10 @@ export function clockCases() {
   const cty = rng(179);
   // the second outside watcher (migration 180)
   const w2r = rng(180);
+  // and what's holding the database up
+  const hld = rng(1801), hpick = (a) => a[Math.floor(hld() * a.length)];
+  const heldOne = () => ({ pid: 4242, began: '2027-01-01T03:18:05.1+00:00', seconds: hpick([0, 15, 40, 130, 4000, 90_000]), still: hpick([0, 15, 38, 600]), idle: hpick([true, true, false]), waiting: hpick([1, 2, 7, 140]),
+    who: hpick(['postgres', 'tyrebiter_api', null, '']), app: hpick([null, '', 'psql', 'a tool of somebody@example.com']), last: hpick(['lock table public.max_bids in share row exclusive mode', "update lots set title = 'x' where id = 9", null, '', 'select 1 '.repeat(40)]) });
   const cpick = (a) => a[Math.floor(cty() * a.length)], HOUR = 3600_000, cAt = () => cpick([iso, pgIso])(cpick([20_000, 5 * 60_000, 59 * 60_000, 60 * 60_000, 60 * 60_000 + 1, 3 * HOUR, 9 * HOUR, 23 * HOUR, 24 * HOUR, 29 * HOUR, 30 * HOUR, 30 * HOUR + 1, 50 * HOUR, 90 * HOUR, 90 * HOUR + 1, 20 * 24 * HOUR, 40 * 24 * HOUR, 40 * 24 * HOUR + 1, 121 * 24 * HOUR]));
   const cityMove = () => ({ kind: cpick(['over', 'lost']), status: cpick(['asked', 'going', 'done', 'done', 'stopped', 'stopped', 'x', null]), from_city: 'sydney', to_city: cpick(['melbourne', 'melbourne', 'sydney', null, 7]), asked_at: cpick([cAt(), cAt(), null, 'x']),
     ...(cty() < 0.7 ? { began_at: cpick([cAt(), null]) } : {}), ...(cty() < 0.7 ? { ended_at: cpick([cAt(), cAt(), null]) } : {}) });
@@ -327,6 +331,7 @@ export function clockCases() {
     if (chance(0.7)) { s.db_max_connections = pick([0, 100, 60]); s.db_connections = pick([5, 20, 47, 80, 95, 99]); }
     if (chance(0.6)) { s.db_long_queries = pick([0, 0, 1, 2]); s.db_longest_s = pick([130, 4000, 90_000]); }
     if (chance(0.5)) s.db_idle_tx = pick([0, 0, 2]);
+    if (hld() < 0.5) s.db_held = Array.from({ length: hpick([0, 1, 1, 3]) }, heldOne);
     if (chance(0.7)) s.db_bytes = pick([0, 2 * 1024 ** 3, 6.5 * 1024 ** 3, 7.9 * 1024 ** 3, 300 * 1024 ** 2, 20 * 1024 ** 3]);
     if (chance(0.5)) s.settings = chance(0.7) ? { db_limit_gb: pick([8, 16, 0.5]) } : {};
     if (chance(0.7)) s.no_rls = Array.from({ length: pick([0, 0, 1, 7]) }, (_, i) => names[i]);
@@ -497,7 +502,7 @@ export function clockCases() {
     if (cty() < 0.8) setup.cities = citySet();
     const rx = rr();
     if (rx < 0.3) setup.replies = true; else if (rx < 0.5) setup.replies = false; else if (rx < 0.55) setup.replies = 'true';
-    const opts = { ...(chance(0.8) ? { dbMs: pick([3, 40, 999.6, 1500, 4000]) } : {}), ...(s.now && chance(0.3) ? {} : { now: NOW }) };
+    const opts = { ...(chance(0.8) ? { dbMs: pick([3, 40, 999.6, 1500, 4000]) } : {}), ...(s.now && chance(0.3) ? {} : { now: NOW }), ...(hld() < 0.5 ? { dbSpeed: hpick([null, {}, { usual: 1.4, times: 900, slow: 0 }, { usual: 1.5, times: 1440, slow: 2 }, { usual: 0.3, times: 61, slow: 12 }, { usual: 48.5, times: 300, slow: 1 }, { slow: 3 }]) } : {}) };
     const checks = evaluate(s, setup, probe, clock, opts);
     cases.push({ fn: 'evaluate', input: { s, setup, probe, clock, opts }, expect: { checks, overall: overall(checks) } });
   }

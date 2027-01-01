@@ -139,6 +139,7 @@ public static partial class CauseWords
         foreach (var g in List(facts["servers"])) Line($"\nSERVERS. {Text(g["service"])}: {Text(g["soon"])} have stopped by themselves in 20 minutes, {Text(g["six"])} in 6 hours; {Text(g["running"])} running.");
         var d = facts["database"];
         Line($"\nTHE DATABASE. {Text(d?["connections"])} connections of {Text(d?["most"])}; {Text(d?["waiting"])} waiting for something to let go.");
+        foreach (var h in List(d?["holding"])) Line($"- At the head of a queue of {Text(h["waiting"])}: {Text(h["who"])} ({Text(h["app"])}), began {When(h["began"])}, {(h["idle"]?.ToString() == "true" ? $"left open and doing nothing for {Text(h["still"])} seconds" : "still busy")}. The last it asked: {ErrorTrack.ScrubSql(Text(h["last"]), 300)}");
         if (List(facts["rounds"]).Any()) Line("\nOUR OWN ROBOT'S LAST ROUNDS (it does what a member does, through the front door)");
         foreach (var r in List(facts["rounds"]).Take(4)) Line($"- {When(r["at"])}: {(r["ok"]?.GetValue<bool>() == true ? "everything worked" : string.Join("; ", List(r["steps"]).Where((x) => x["ok"]?.GetValue<bool>() == false).Select((x) => $"couldn't {Rounds.Can(Text(x["key"]))} ({Text(x["why"])})")))}");
         if (List(facts["before"]).Any()) Line("\nHOW THE LAST FEW TURNED OUT (what was said of them, and what our team found)");
@@ -236,6 +237,7 @@ public static partial class CauseWords
         "update" => ["If it's still going up or has only just finished, put the version before back (Updates).", "Hold updates until it's been found."],
         "team" => ["Undo that change if it could have done it, and see whether it stops."],
         "company" => ["Look at that company's own status page. What doesn't go through them still works, and members are already told what doesn't."],
+        "held" => ["In Site health, press Let the others past: it's ended, and only what it had begun and not finished is undone."],
         "database" => ["Ask Claude in Site health what the database is doing, or look at AlloyDB in Google Cloud."],
         "rule" => ["Look at what that rule goes by, and at anything changed in settings just before."],
         "servers" => ["Look at why they stopped: Cloud Run, the service, Logs, at the time it happened."],

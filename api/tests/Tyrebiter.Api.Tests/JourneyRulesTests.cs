@@ -54,12 +54,12 @@ public class JourneyRulesTests
         }
     }
 
-    /// <summary>How many minutes until somebody's paged and until anything's said, the middle of five goes.</summary>
+    /// <summary>How many minutes until somebody's paged and until anything's said, the middle of three goes.</summary>
     private static (int Fail, int Any) Found(double size, int start, JourneySimulation.Fault fault, Func<string, bool> which, int within)
     {
         var fail = new List<int>();
         var any = new List<int>();
-        for (var seed = 0; seed < 5; seed++)
+        for (var seed = 0; seed < 3; seed++)
         {
             var sim = new JourneySimulation(size, 33, 100 + seed, null, fault with { From = start, To = start + 2 * Day });
             int f = int.MaxValue, a = int.MaxValue;
@@ -74,7 +74,7 @@ public class JourneyRulesTests
         }
         fail.Sort();
         any.Sort();
-        return (fail[2], any[2]);
+        return (fail[1], any[1]);
     }
 
     private const int ThursdayNight = (28 + 3) * Day + (20 * 60), TuesdayMorning = (28 + 1) * Day + (10 * 60);

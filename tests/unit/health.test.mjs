@@ -1,6 +1,6 @@
 // Site health: error cleaning and grouping, the health rules and alerts, and what's sent to Claude Code.
 // node --experimental-strip-types tests/unit/health.test.mjs
-import { scrub, scrubStack, routeOf, normalise, hash, fingerprint, isNoise, errorFields } from '../../src/lib/errorTrack.ts';
+import { scrub, scrubSql, scrubStack, routeOf, normalise, hash, fingerprint, isNoise, errorFields } from '../../src/lib/errorTrack.ts';
 import { evaluate, overall, ago, RANK, directAlert, entitlementProblems, ledgerProblems, pricesProblems } from '../../src/lib/healthChecks.ts';
 import { asData, issueBody, issueTitle, replyBody, parseClaudeComment, fixState, errorFacts, claudeComments } from '../../src/lib/claudeBrief.ts';
 
@@ -148,9 +148,22 @@ ok('stuck sends: reported as OK once they move (so it clears)', get(run(), 'mess
 ok('provider reasons cleaned (no phone numbers)', !/0412/.test(get(run({ outbox_hour: { sms: { sent: 1, failed: 9, retrying: 0, error: 'The To number +61 412 345 678 is not valid' } } }), 'messages.sms').detail));
 
 ok('db slow: warn', get(run({}, live, probe, { dbMs: 1500 }), 'db.speed').status === 'warn');
+ok('db slower than usual: a word once it\'s gone on for a couple of minutes, with what\'s usual', get(run({}, live, probe, { dbMs: 310, dbSpeed: { usual: 1.6, times: 900, slow: 2 } }), 'db.speed').status === 'warn'
+  && get(run({}, live, probe, { dbMs: 310, dbSpeed: { usual: 1.6, times: 900, slow: 2 } }), 'db.speed').title === "The database is slower to answer than usual (310 ms; it's usually about 2)"
+  && get(run({}, live, probe, { dbMs: 310, dbSpeed: { usual: 1.6, times: 900, slow: 1 } }), 'db.speed').status === 'ok' && get(run({}, live, probe, { dbMs: 310, dbSpeed: null }), 'db.speed').status === 'ok');
 ok('db very slow: fail', get(run({}, live, probe, { dbMs: 5000 }), 'db.speed').status === 'fail');
 ok('db connections nearly full: fail', get(run({ db_connections: 95 }), 'db.connections').status === 'fail');
 ok('db connections filling: warn', get(run({ db_connections: 80 }), 'db.connections').status === 'warn');
+{
+  const held = { pid: 7, seconds: 40, still: 38, idle: true, waiting: 6, who: 'postgres', app: 'psql', last: 'lock table public.max_bids' };
+  ok('held: nothing until the database says, and fine when nothing is', !get(run({ db_held: undefined }), 'db.held') && get(run({ db_held: [] }), 'db.held').status === 'ok');
+  const c = get(run({ db_held: [held, { ...held, pid: 8, waiting: 1 }] }), 'db.held');
+  ok('held: something left open pages whoever\'s on call, with the way past it', c.status === 'fail' && c.title === 'Something left open in the database is holding others up (7 waiting)' && c.action === 'let-go'
+    && c.detail === "postgres (psql) began it 40 seconds ago, and it's done nothing for 38 seconds. The last it asked: lock table public.max_bids", JSON.stringify(c));
+  ok('held: never what was between quotes, which could be anybody\'s name', get(run({ db_held: [{ ...held, last: "update profiles set full_name = 'Pat Smith', bio = 'cut off h" }] }), 'db.held').detail.endsWith("The last it asked: update profiles set full_name = '…', bio = '…'")
+    && scrubSql("select 'it''s' || name from stores") === "select '…''…' || name from stores");
+  ok('held: one that\'s still busy is slow, not left open', get(run({ db_held: [{ ...held, idle: false, seconds: 180 }] }), 'db.held').title === 'Something slow in the database is holding others up (6 waiting)');
+}
 ok('long query: warn', get(run({ db_long_queries: 1, db_longest_s: 300 }), 'db.queries').status === 'warn' && /5 minutes/.test(get(run({ db_long_queries: 1, db_longest_s: 300 }), 'db.queries').detail));
 ok('db nearly full: fail', get(run({ db_bytes: 7.5 * 1024 ** 3 }), 'db.size').status === 'fail');
 ok('db 80% full: warn', get(run({ db_bytes: 6.5 * 1024 ** 3 }), 'db.size').status === 'warn');

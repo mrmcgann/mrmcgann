@@ -20370,9 +20370,47 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
     await c.query(`delete from health_marks where key = 'watcher'`);
   }
 
+  // ---- what's holding the database up, and how long it usually takes to answer
+  ok('held: nothing to begin with', J([await svc('select db_holding()'), await svc('select db_held()')]) === '[[],[]]');
+  {
+    const open = async () => { const x = new pg.Client({ ...PG, database: c.database }); x.on('error', () => {}); await x.connect(); return x; };
+    const [left, next, last] = [await open(), await open(), await open()], pid = async (x) => (await x.query('select pg_backend_pid() as pid')).rows[0].pid;
+    const P = [await pid(left), await pid(next)];
+    await left.query(`set application_name = 'somebody by hand'`); await left.query('begin'); await left.query('lock table kept_dates in share row exclusive mode');
+    // one that has to wait for it, and one that has to wait behind that
+    await next.query('begin');
+    const waited = [next.query('lock table kept_dates in access exclusive mode').then(async (x) => { await next.query('rollback'); return x; }).catch((e) => e), null];
+    for (let i = 0; i < 100 && (await svc('select db_holding()')).length === 0; i++) await new Promise((t) => setTimeout(t, 20));
+    waited[1] = last.query('select count(*) from kept_dates').catch((e) => e);
+    for (let i = 0; i < 100 && (await svc('select db_holding()'))[0]?.waiting !== 2; i++) await new Promise((t) => setTimeout(t, 20));
+    r = await svc('select db_holding()');
+    ok("held: it's whoever's at the head of the queue that's said, with how many are behind it and the last it asked", r.length === 1 && r[0].pid === P[0] && r[0].idle === true && r[0].waiting === 2 && r[0].app === 'somebody by hand'
+      && r[0].last === 'lock table kept_dates in share row exclusive mode' && r[0].who === 'postgres', J(r));
+    ok("held: a moment of it is nobody's trouble", J([await svc('select db_held()'), await svc('select db_let_go()')]) === '[[],0]');
+    const limits = await one(`select pg_get_functiondef('early_limits()'::regprocedure)`);
+    await c.query(limits.replace('"leftOpen": 15', '"leftOpen": 0'));
+    r = await svc('select db_held()');
+    ok('held: once it has gone on, Site health hears', r.length === 1 && r[0].pid === P[0] && r[0].waiting === 2, J(r));
+    ok("held: our team lets the rest past, and what it hadn't finished is undone", (await svc('select db_let_go()')) === 1);
+    r = await waited[0]; await next.end().catch(() => {});
+    ok('held: and everything behind it goes on', r.command === 'LOCK' && (await waited[1]).rows?.length === 1 && J(await svc('select db_held()')) === '[]', String(r));
+    await c.query(limits);
+    for (const x of [left, last]) await x.end().catch(() => {});
+  }
+  await c.query(`delete from health_marks where key = 'db_speed'`);
+  const speed = (ms, minutes) => svc('select db_speed_mark($1, $2)', [ms, new Date(Date.parse('2027-01-06T04:00:00Z') + minutes * 60_000).toISOString()]);
+  for (let i = 0; i < 59; i++) await speed(i % 2 ? 2 : 1, i);
+  r = [await speed(400, 59), await speed(2, 60)];
+  ok("speed: it isn't said to be slow until there's an hour to go by, and one far over hardly counts", r[0].slow === 0 && r[0].since === null && r[0].usual > 1.4 && r[0].usual < 1.7, J(r));
+  r = [await speed(90, 61), await speed(310, 62), await speed(305, 63), await speed(320, 64), await speed(2, 65)];
+  ok("speed: how long it's been far over what's usual, and not at all once it's over", J(r.map((x) => x.slow)) === '[0,0,1,2,0]' && r[3].usual < 2 && r[4].since === null, J(r));
+  for (let i = 0; i < 180; i++) await speed(310, 70 + i);
+  r = await speed(310, 250);
+  ok("speed: an afternoon of it being slow is never what's usual", r.slow === 180 && r.usual * 5 < 310, J(r));
+
   // ---- none of it is anybody else's
   r = [];
-  for (const who of ['anon', 'A', 'ADM']) for (const sql of [`select journey_save('[]')`, 'select journey_usual_fill()', 'select journey_look()', `select journey_minutes_of('bid', 'all', now())`, 'select early_prune()', 'select round_take()', `select round_save('{}')`, `select rounds_robot('a', 'b', '\\x00')`, 'select early_look()',
+  for (const who of ['anon', 'A', 'ADM']) for (const sql of ['select db_holding()', 'select db_held()', 'select db_let_go()', 'select db_speed_mark(1)', `select journey_save('[]')`, 'select journey_usual_fill()', 'select journey_look()', `select journey_minutes_of('bid', 'all', now())`, 'select early_prune()', 'select round_take()', `select round_save('{}')`, `select rounds_robot('a', 'b', '\\x00')`, 'select early_look()',
     `select early_mark('early', '{}')`, 'select early_tell()', `select incident_facts(${I})`, 'select cause_take()', `select cause_save(1, '{}')`, 'select servers_gone()', 'select early_off()', 'select early_limits()']) r.push([who, sql, !!(await as(who, sql)).error]);
   for (const who of ['anon', 'A', 'ADM_PW']) for (const sql of ['select admin_early()', `select admin_incident_cause(${I})`, `select admin_cause_verdict(1, 'right')`, `select admin_switch('live', false, 'because I can')`]) r.push([who, sql, !!(await as(who, sql)).error]);
   for (const who of ['anon', 'A', 'ADM']) for (const t of ['journey_minutes', 'journey_slots', 'journey_days', 'journey_reasons', 'journey_usual', 'rounds', 'kept_dates', 'incident_causes']) { const x = await as(who, `select * from ${t}`); r.push([who, t, !!x.error || x.rows.length === 0]); }

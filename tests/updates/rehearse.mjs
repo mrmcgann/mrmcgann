@@ -162,7 +162,7 @@ class Stage {
 const REHEARSALS = {
   good: {
     title: 'A good version, with a change to the database',
-    images: { 'api:new': { env: { RELEASE: NEW, ...migration('20270101000001_good') } } },
+    images: { 'api:new': { env: { RELEASE: NEW, ...migration('20991231000001_good') } } },
     async go(s) { await s.ship(); await s.over(); },
     wants: { status: 'done', on: NEW, wrong: 0 },
   },
@@ -212,13 +212,13 @@ const REHEARSALS = {
   },
   badchange: {
     title: "One whose change to the database can't be made",
-    images: { 'api:new': { env: { RELEASE: NEW, ...migration('20270101000002_bad') } } },
+    images: { 'api:new': { env: { RELEASE: NEW, ...migration('20991231000002_bad') } } },
     async go(s) { await s.ship(); await s.over(); },
-    wants: { status: 'stopped', on: OLD, wrong: 0, why: /database couldn't be brought up to date/ },
+    wants: { status: 'stopped', on: OLD, wrong: 0, why: /database couldn't be brought up to date.*no_such_table/ },
   },
   held: {
     title: 'A change to a busy table while somebody else has hold of it',
-    images: { 'api:new': { env: { RELEASE: NEW, ...migration('20270101000003_busy') } } },
+    images: { 'api:new': { env: { RELEASE: NEW, ...migration('20991231000003_busy') } } },
     async go(s) {
       // (a report somebody's running, say: it reads every listing, and takes its time)
       const c = new pg.Client({ ...PG, database: DB }); await c.connect();

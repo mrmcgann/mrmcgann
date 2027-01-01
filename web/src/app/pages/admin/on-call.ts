@@ -7,10 +7,13 @@ import {
   type Incident, type OnCallShift,
 } from '@/lib/onCallWords';
 import type { Cause } from '@/lib/earlyWords';
+import { QUICK_FIXES, type QuickFix } from '@/lib/healthChecks';
+import { HEALTH_PAGE } from '@/lib/staffWords';
 import { WATCH_CARD, WATCH_WHAT, namesLine, watchersSeen, type WatcherMark, type WhatKey } from '@/lib/watchWords';
 import { Api } from '../../core/api';
 import { privatePage } from '../../core/page';
-import { saidNote, staffData } from '../../core/staff';
+import { Staff, saidNote, staffData } from '../../core/staff';
+import { HealthButton } from '../../shared/health-parts';
 import { LikelyCause } from '../../shared/likely-cause';
 import { StaffAction } from '../../shared/staff-action';
 import { StaffState } from '../../shared/staff-state';
@@ -40,7 +43,7 @@ interface OnCallData {
  */
 @Component({
   selector: 'tb-admin-on-call',
-  imports: [LikelyCause, RouterLink, StaffAction, StaffState],
+  imports: [HealthButton, LikelyCause, RouterLink, StaffAction, StaffState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
     .oc-card{display:grid;gap:10px}
@@ -78,6 +81,7 @@ interface OnCallData {
               <li class="oc-check" [attr.data-testid]="'oncall-check-' + c.key">
                 <b>{{ c.title }}</b>
                 <span class="muted">{{ c.failing ? w.stillFailing : w.better }}@if (c.failing && c.fix) { · {{ c.fix }}}</span>
+                @if (quick(c); as q) { <tb-health-button action="quick-fix" [payload]="{ fix: c.action }" [label]="q.label" tone="blue" [confirmText]="sure(q.does)" [testid]="'oncall-fix-' + c.key" (done)="page.load()" /> }
               </li>
             }
           </ul>
@@ -223,11 +227,15 @@ interface OnCallData {
 })
 export class AdminOnCallPage {
   private readonly api = inject(Api);
+  private readonly staff = inject(Staff);
   private readonly route = inject(ActivatedRoute);
   readonly w = ONCALL_PAGE;
   readonly ww = WATCH_CARD;
   watchers(d: OnCallData) { return watchersSeen(d.watcher?.at, d.watcher?.value); }
   readonly how = ONCALL_PAGE.how(ONCALL_LIMITS);
+  readonly sure = HEALTH_PAGE.goAhead;
+  /** The button that fixes what's failing, when there is one and they're somebody who may press it: here, where whoever's on call is looking. */
+  quick(c: Incident['checks'][number]) { return c.failing && c.action && Object.hasOwn(QUICK_FIXES, c.action) && this.staff.can('health') ? QUICK_FIXES[c.action as QuickFix] : null; }
   readonly roles = ONCALL_ROLES;
   private readonly query = toSignal(this.route.queryParamMap.pipe(map((q) => q.get('i'))), { initialValue: null });
   readonly incidentId = computed(() => { const i = this.query(); return i && /^\d{1,12}$/.test(i) ? Number(i) : null; });

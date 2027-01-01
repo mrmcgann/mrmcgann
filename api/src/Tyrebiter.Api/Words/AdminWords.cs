@@ -83,6 +83,11 @@ public static class AdminWords
     /// <summary>retryMessage(): how many failed messages went back in the queue.</summary>
     public static string RetryMessage(double n) => Truthy(n) ? $"{Plural(n, "message")} put back in the queue. They go out within a minute." : Word("noRetries");
 
+    /// <summary>letGoMessage(): how many of what was holding the database up were ended.</summary>
+    public static string LetGoMessage(double n) => Truthy(n)
+        ? $"{(n == 1 ? "It's" : $"{Js.NumberToString(n)} of them are")} ended, and what {(n == 1 ? "it" : "they")} had begun is undone. Everything behind {(n == 1 ? "it" : "them")} goes on."
+        : Word("nothingHeld");
+
     /// <summary>healthSettings(): Site health's own settings as saved (alerts and texts on unless switched off; the size limit 0.5 GB to 4 TB).</summary>
     public static JsonObject HealthSettings(JsonNode? current, JsonObject b)
     {

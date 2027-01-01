@@ -15,7 +15,12 @@ interface Env {
 }
 
 const io: WatchIo = { fetch: (url, init) => fetch(url, init), sleep: (ms) => new Promise((ok) => setTimeout(ok, ms)), now: () => new Date() };
-const code = () => String(crypto.getRandomValues(new Uint32Array(1))[0] % 10_000).padStart(4, '0');
+/** Four digits, any four as likely as any other: fourteen bits at a time, until they're under ten thousand. */
+const code = () => {
+  let n = 10_000;
+  while (n >= 10_000) n = crypto.getRandomValues(new Uint16Array(1))[0] & 0x3fff;
+  return String(n).padStart(4, '0');
+};
 const setupOf = (env: Env): MinuteSetup => ({
   site: (env.SITE ?? '').trim(), secret: env.WATCH_SECRET ?? '', repo: env.REPO ?? '', cities: env.CITIES === 'yes',
   key: env.TWILIO_KEY_SID && env.TWILIO_KEY_SECRET ? { sid: env.TWILIO_KEY_SID, secret: env.TWILIO_KEY_SECRET } : null,

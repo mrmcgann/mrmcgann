@@ -33,6 +33,9 @@ export function scrub(text: unknown, max = 1000): string {
     .trim();
 }
 
+/** Something asked of the database: nothing that was between quotes, which could be anybody's name or words (the last of them may have been cut short). */
+export const scrubSql = (query: unknown, max = 300): string => scrub(String(query ?? "").replace(/'[^']*(?:'|$)/g, "'…'"), max);
+
 /** A stack trace, cleaned and cut to the first 25 lines. */
 export function scrubStack(stack: unknown): string {
   return String(stack ?? "").split("\n").slice(0, 25).map((l) => scrub(l, 300)).filter(Boolean).join("\n");

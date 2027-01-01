@@ -90,7 +90,7 @@ public static partial class HealthChecks
         ? string.Join(sep, a.Take(take).Select((x) => x is null ? "" : Js.String(x))) : "";
 
     /// <summary>evaluate(): every check, in the order they're shown.</summary>
-    public static List<HealthCheck> Evaluate(JsonObject s, HealthSetup setup, JsonObject? probe, HealthClock clock, double? dbMs = null, double? nowMs = null)
+    public static List<HealthCheck> Evaluate(JsonObject s, HealthSetup setup, JsonObject? probe, HealthClock clock, double? dbMs = null, double? nowMs = null, JsonObject? dbSpeed = null)
     {
         ArgumentNullException.ThrowIfNull(s);
         ArgumentNullException.ThrowIfNull(setup);
@@ -276,6 +276,8 @@ public static partial class HealthChecks
                 ? new("db.speed", AreaDb, "fail", $"The database is very slow ({Js.ToFixed(ms / 1000, 1)} s to answer)", null, W("dbVerySlow"), Value: ms)
                 : ms > 1000
                     ? new("db.speed", AreaDb, "warn", $"The database is slow ({Js.ToFixed(ms / 1000, 1)} s to answer)", null, W("dbSlow"), Value: ms)
+                : Num(dbSpeed?["slow"]) >= 2
+                    ? new("db.speed", AreaDb, "warn", $"The database is slower to answer than usual ({S(Js.Round(ms))} ms; it's usually about {S(Math.Max(1, Js.Round(Num(dbSpeed?["usual"]))))})", null, W("dbSlow"), Value: ms)
                     : new("db.speed", AreaDb, "ok", $"The database answers in {S(Js.Round(ms))} ms", Value: ms));
         }
         var conns = Num(s["db_connections"]);
@@ -295,6 +297,17 @@ public static partial class HealthChecks
             ? new("db.queries", AreaDb, "warn", longQ != 0 ? $"{Plural(longQ, "database query", "database queries")} running over 2 minutes" : $"{Plural(idle, "database connection")} left half-way through a change",
                 longQ != 0 ? $"The longest has run for {Ago(Num(s["db_longest_s"]) * 1000)}." : "They hold locks other work may be waiting on.", W("longQueries"), Value: longQ + idle)
             : new("db.queries", AreaDb, "ok", "No long-running database queries", Value: 0));
+        // what's been opened by hand and left, or is taking an age, with others waiting behind it: a bid can't go in until it's let go
+        if (s["db_held"] is JsonArray holding)
+        {
+            var behind = holding.Sum((x) => Num((x as JsonObject)?["waiting"]));
+            var open = holding.Count > 0 && holding[0] is JsonObject first && Js.Truthy(first["idle"]);
+            Add(holding.Count > 0 && holding[0] is JsonObject h
+                ? new("db.held", AreaDb, "fail", $"Something {(open ? "left open" : "slow")} in the database is holding others up ({S(behind)} waiting)",
+                    $"{(TextOf(h["who"]) is { Length: > 0 } who ? who : "Somebody")}{(TextOf(h["app"]) is { Length: > 0 } app ? $" ({ErrorTrack.Scrub(app, 60)})" : "")} began it {Ago(Num(h["seconds"]) * 1000)} ago{(open ? $", and it's done nothing for {Ago(Num(h["still"]) * 1000)}" : "")}. The last it asked: {ErrorTrack.ScrubSql(TextOf(h["last"]) is { Length: > 0 } last ? last : "nothing we can see", 160)}",
+                    "Press Let the others past. It's ended, and only what it had begun and not finished is undone.", "let-go", behind)
+                : new("db.held", AreaDb, "ok", "Nothing in the database is holding anything else up", Value: 0));
+        }
         var limit = (Num((s["settings"] as JsonObject)?["db_limit_gb"]) is var g && g != 0 ? g : 8) * Math.Pow(1024, 3);
         if (s["db_bytes"] is { } dbBytesNode)
         {

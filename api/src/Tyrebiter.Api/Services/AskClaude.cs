@@ -319,7 +319,7 @@ public sealed partial class AskClaude(Db db, IClaudeChat chat, IGitHub github, I
             {
                 var rows = JsonNode.Parse(await JsonAsync("select coalesce(db_activity(), '[]'::jsonb)::text", [], cancel)) as JsonArray ?? [];
                 foreach (var r in rows.OfType<JsonObject>())
-                    if (Js.Truthy(r["query"])) r["query"] = ErrorTrack.Scrub(Quoted().Replace(Js.String(r["query"]), "'…'"), 300);
+                    if (Js.Truthy(r["query"])) r["query"] = ErrorTrack.ScrubSql(Js.String(r["query"]), 300);
                 return AskWords.CapText(rows.ToJsonString());
             }
             case "health_history":
@@ -368,9 +368,6 @@ public sealed partial class AskClaude(Db db, IClaudeChat chat, IGitHub github, I
         tree = (now, files);
         return files;
     }
-
-    [GeneratedRegex("'[^']*'")]
-    private static partial Regex Quoted();
 
     [GeneratedRegex("^/+")]
     private static partial Regex LeadingSlashes();

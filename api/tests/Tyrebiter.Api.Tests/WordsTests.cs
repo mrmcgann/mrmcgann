@@ -108,6 +108,7 @@ public sealed class WordsTests
                 "regionOf" => Traffic.RegionOf((string?)input!["country"], (string?)input["region"]),
                 "cleanQuery" => Traffic.CleanQuery(input?.DeepClone()),
                 "scrub" => ErrorTrack.Scrub(input is null ? null : Js.String(input)),
+                "scrubSql" => ErrorTrack.ScrubSql(input is null ? null : Js.String(input)),
                 "scrub100" => ErrorTrack.Scrub(input is null ? null : Js.String(input), 100),
                 "scrubStack" => ErrorTrack.ScrubStack((string?)input),
                 "routeOf" => ErrorTrack.RouteOf((string?)input),
@@ -217,6 +218,7 @@ public sealed class WordsTests
                 "errorStatusMessage" => AdminWords.ErrorStatusMessage((string?)input),
                 "clockRunMessage" => AdminWords.ClockRunMessage((double)input![0]!, (double)input[1]!, (double)input[2]!, (double)input[3]!),
                 "retryMessage" => AdminWords.RetryMessage((double)input!),
+                "letGoMessage" => AdminWords.LetGoMessage((double)input!),
                 "healthSettings" => Canon(AdminWords.HealthSettings(input!["current"], input["b"]!.AsObject())),
                 "askSystem" => AskWords.SystemPrompt((string)input!["host"]!, (string)input["now"]!, (bool)input["github"]!, input["errorId"] is { } eid ? (long)eid : null, (string?)input["checkKey"]),
                 "stepText" => AskWords.StepText((string)input!["name"]!, input["input"]),
@@ -389,7 +391,7 @@ public sealed class WordsTests
                 var clock = input["clock"]!;
                 var opts = input["opts"]!.AsObject();
                 var checks = HealthChecks.Evaluate(input["s"]!.AsObject(), setup, input["probe"] as JsonObject, new HealthClock((string)clock["day"]!, (int)clock["hour"]!, (int)clock["minute"]!),
-                    opts["dbMs"] is { } db ? (double)db : null, opts["now"] is { } now ? (double)now : null);
+                    opts["dbMs"] is { } db ? (double)db : null, opts["now"] is { } now ? (double)now : null, opts["dbSpeed"] as JsonObject);
                 var (status, title) = HealthChecks.Overall(checks);
                 return Canon(new JsonObject { ["checks"] = Array(checks, (x) => x.ToJson()), ["overall"] = new JsonObject { ["status"] = status, ["title"] = title } });
             }

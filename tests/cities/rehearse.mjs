@@ -331,7 +331,7 @@ const REHEARSALS = {
     async go(s) {
       const { w } = s;
       const kill = async (city, step) => {
-        if (!await w.until(() => w.google.kept('move.json')?.step === step && w.google.kept('move.json')?.status === 'going', 60)) return void s.wrong.push(`it never got to "${step}"`);
+        if (!await w.reached(() => { const move = w.google.kept('move.json'); return move?.step === step && move.status === 'going'; }, 60)) return void s.wrong.push(`it never got to "${step}"`);
         if (step === 'hold') await w.until(() => [...w.google.clusters.values()].some((c) => c.state === 'MAINTENANCE'), 30);
         // (the moment the database has been told, and before that's written down anywhere else)
         if (step === 'takeover') { const db = await w.db(city); for (const until = Date.now() + 20_000; Date.now() < until && (await db.query(`select value ->> 'city' as c from settings where key = 'city'`)).rows[0].c !== city;) await sleep(5); }

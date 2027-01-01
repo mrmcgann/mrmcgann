@@ -29,7 +29,7 @@ const say = (s) => console.log(`${String(Math.round((Date.now() - t0) / 1000)).p
 const took = (ms) => { const s = Math.round(ms / 1000); return s < 90 ? `${s} seconds` : `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} s`; };
 
 /** Early warning's own checks; every other one was there before it. */
-const OURS = /^(journeys\.|rounds\.|coming\.|website\.(switches|servers)$)/;
+const OURS = /^(db\.held|journeys\.|rounds\.|coming\.|website\.(switches|servers)$)/;
 
 // ---- everything up
 
@@ -78,6 +78,8 @@ class Stage {
     s.town.start();
     // the clock, as often as it comes round: once a minute
     s.clock = setInterval(() => void s.cron(), 60_000);
+    // (a version that's going up has somebody looking after it, who says so every few seconds)
+    s.updater = setInterval(() => void s.db.query(`update updates set seen_at = now() where status = 'going'`).catch(() => {}), 15_000);
     await s.cron();
     return s;
   }
@@ -113,7 +115,7 @@ class Stage {
   /** A version that's gone up, as the updater would have written it down: each share of people five minutes after the one before, and everyone <paramref>everyone</paramref> minutes ago. */
   async update(release, changes, { began, done, everyone = done + 30 }) {
     const ago = (minutes) => new Date(Date.now() - minutes * 60_000);
-    const id = await this.one(`insert into updates (release, what, changes, images, asked_by, asked_at, status, took_over, step, share, started_at, ended_at) values ($1, 'version', $2, '{}', 'a push to main', $3, $4, $5, $6, 100, $3, $7) returning id`,
+    const id = await this.one(`insert into updates (release, what, changes, images, asked_by, asked_at, status, took_over, step, share, started_at, ended_at, seen_at) values ($1, 'version', $2, '{}', 'a push to main', $3, $4, $5, $6, 100, $3, $7, coalesce($7, now())) returning id`,
       [release, changes, ago(began), done === undefined ? 'going' : 'done', 'a'.repeat(40), done === undefined ? 'watching' : 'done', done === undefined ? null : ago(done)]);
     const at = [['step', 'The database is ready for it.', everyone + 16], ['share', '5 people in a hundred are on it.', everyone + 15], ['share', '25 people in a hundred are on it.', everyone + 10], ['share', '50 people in a hundred are on it.', everyone + 5], ['share', "Everyone's on it.", everyone]];
     for (const [kind, words, minutes] of at) await this.db.query('insert into update_events (update_id, kind, words, at) values ($1, $2, $3, $4)', [id, kind, words, ago(minutes)]);
@@ -130,6 +132,7 @@ class Stage {
         select s.at, p.journey, p.part, round(p.asked * s.luck), round(p.worked * s.luck), round(p.refused * s.luck), round(p.slow * s.luck), round(p.crawl * s.luck), round(p.ms * s.luck), round(p.people * s.luck) from pace p cross join slots s
         on conflict (at, journey, part) do nothing`, [minutes]);
     await this.db.query('select journey_usual_fill()');
+    await this.db.query(`update health_marks set value = value || '{"times": 1440}' where key = 'db_speed'`); // (and the database has answered as it does now all day)
   }
 
   one(sql, a = []) { return this.db.query(sql, a).then((r) => Object.values(r.rows[0] ?? {})[0]); }
@@ -156,7 +159,7 @@ class Stage {
   }
 
   async down() {
-    clearInterval(this.clock);
+    clearInterval(this.clock); clearInterval(this.updater);
     this.town?.stop();
     for (const p of Object.values(this.parts ?? {})) p.kill('SIGKILL');
     await this.cable?.close();
@@ -215,7 +218,7 @@ const SCENES = {
   },
   held: {
     what: "Something's left open in the database that every bid has to wait for",
-    says: /^(journeys\.bid|journeys\.all)$/, level: 'fail', minutes: 10, why: /database/i,
+    says: /^(journeys\.bid|journeys\.all|db\.held)$/, level: 'fail', minutes: 10, why: /^Something left open in the database/,
     async break(s) {
       s.held = new pg.Client({ ...PG, database: DB }); await s.held.connect();
       s.held.on('error', () => {});
@@ -225,12 +228,12 @@ const SCENES = {
   },
   slow: {
     what: 'The line to the database gets slow, a little at a time: everything still works',
-    says: /^(journeys\.|db\.)/, level: 'warn', minutes: 20, why: /database/i,
+    says: /^(journeys\.|db\.)/, level: 'warn', minutes: 20, why: /^The database(:| is slower to answer than usual)/,
     async break(s) { s.cable.set('slow', 300); },
   },
   night: {
     what: "Three in the morning, with nobody about, and nobody could log in if they were",
-    says: /^rounds\.site$/, level: 'fail', minutes: 15, why: null, asleep: true,
+    says: /^rounds\.site$/, level: 'fail', minutes: 15, why: /\/api\/auth\/signin/, asleep: true,
     async break(s) {
       const names = (await s.db.query(`select oid::regprocedure::text as f from pg_proc where pronamespace = 'signin'::regnamespace and proname = 'account_for_login'`)).rows;
       for (const { f } of names) await s.db.query(`revoke execute on function ${f} from service_role, public`);
@@ -281,7 +284,7 @@ async function rehearse(name) {
         const now = { ms: Date.now() - at, status: c.status, title: c.title, detail: c.detail };
         saw.set(c.key, was ? { ...now, first: was } : now);
         if (LOUD) say(`  ${c.status === 'fail' ? 'FAILING' : 'a word'} ${c.key}: ${c.title}${c.detail ? ` — ${c.detail}` : ''}`);
-        if (!OURS.test(c.key)) old ??= { key: c.key, ...now };
+        if (!OURS.test(c.key) && !/than usual/.test(c.title)) old ??= { key: c.key, ...now };
         if (scene.says?.test(c.key) && (c.status === 'fail' || scene.level === 'warn')) hit ??= { key: c.key, ...now };
       }
       if (!hit) continue;
@@ -298,7 +301,8 @@ async function rehearse(name) {
     if (!hit) return { ...report, ok: false, how: `not noticed in ${scene.minutes} minutes${any.length ? ` (but: ${any.join('; ')})` : ''}` };
     if (scene.never === 'fail' && loud.length) return { ...report, ok: false, how: `somebody was got up for it: ${loud.join('; ')}` };
     const top = report.cause?.suspects?.[0]?.replace(/^\d\.\d\d /, '') ?? null;
-    const right = scene.why === null ? null : scene.why.test(top ?? '');
+    // (nobody's got up for what's only slow, so nothing's looked into: what Site health says of it has to do)
+    const right = scene.why === null ? null : scene.why.test(top ?? '') || (!cause && [...saw.values()].some((v) => scene.why.test(v.title)));
     Object.assign(report, { top, right });
     let how = `${took(hit.ms)}: ${hit.title}`;
     if (scene.mend && scene.level === 'fail') {

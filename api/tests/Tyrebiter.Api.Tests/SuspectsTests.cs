@@ -138,6 +138,18 @@ public sealed class SuspectsTests
         Assert.Equal("The database: the database is nearly out of connections", s[0].Words);
         // nothing says so, but a crowd of them are waiting for one to let go
         Assert.Equal("Something's holding the database up", Rank(Facts("journeys.bid", ("database", """{ "waiting": 34 }""")))[0].Words);
+
+        // somebody's left something open there, and it's known who and since when
+        string Held(int seconds, int still, bool idle, int waiting = 3) => $$"""{ "waiting": {{waiting}}, "holding": [{ "pid": 7, "began": "{{At(-4)}}", "seconds": {{seconds}}, "still": {{still}}, "idle": {{(idle ? "true" : "false")}}, "waiting": {{waiting}}, "who": "postgres", "app": "psql", "last": "lock table public.max_bids" }] }""";
+        var left = Rank(Facts("journeys.bid", ("database", Held(61, 59, true))))[0];
+        Assert.Equal(("held", "Something left open in the database, with 3 waiting behind it"), (left.Kind, left.Words));
+        Assert.Equal($"postgres (psql) began it at {Suspects.Clock(DateTimeOffset.Parse(At(-4), CultureInfo.InvariantCulture))} and it's done nothing for 59 seconds. The last it asked: “lock table public.max_bids”.", left.Why);
+        Assert.True(left.Score >= 0.9);
+        Assert.Contains("Let the others past", CauseWords.TryFirst(left)[0], StringComparison.Ordinal);
+        Assert.Equal("Something slow in the database, with 3 waiting behind it", Rank(Facts("journeys.bid", ("database", Held(95, 95, false))))[0].Words);
+        // (a bid that's going in has others waiting for it too, for a moment)
+        Assert.Empty(Rank(Facts("journeys.bid", ("database", Held(1, 0, true)))));
+        Assert.Empty(Rank(Facts("journeys.bid", ("database", Held(12, 12, false)))));
     }
 
     private static JourneySeen Seen(string key, Asks lately, long middle = 0, params (string, long)[] reasons)
@@ -167,6 +179,15 @@ public sealed class SuspectsTests
         Assert.Equal(2, fault.Count);
         Assert.Contains("TypeError in /api/bid", fault[0].Words, StringComparison.Ordinal);
         Assert.True(fault[0].Score > fault[1].Score);
+        // our own robot can't log in: a new fault in logging in is the likeliest, as it'd be if a member had told us
+        string Round(string step) => $$"""[{ "at": "{{At(0)}}", "ok": false, "steps": [{ "key": "home", "ok": true }, { "key": "{{step}}", "ok": false, "why": "it was answered 500" }] }, { "at": "{{At(-5)}}", "ok": false, "steps": [{ "key": "search", "ok": false }] }]""";
+        var signin = ("errors", $$"""[{ "id": 9, "name": "PostgresException", "message": "permission denied", "route": "/api/auth/signin", "count": 6, "first_seen": "{{At(-3)}}" }]""");
+        Assert.Equal(0.7, Assert.Single(Rank(Facts("rounds.site", ("rounds", Round("login")), signin))).Score);
+        Assert.Equal(0.35, Assert.Single(Rank(Facts("rounds.site", ("rounds", Round("search")), signin))).Score);
+        // and what it couldn't do is all that's gone by: pictures come from somewhere that logging in has nothing to do with
+        string Away(string company) => $$"""[{ "company": "{{company}}", "from": "{{At(-4)}}", "to": null, "calls": 9, "why": "no answer in time" }]""";
+        Assert.True(Rank(Facts("rounds.site", ("rounds", Round("photo")), ("companies", Away("photos"))))[0].Score > 0.9);
+        Assert.True(Rank(Facts("rounds.site", ("rounds", Round("search")), ("companies", Away("photos"))))[0].Score < 0.3);
         // codes and joining both go through the same companies, and that most people can log in says nothing about them; what's always gone
         // through by something that's fine is ruled out
         Assert.Contains(Rank(Facts("journeys.code journeys.join")), (x) => x.Kind == "shared" && x.Words == "Everything that's failing goes through Twilio's codes");

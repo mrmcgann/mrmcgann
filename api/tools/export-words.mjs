@@ -35,7 +35,7 @@ import { consentText } from '../../src/lib/partners.ts';
 import { mailCards, mailHtmlFor, mailFor, smsText } from '../../src/lib/outboxWords.ts';
 import { sizedPhoto } from '../../src/lib/photoSizes.ts';
 import { hostOf, classifySource, deviceOf, isBot, pageOf, cleanPath, ipKey, isAppAgent, regionOf, cleanQuery, browserOf, personClicked } from '../../src/lib/traffic.ts';
-import { scrub, scrubStack, routeOf, normalise, hash, fingerprint, isNoise } from '../../src/lib/errorTrack.ts';
+import { scrub, scrubSql, scrubStack, routeOf, normalise, hash, fingerprint, isNoise } from '../../src/lib/errorTrack.ts';
 import { courierOption, estimateChoices, estimateTime } from '../../src/lib/courier.ts';
 import { Paper, widthOf, safe, paperDay, aud, columnLines, listingFeeInvoice, storeInvoice, gstReceipt, accountInvoice, adjustmentNote, serviceInvoice, reportPaper } from '../../src/lib/paper.ts';
 import { financeView, offerPictureOk, offerSums, specialView } from '../../src/lib/listingOffers.ts';
@@ -1325,6 +1325,7 @@ const cases = [
   ...regions.map(([c, r]) => ({ fn: 'regionOf', input: { country: c, region: r }, expect: regionOf(c, r) })),
   ...queries.map((input) => ({ fn: 'cleanQuery', input, expect: cleanQuery(input) })),
   ...texts.map((input) => ({ fn: 'scrub', input, expect: scrub(input) })),
+  ...[...texts, "update profiles set full_name = 'Pat Smith' where id = 7", "select 'it''s' || name from stores", "select * from lots where title = 'cut off half w", 'lock table max_bids', "", "'"].map((input) => ({ fn: 'scrubSql', input, expect: scrubSql(input) })),
   ...texts.map((input) => ({ fn: 'scrub100', input, expect: scrub(input, 100) })),
   ...stacks.map((input) => ({ fn: 'scrubStack', input, expect: scrubStack(input) })),
   ...routes.map((input) => ({ fn: 'routeOf', input, expect: routeOf(input) })),

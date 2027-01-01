@@ -21834,7 +21834,8 @@
       "insightStatus": "Choose done or dismissed.",
       "unknownSetting": "Unknown setting.",
       "noValue": "Nothing to save.",
-      "noRetries": "There were no failed messages to retry."
+      "noRetries": "There were no failed messages to retry.",
+      "nothingHeld": "Nothing's holding the database up now."
     },
     "settingKeys": [
       "fees",
@@ -21857,6 +21858,10 @@
       "retry-messages": {
         "label": "Retry failed messages",
         "does": "Sends again the emails, texts and app notifications that gave up in the last 24 hours."
+      },
+      "let-go": {
+        "label": "Let the others past",
+        "does": "Ends whatever's holding the database up. What that had begun is undone, and everything waiting behind it goes on."
       }
     },
     "fix": {
@@ -22074,7 +22079,7 @@
         },
         {
           "name": "suggest_quick_fix",
-          "description": "Show the founder a one-press fix button in the panel. They decide whether to press it. Fixes: 'run-clock' (Closes listings that are due, ends offer periods, finishes sales and sends waiting messages.); 'retry-messages' (Sends again the emails, texts and app notifications that gave up in the last 24 hours.)",
+          "description": "Show the founder a one-press fix button in the panel. They decide whether to press it. Fixes: 'run-clock' (Closes listings that are due, ends offer periods, finishes sales and sends waiting messages.); 'retry-messages' (Sends again the emails, texts and app notifications that gave up in the last 24 hours.); 'let-go' (Ends whatever's holding the database up. What that had begun is undone, and everything waiting behind it goes on.)",
           "input_schema": {
             "type": "object",
             "properties": {
@@ -22082,7 +22087,8 @@
                 "type": "string",
                 "enum": [
                   "run-clock",
-                  "retry-messages"
+                  "retry-messages",
+                  "let-go"
                 ]
               },
               "why": {

@@ -12,7 +12,7 @@
 
 create or replace function public.early_limits() returns jsonb
 language sql immutable set search_path = public as $$
-  select '{"minutes": 1560, "slots": 36, "days": 800, "reasons": 8, "weeks": 4, "causes": 730, "rounds": 14, "again": 30, "stale": 60}'::jsonb
+  select '{"minutes": 1560, "slots": 36, "days": 800, "reasons": 8, "weeks": 4, "causes": 730, "rounds": 14, "again": 30, "stale": 60, "leftOpen": 15, "slow": 120}'::jsonb
 $$;
 
 -- ---------- parts that can be turned off in a hurry ----------
@@ -424,6 +424,63 @@ begin
   return n;
 end $$;
 
+-- ---------- what's holding the database up ----------
+
+-- Whoever everyone else in the database is waiting for: at the head of each queue for something that's been locked, who it is, since when, whether
+-- it's doing anything, and how many are behind it.
+create or replace function public.db_holding() returns jsonb
+language sql stable security definer set search_path = public, pg_catalog as $$
+  with recursive behind as materialized (
+      select a.pid as waiter, h.pid as holder from pg_stat_activity a cross join lateral unnest(pg_blocking_pids(a.pid)) as h(pid) where a.wait_event_type = 'Lock' and h.pid <> 0),
+    up as (select waiter, holder from behind union select u.waiter, b.holder from up u join behind b on b.waiter = u.holder),
+    heads as (select holder, count(distinct waiter)::integer as waiting from up where not exists (select 1 from behind b where b.waiter = up.holder) group by holder)
+  select coalesce(jsonb_agg(jsonb_build_object('pid', a.pid, 'began', a.xact_start, 'seconds', greatest(0, floor(extract(epoch from now() - a.xact_start)))::integer,
+      'idle', a.state like 'idle in transaction%', 'still', greatest(0, floor(extract(epoch from now() - a.state_change)))::integer, 'waiting', q.waiting,
+      'who', a.usename, 'app', nullif(a.application_name, ''), 'last', left(regexp_replace(a.query, '\s+', ' ', 'g'), 300)) order by q.waiting desc, a.xact_start), '[]'::jsonb)
+    from heads q join pg_stat_activity a on a.pid = q.holder where a.backend_type = 'client backend' and a.xact_start is not null
+$$;
+
+-- The ones it's gone on too long for: left open with nothing being done, or still busy after a couple of minutes. Our own servers' are ended by
+-- themselves; somebody's who opened one by hand, or a job's, would go on for as long as they left it.
+create or replace function public.db_held() returns jsonb
+language sql stable security definer set search_path = public, pg_catalog as $$
+  select coalesce(jsonb_agg(h order by n), '[]'::jsonb) from jsonb_array_elements(db_holding()) with ordinality as x(h, n)
+   where case when (h ->> 'idle')::boolean then (h ->> 'still')::integer >= (early_limits() ->> 'leftOpen')::integer else (h ->> 'seconds')::integer >= (early_limits() ->> 'slow')::integer end
+$$;
+
+-- And the way past: they're ended, and what each had begun is undone. A person presses it (Site health); nothing does it by itself.
+create or replace function public.db_let_go() returns integer
+language plpgsql security definer set search_path = public, pg_catalog as $$
+declare n integer := 0; h jsonb; v_not integer;
+begin
+  for h in select * from jsonb_array_elements(db_held()) loop
+    begin
+      if pg_terminate_backend((h ->> 'pid')::integer) then n := n + 1; end if;
+    exception when insufficient_privilege then v_not := (h ->> 'pid')::integer;
+    end;
+  end loop;
+  if n = 0 and v_not is not null then raise exception 'early:the database won''t let us end it from here: in Google Cloud, AlloyDB, Studio, run "select pg_terminate_backend(%);"', v_not; end if;
+  return n;
+end $$;
+
+-- How long the database usually takes to answer a tiny question, from what it's taken each minute: it follows slowly, and one far over counts for
+-- little, so an afternoon of being slow never becomes what's usual. And for how many minutes it's been far over. (Site health's db.speed)
+create or replace function public.db_speed_mark(p_ms numeric, p_now timestamptz default now()) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v jsonb; u numeric; n integer; v_since timestamptz;
+begin
+  select value into v from health_marks where key = 'db_speed' for update;
+  u := (v ->> 'usual')::numeric; n := coalesce((v ->> 'times')::integer, 0);
+  v_since := case when n >= 60 and p_ms > greatest(100, 5 * u) then coalesce((v ->> 'since')::timestamptz, p_now) end;
+  u := case when u is null then p_ms else u + (least(p_ms, 3 * u + 1) - u) / least(n + 1, 1440) end;
+  v := jsonb_build_object('usual', round(u, 2), 'times', least(n + 1, 1440), 'since', v_since);
+  insert into health_marks (key, at, value) values ('db_speed', p_now, v) on conflict (key) do update set at = excluded.at, value = excluded.value;
+  return v || jsonb_build_object('slow', coalesce(floor(extract(epoch from p_now - v_since) / 60)::integer, 0));
+end $$;
+
+revoke all on function public.db_holding(), public.db_held(), public.db_let_go(), public.db_speed_mark(numeric, timestamptz) from public, anon, authenticated;
+grant execute on function public.db_holding(), public.db_held(), public.db_let_go(), public.db_speed_mark(numeric, timestamptz) to service_role;
+
 -- ---------- 6. the likely cause ----------
 
 -- As a problem opens (or opens again), somebody has to work out why. This is a first look at it, by itself, so whoever's paged starts
@@ -613,6 +670,36 @@ begin
   return jsonb_build_object('paged', v_sent, 'incident', inc.id, 'status', inc.status, 'level', inc.level);
 end $$;
 
+-- A problem as the On call page shows it: migration 103's, and with what's failing, the button that fixes it, when there is one.
+create or replace function public.oncall_incident_doc(p_id bigint, p_me uuid default null) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare lim jsonb := oncall_limits(); i incidents%rowtype; v_next jsonb; v_backup uuid; v_p1 uuid;
+begin
+  select * into i from incidents where id = p_id;
+  if not found then return null; end if;
+  if i.status = 'open' and i.level > 0 then
+    select o.staff_id into v_backup from oncall_now(now()) o where o.role = 'backup';
+    select e.staff_id into v_p1 from incident_events e where e.incident_id = i.id and e.kind = 'page' and e.level = 1 order by e.at desc limit 1;
+    v_next := case
+      when i.level in (1, 2) then jsonb_build_object('at', i.paged_at + make_interval(mins => (lim ->> 'escalate')::int),
+        'level', case when i.level = 1 and v_backup is not null and v_backup is distinct from v_p1 then 2 else 3 end,
+        'name', case when i.level = 1 and v_backup is not null and v_backup is distinct from v_p1 then staff_label(v_backup) end)
+      when i.repeats < (lim ->> 'repeats')::int then jsonb_build_object('at', i.paged_at + make_interval(mins => (lim ->> 'repeat')::int), 'level', 3, 'name', null)
+    end;
+  end if;
+  return jsonb_build_object('id', i.id, 'status', i.status, 'title', i.title, 'opened_at', i.opened_at, 'level', i.level, 'repeats', i.repeats,
+    'paged_at', i.paged_at, 'reopened', i.reopened, 'resolved_at', i.resolved_at, 'next', v_next,
+    'ack', case when i.ack_at is not null then jsonb_build_object('name', staff_label(i.ack_by), 'me', i.ack_by = p_me, 'at', i.ack_at,
+             'how', case when (select e.note from incident_events e where e.incident_id = i.id and e.kind = 'ack' order by e.at desc, e.id desc limit 1) = 'text'
+                         then 'text' else 'site' end) end,
+    'checks', (select coalesce(jsonb_agg(jsonb_build_object('key', x ->> 'key', 'title', coalesce(h.title, x ->> 'title'), 'at', x ->> 'at',
+                 'failing', coalesce(h.status = 'fail', false), 'fix', h.fix, 'action', h.action) order by n), '[]'::jsonb)
+               from jsonb_array_elements(i.checks) with ordinality as t(x, n) left join health_checks h on h.key = x ->> 'key'),
+    'events', (select coalesce(jsonb_agg(jsonb_build_object('at', e.at, 'kind', e.kind, 'level', e.level, 'name', staff_label(e.staff_id),
+                 'me', e.staff_id = p_me, 'text', e.by_text, 'email', e.by_email, 'note', e.note) order by e.at, e.id), '[]'::jsonb)
+               from incident_events e where e.incident_id = i.id));
+end $$;
+
 -- Everything we keep a record of that changed around a problem, and how things stand. Something small can have been failing for days: once anything
 -- has failed since p_after (the last look), it's about that, and whatever went in the half hour before it, with the rest set apart.
 create or replace function public.incident_facts(p_incident bigint, p_now timestamptz default now(), p_after timestamptz default null) returns jsonb
@@ -654,7 +741,7 @@ begin
     'outages', (select coalesce(jsonb_agg(jsonb_build_object('from', o.from_at, 'to', o.to_at, 'minutes', o.minutes) order by o.from_at desc), '[]'::jsonb) from outages o where o.noticed_at > v_from),
     'moves', (select coalesce(jsonb_agg(jsonb_build_object('kind', m.kind, 'to', m.to_city, 'at', m.asked_at, 'status', m.status, 'ended_at', m.ended_at) order by m.asked_at desc), '[]'::jsonb) from city_moves m where m.asked_at > p_now - interval '1 day'),
     'database', jsonb_build_object('connections', (select count(*) from pg_stat_activity), 'most', current_setting('max_connections')::integer, 'busy', db_activity(),
-                  'waiting', (select count(*) from pg_stat_activity where wait_event_type = 'Lock')),
+                  'waiting', (select count(*) from pg_stat_activity where wait_event_type = 'Lock'), 'holding', db_holding()),
     'rounds', (select coalesce(jsonb_agg(jsonb_build_object('at', r.at, 'ok', r.ok, 'ms', r.ms, 'steps', r.steps) order by r.at desc), '[]'::jsonb) from (select * from rounds where at > v_from order by at desc limit 6) r),
     -- how the last ones turned out, so it learns from them
     'before', (select coalesce(jsonb_agg(jsonb_build_object('at', b.opened_at, 'title', b.title, 'cause', b.cause, 'sure', b.sure, 'verdict', b.verdict, 'note', b.verdict_note) order by b.opened_at desc), '[]'::jsonb)

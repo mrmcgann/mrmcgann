@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
 using Tyrebiter.Api.Updates;
+using Tyrebiter.Api.Wording;
 
 namespace Tyrebiter.Api.Early;
 
@@ -140,16 +141,28 @@ public static class Suspects
     /// <summary>The journeys among them ("bid" of "journeys.bid").</summary>
     public static IReadOnlyList<string> Journeys(IReadOnlyList<string> failing) => [.. failing.Where((k) => k.StartsWith("journeys.", StringComparison.Ordinal) && k != "journeys.all").Select((k) => k["journeys.".Length..])];
 
+    /// <summary>What each of our own robot's steps is, of what people do; and what it goes through besides, when that isn't the same.</summary>
+    private static readonly Dictionary<string, (string Journey, string[] On)> Robot = new(StringComparer.Ordinal)
+    {
+        ["home"] = ("pages", ["website", "edge"]), ["script"] = ("files", ["website", "edge"]), ["search"] = ("search", ["memory"]), ["listing"] = ("listing", ["website", "edge"]), ["photo"] = ("", ["photos", "edge"]), ["live"] = ("", ["live"]),
+        ["login"] = ("login", ["login"]), ["me"] = ("mine", []), ["bid"] = ("bid", []), ["logout"] = ("mine", []),
+    };
+
+    /// <summary>The steps our own robot couldn't do the last time it went round, when that's what's failing.</summary>
+    private static List<string> Couldnt(JsonObject facts, IReadOnlyList<string> failing) => !failing.Any((k) => k.StartsWith("rounds.", StringComparison.Ordinal)) ? []
+        : [.. List(List(facts["rounds"]).FirstOrDefault((r) => r["ok"]?.ToString() == "false")?["steps"]).Where((s) => s["ok"]?.ToString() == "false").Select((s) => Text(s["key"])).Where(Robot.ContainsKey)];
+
     /// <summary>What says for itself what's wrong, so there's nothing to work out: a date that's come round, something that isn't set up.</summary>
     private static readonly string[] Plain = ["coming.", "setup.", "security.", "oncall.", "backups.", "outside.", "money.month_end", "money.bank"];
 
     public static bool Worth(IReadOnlyList<string> failing) => failing.Any((k) => !Plain.Any((p) => k.StartsWith(p, StringComparison.Ordinal)));
 
-    private static HashSet<string> Leaning(IReadOnlyList<string> failing)
+    private static HashSet<string> Leaning(IReadOnlyList<string> failing, List<string> couldnt)
     {
-        var on = new HashSet<string>(StringComparer.Ordinal);
+        var on = new HashSet<string>(couldnt.SelectMany((s) => Robot[s].On), StringComparer.Ordinal);
         foreach (var key in failing)
         {
+            if (couldnt.Count > 0 && key.StartsWith("rounds.", StringComparison.Ordinal)) continue;
             if (key.StartsWith("journeys.", StringComparison.Ordinal)) on.UnionWith(Through(key["journeys.".Length..]));
             else foreach (var (check, parts) in ChecksLeanOn) if (key.StartsWith(check, StringComparison.Ordinal)) on.UnionWith(parts);
         }
@@ -253,8 +266,9 @@ public static class Suspects
     public static IReadOnlyList<Suspect> Rank(JsonObject facts, Onset began, IReadOnlyList<JourneySeen> journeys, DateTimeOffset now, bool named = true)
     {
         var failing = Failing(facts);
-        var doing = Journeys(failing);
-        var on = Leaning(failing);
+        var couldnt = Couldnt(facts, failing);
+        IReadOnlyList<string> doing = [.. Journeys(failing).Union(couldnt.Select((s) => Robot[s].Journey).Where((j) => j.Length > 0))];
+        var on = Leaning(failing, couldnt);
         var all = new List<Suspect>();
 
         foreach (var u in List(facts["updates"])) if (Update(u, facts, began, doing, failing) is { } s) all.Add(s);
@@ -269,9 +283,11 @@ public static class Suspects
             all.Add(new("company", $"{Company(key)} isn't answering", $"It stopped {Before(from, began)}{(on.Contains(key) ? ", and what's failing goes through it" : ", but what's failing doesn't go through it")}.", score, from));
         }
 
-        // the database
+        // the database: whoever everything else there is waiting for, when somebody is; else what its own checks say
         var checks = List(facts["failing"]).Concat(List(facts["older"])).Concat(List(facts["warnings"])).ToList();
-        if (checks.Where((c) => Text(c["key"]).StartsWith("db.", StringComparison.Ordinal)).OrderBy((c) => When(c["since"])).FirstOrDefault() is { } db && When(db["since"]) is { } since)
+        if (Holding(facts) is { } held && When(held["began"]) is { } open)
+            all.Add(new("held", $"Something {(Left(held) ? "left open" : "slow")} in the database, with {Verdict.Count(Long(held["waiting"]))} waiting behind it", $"{Whose(held)} began it at {Clock(open, began.To)}{(Left(held) ? $" and it's done nothing for {Lasted(Long(held["still"]))}" : "")}. The last it asked: “{Cut(ErrorTrack.ScrubSql(Text(held["last"]), 200), 120)}”.", 0.95 * Math.Max(Near(open, began, after: 4), 0.6), open));
+        else if (checks.Where((c) => Text(c["key"]).StartsWith("db.", StringComparison.Ordinal)).OrderBy((c) => When(c["since"])).FirstOrDefault() is { } db && When(db["since"]) is { } since)
             all.Add(new("database", $"The database: {Lower(Text(db["title"]))}", $"Since {Clock(since, began.To)}, and everything goes through it.", 0.9 * Math.Max(Near(since, began, after: 4), 0.4), since));
         else if (Long(facts["database"]?["waiting"]) >= 10)
             all.Add(new("database", "Something's holding the database up", $"{Verdict.Count(Long(facts["database"]!["waiting"]))} things are waiting for something else to let go.", 0.75));
@@ -323,6 +339,15 @@ public static class Suspects
         }
         return [.. all.Where((s) => s.Score >= 0.08).OrderByDescending((s) => s.Score).Take(6)];
     }
+
+    /// <summary>What's at the head of the longest queue in the database, once it's been there too long to be somebody's bid going in.</summary>
+    private static JsonObject? Holding(JsonObject facts) => List(facts["database"]?["holding"]).FirstOrDefault((h) => Long(h["waiting"]) > 0 && (Left(h) ? Long(h["still"]) >= 5 : Long(h["seconds"]) >= 30));
+
+    private static bool Left(JsonObject held) => held["idle"]?.ToString() == "true";
+
+    private static string Whose(JsonObject held) => $"{(Text(held["who"]) is { Length: > 0 } who ? who : "Somebody")}{(Text(held["app"]) is { Length: > 0 } app ? $" ({ErrorTrack.Scrub(app, 60)})" : "")}";
+
+    private static string Lasted(long seconds) => seconds < 120 ? $"{Verdict.Count(seconds)} second{(seconds == 1 ? "" : "s")}" : $"{Verdict.Count(seconds / 60)} minutes";
 
     /// <summary>An update: by which of its steps was nearest before it began, and by whether the new version's any worse than the one before.</summary>
     private static Suspect? Update(JsonObject u, JsonObject facts, Onset began, IReadOnlyList<string> doing, IReadOnlyList<string> failing)

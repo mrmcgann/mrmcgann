@@ -111,7 +111,9 @@ begin`],
   ];
   ok("copies: who's told of a problem is as migration 101 told them, and nothing new is lost behind one that's been open a while", withChanges('oncall_tick', tick, file) === fnText(sql, 'oncall_tick'), withChanges('oncall_tick', tick, file));
   const written = [...new Set([...sql.matchAll(/create or replace function public\.(\w+)\(/g)].map((x) => x[1]))];
-  ok("copies: they're the only ones it writes out again", written.filter((n) => functionBefore(n, file)).sort().join() === 'oncall_tick,staff_page_roles,watch_check_in', written.filter((n) => functionBefore(n, file)).join());
+  const doc = [["'fix', h.fix) order by n)", "'fix', h.fix, 'action', h.action) order by n)"]];
+  ok("copies: a problem is shown as migration 103 showed it, with the button that fixes what's failing", withChanges('oncall_incident_doc', doc, file) === fnText(sql, 'oncall_incident_doc'));
+  ok("copies: they're the only ones it writes out again", written.filter((n) => functionBefore(n, file)).sort().join() === 'oncall_incident_doc,oncall_tick,staff_page_roles,watch_check_in', written.filter((n) => functionBefore(n, file)).join());
   ok('copies: and nothing after it does (or this test moves on with it)', writtenAgain(['oncall_tick', 'staff_page_roles', 'watch_check_in'], file).length === 0, writtenAgain(['oncall_tick', 'staff_page_roles', 'watch_check_in'], file).join());
   const revoked = /revoke all on function ([\s\S]*?)\n  from public, anon, authenticated;/.exec(sql)[1], ours = written.filter((n) => !['oncall_tick', 'staff_page_roles', 'watch_check_in'].includes(n));
   const given = /to service_role;\ngrant execute on function ([\s\S]*?) to authenticated, service_role;/.exec(sql)[1].match(/public\.\w+(?=\()/g).map((n) => n.slice(7)).sort();

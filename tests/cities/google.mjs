@@ -64,6 +64,7 @@ export class Google {
   constructor({ port, cities, work, project = 'rehearsal', log = () => {}, edge, cron, switchMs = 1500 }) {
     Object.assign(this, { port, cities, work, project, log, edge, cron, switchMs });
     this.clusters = new Map(); this.backups = new Map(); this.operations = new Map(); this.objects = new Map(); this.secrets = new Map(); this.jobs = new Map(); this.asked = [];
+    this.watching = new Set(); // (who's told the moment something's put in the store the cities share)
     this.next = 5450; this.taken = 0;
   }
 
@@ -139,6 +140,7 @@ export class Google {
     if (q.has('ifGenerationMatch') && Number(q.get('ifGenerationMatch')) !== now) return no(412, 'At least one of the pre-conditions you specified did not hold.');
     const generation = Math.max(Date.now() * 1000, now + 1);
     this.objects.set(name, { body: raw, generation });
+    for (const look of this.watching) look();
     return say({ name, generation: String(generation) });
   }
 

@@ -25,7 +25,7 @@ export interface Incident {
   id: number; status: "open" | "acknowledged" | "resolved"; title: string; opened_at: string; level: number; repeats: number; paged_at: string | null;
   reopened: number; resolved_at: string | null; next: { at: string; level: number; name: string | null } | null;
   ack: { name: string; me: boolean; at: string; how?: "site" | "text" } | null;
-  checks: { key: string; title: string; at: string; failing: boolean; fix: string | null }[];
+  checks: { key: string; title: string; at: string; failing: boolean; fix: string | null; action?: string | null }[];
   events: IncidentEvent[];
 }
 

@@ -1879,6 +1879,9 @@ Rory (1 January 2027 in Auckland): "Okay next please". Migration 180; register s
   in the day.
 - **Something small that's been wrong for days never hides what newly fails**: "I'm on it" holds for an hour, and after that anything new goes to whoever's on call
   from the start.
+- **Something left open in the database is found, and let go with one press.** Somebody's console, left half way through a change, can stop every bid with nothing of ours
+  at fault. Within a minute it's said who, since when and how many are waiting behind it, and "Let the others past" ends it. How long the database usually takes to answer
+  is known too, so "slower than usual" is a warning long before it's slow.
 
 Not yet: the live site, where what's usual is learnt by being there (two weeks of it, for knowing what's gone quiet), and what Claude makes of a real problem.
 

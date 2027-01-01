@@ -2,7 +2,7 @@ import "server-only";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { env, has } from "@/lib/env";
 import { kickOutbox } from "@/lib/notify";
-import { clockRunMessage, retryMessage } from "@/lib/adminWords";
+import { clockRunMessage, letGoMessage, retryMessage } from "@/lib/adminWords";
 import { sendEmail } from "@/lib/email";
 import { QUICK_FIXES, directAlert as directAlertMail, evaluate, type Check, type Clock, type Probe, type QuickFix, type Setup, type Snapshot, type Status } from "@/lib/healthChecks";
 
@@ -81,14 +81,15 @@ export async function runHealth(opts: { probe?: boolean; skipProbe?: boolean; db
   // never fatal: the holidays check simply doesn't run. Our motor dealer licence (as sellers' appointment forms print
   // it) is the agent model's: in the marketplace we hold no licence, so there's nothing to check, and the checks speak
   // the marketplace (market: no winners charged).
-  const [{ data: holidays }, { data: business }, { data: market }] = await Promise.all([db.rpc("holidays_ahead"),
-    db.from("settings").select("value").eq("key", "business").maybeSingle(), db.rpc("platform_mode")]);
+  const [{ data: holidays }, { data: business }, { data: market }, { data: held }] = await Promise.all([db.rpc("holidays_ahead"),
+    db.from("settings").select("value").eq("key", "business").maybeSingle(), db.rpc("platform_mode"), db.rpc("db_held")]);
   const biz = (business?.value || {}) as { qld_licence_no?: string; qld_licence_expiry?: string };
-  const snap = { ...(data as Snapshot), holidays: (holidays as Snapshot["holidays"]) ?? undefined,
+  const snap = { ...(data as Snapshot), holidays: (holidays as Snapshot["holidays"]) ?? undefined, db_held: (held as Snapshot["db_held"]) ?? undefined,
     ...(market === true ? { market: true } : { form9: { no: String(biz.qld_licence_no || ""), expiry: String(biz.qld_licence_expiry || "") } }) };
   let probe = (snap.marks?.probe?.value as unknown as Probe) || null;
   if (!opts.skipProbe && (opts.probe || !probe || Date.now() - new Date(probe.at).getTime() > 4.5 * 60_000)) probe = await probeSite(db).catch(() => probe);
-  const checks = evaluate(snap, setupNow(), probe, brisbaneClock(), { dbMs });
+  const { data: dbSpeed } = await db.rpc("db_speed_mark", { p_ms: dbMs }); // (how long it usually takes)
+  const checks = evaluate(snap, setupNow(), probe, brisbaneClock(), { dbMs, dbSpeed });
   const { data: changed, error: saveError } = await db.rpc("save_health", { p_checks: checks });
   if (saveError) throw new Error(`Couldn't save the health checks: ${saveError.message}`);
   const changes = (changed || []) as { key: string; from: Status | null; to: Status; title: string; detail: string | null; alerted: boolean }[];
@@ -157,6 +158,12 @@ export async function quickFix(kind: QuickFix): Promise<string> {
     if (error) throw new Error(error.message);
     kickOutbox();
     return retryMessage(Number(data || 0));
+  }
+  if (kind === "let-go") {
+    const { data, error } = await db.rpc("db_let_go");
+    if (error) throw new Error(error.message);
+    await runHealth({ db }).catch(() => null);
+    return letGoMessage(Number(data || 0));
   }
   throw new Error("Unknown fix");
 }

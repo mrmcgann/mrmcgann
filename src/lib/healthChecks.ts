@@ -1,5 +1,5 @@
 import { BACKUP_HEALTH, CITY_LIMITS, behindBy, cityName, type BackupKind } from "./cityWords.ts";
-import { scrub } from "./errorTrack.ts";
+import { scrub, scrubSql } from "./errorTrack.ts";
 import { OUTSIDE } from "./outside.ts";
 import { STATUS_SITE_TIMES, statusHost } from "./statusWords.ts";
 import { UPDATE_LIMITS } from "./updateWords.ts";
@@ -14,13 +14,20 @@ import { WATCH_LIMITS, WATCH_MINUTE } from "./watchLimits.ts";
 
 export type Status = "ok" | "warn" | "fail" | "off";
 export type Check = { key: string; area: string; status: Status; title: string; detail?: string; fix?: string; action?: QuickFix; value?: number };
-export type QuickFix = "run-clock" | "retry-messages";
+export type QuickFix = "run-clock" | "retry-messages" | "let-go";
 
 /** The safe, one-press fixes offered next to a check (a person presses them; Claude can only suggest them). */
 export const QUICK_FIXES: Record<QuickFix, { label: string; does: string }> = {
   "run-clock": { label: "Run the clock now", does: "Closes listings that are due, ends offer periods, finishes sales and sends waiting messages." },
   "retry-messages": { label: "Retry failed messages", does: "Sends again the emails, texts and app notifications that gave up in the last 24 hours." },
+  "let-go": { label: "Let the others past", does: "Ends whatever's holding the database up. What that had begun is undone, and everything waiting behind it goes on." },
 };
+
+/** How long the database usually takes to answer a tiny question, and for how many minutes it's been taking far longer (db_speed_mark()). */
+export type DbSpeed = { usual?: number; times?: number; slow?: number };
+
+/** Something in the database that others are waiting behind (db_held()): left open with nothing being done, or still busy. */
+export type Held = { pid?: number; seconds?: number; still?: number; idle?: boolean; waiting?: number; who?: string | null; app?: string | null; last?: string | null };
 
 export type Snapshot = {
   now?: string;
@@ -46,6 +53,7 @@ export type Snapshot = {
   db_long_queries?: number;
   db_longest_s?: number;
   db_idle_tx?: number;
+  db_held?: Held[];
   db_bytes?: number;
   no_rls?: string[];
   open_views?: string[];
@@ -223,7 +231,7 @@ const since = (iso: string | null | undefined, now: number) => (iso ? now - new 
 const gb = (bytes: number) => `${(bytes / 1024 ** 3).toFixed(bytes < 1024 ** 3 ? 2 : 1)} GB`;
 
 /** Every check, in the order they're shown. */
-export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, opts: { dbMs?: number; now?: number } = {}): Check[] {
+export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, opts: { dbMs?: number; dbSpeed?: DbSpeed | null; now?: number } = {}): Check[] {
   const now = opts.now ?? (s.now ? new Date(s.now).getTime() : Date.now());
   const w = whereFor(setup);
   const cloud = setup.host === "cloud";
@@ -366,11 +374,13 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
 
   // ---- Database
   const AREA_DB = "Database";
-  const dbMs = opts.dbMs;
+  const dbMs = opts.dbMs, speed = opts.dbSpeed;
   if (dbMs != null) add(dbMs > 3000
     ? { key: "db.speed", area: AREA_DB, status: "fail", title: `The database is very slow (${(dbMs / 1000).toFixed(1)} s to answer)`, fix: w.dbVerySlow, value: dbMs }
     : dbMs > 1000
       ? { key: "db.speed", area: AREA_DB, status: "warn", title: `The database is slow (${(dbMs / 1000).toFixed(1)} s to answer)`, fix: w.dbSlow, value: dbMs }
+      : (speed?.slow || 0) >= 2
+      ? { key: "db.speed", area: AREA_DB, status: "warn", title: `The database is slower to answer than usual (${Math.round(dbMs)} ms; it's usually about ${Math.max(1, Math.round(speed?.usual || 0))})`, fix: w.dbSlow, value: dbMs }
       : { key: "db.speed", area: AREA_DB, status: "ok", title: `The database answers in ${Math.round(dbMs)} ms`, value: dbMs });
   const conns = s.db_connections || 0, maxConns = s.db_max_connections || 0;
   if (maxConns) {
@@ -386,6 +396,15 @@ export function evaluate(s: Snapshot, setup: Setup, probe: Probe, clock: Clock, 
     ? { key: "db.queries", area: AREA_DB, status: "warn", title: longQ ? `${plural(longQ, "database query", "database queries")} running over 2 minutes` : `${plural(idle, "database connection")} left half-way through a change`,
         detail: longQ ? `The longest has run for ${ago((s.db_longest_s || 0) * 1000)}.` : "They hold locks other work may be waiting on.", fix: w.longQueries, value: longQ + idle }
     : { key: "db.queries", area: AREA_DB, status: "ok", title: "No long-running database queries", value: 0 });
+  // what's been opened by hand and left, or is taking an age, with others waiting behind it: a bid can't go in until it's let go
+  if (Array.isArray(s.db_held)) {
+    const h = s.db_held[0], behind = s.db_held.reduce((n, x) => n + (x?.waiting || 0), 0);
+    add(h
+      ? { key: "db.held", area: AREA_DB, status: "fail", title: `Something ${h.idle ? "left open" : "slow"} in the database is holding others up (${behind} waiting)`,
+          detail: `${h.who || "Somebody"}${h.app ? ` (${scrub(h.app, 60)})` : ""} began it ${ago((h.seconds || 0) * 1000)} ago${h.idle ? `, and it's done nothing for ${ago((h.still || 0) * 1000)}` : ""}. The last it asked: ${scrubSql(h.last || "nothing we can see", 160)}`,
+          fix: "Press Let the others past. It's ended, and only what it had begun and not finished is undone.", action: "let-go", value: behind }
+      : { key: "db.held", area: AREA_DB, status: "ok", title: "Nothing in the database is holding anything else up", value: 0 });
+  }
   const limit = (s.settings?.db_limit_gb || 8) * 1024 ** 3;
   if (s.db_bytes != null) {
     const r = s.db_bytes / limit;

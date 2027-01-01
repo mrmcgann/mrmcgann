@@ -202925,6 +202925,161 @@
    "expect": "42"
   },
   {
+   "fn": "scrubSql",
+   "input": "failed for rory@example.com.au",
+   "expect": "failed for [email]"
+  },
+  {
+   "fn": "scrubSql",
+   "input": "sms to +61 412 345 678 failed",
+   "expect": "sms to [number] failed"
+  },
+  {
+   "fn": "scrubSql",
+   "input": "to 0412345678",
+   "expect": "to [number]"
+  },
+  {
+   "fn": "scrubSql",
+   "input": "card 4242 4242 4242 4242 declined",
+   "expect": "card [number] declined"
+  },
+  {
+   "fn": "scrubSql",
+   "input": "GET https://tyrebiter.com.au/api/x?token=abc&email=a@b.co failed",
+   "expect": "GET https://tyrebiter.com.au/api/x failed"
+  },
+  {
+   "fn": "scrubSql",
+   "input": "Authorization: Bearer abc.def.ghi",
+   "expect": "Authorization: Bearer [hidden]"
+  },
+  {
+   "fn": "scrubSql",
+   "input": "bearer [already] hidden",
+   "expect": "bearer [already] hidden"
+  },
+  {
+   "fn": "scrubSql",
+   "input": "BEARER xyz123",
+   "expect": "Bearer [hidden]"
+  },
+  {
+   "fn": "scrubSql",
+   "input": "token eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.c2lnbmF0dXJl here",
+   "expect": "token [token] here"
+  },
+  {
+   "fn": "scrubSql",
+   "input": "key=madeUp51HabcdefGHIJ password: hunter2",
+   "expect": "key=[hidden] password: [hidden]"
+  },
+  {
+   "fn": "scrubSql",
+   "input": "code: 123456 expired",
+   "expect": "code: [hidden] expired"
+  },
+  {
+   "fn": "scrubSql",
+   "input": "Code=\"abc\" API_KEY : \"x y\"",
+   "expect": "Code=\"[hidden]\" API_KEY : \"[hidden] y\""
+  },
+  {
+   "fn": "scrubSql",
+   "input": "row 7f9c1a2e-1111-2222-3333-444455556666 missing",
+   "expect": "row [id] missing"
+  },
+  {
+   "fn": "scrubSql",
+   "input": "link /handover/a8f7d6s5a4f3d2s1a0f9d8s7 used",
+   "expect": "link /handover/[token] used"
+  },
+  {
+   "fn": "scrubSql",
+   "input": "duplicate key value violates unique constraint \"profiles_pkey\"",
+   "expect": "duplicate key value violates unique constraint \"profiles_pkey\""
+  },
+  {
+   "fn": "scrubSql",
+   "input": "Cannot read properties of undefined (reading 'title') at lot 12345",
+   "expect": "Cannot read properties of undefined (reading '…') at lot 12345"
+  },
+  {
+   "fn": "scrubSql",
+   "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "expect": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  },
+  {
+   "fn": "scrubSql",
+   "input": "at https://tyrebiter.com.au/_next/static/chunks/a.js:1:2",
+   "expect": "at /_next/static/chunks/a.js:1:2"
+  },
+  {
+   "fn": "scrubSql",
+   "input": "  padded  ",
+   "expect": "padded"
+  },
+  {
+   "fn": "scrubSql",
+   "input": "numbers 12-34-56 and 1234-5678 and +1 2",
+   "expect": "numbers 12-34-56 and [number] and +1 2"
+  },
+  {
+   "fn": "scrubSql",
+   "input": "secretſ=x",
+   "expect": "secretſ=x"
+  },
+  {
+   "fn": "scrubSql",
+   "input": "toKen=abc",
+   "expect": "toKen=abc"
+  },
+  {
+   "fn": "scrubSql",
+   "input": "ID 0x1F3A at 3.14 and \"qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq\" done",
+   "expect": "ID 0x1F3A at 3.14 and \"qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq\" done"
+  },
+  {
+   "fn": "scrubSql",
+   "input": null,
+   "expect": ""
+  },
+  {
+   "fn": "scrubSql",
+   "input": 42,
+   "expect": "42"
+  },
+  {
+   "fn": "scrubSql",
+   "input": "update profiles set full_name = 'Pat Smith' where id = 7",
+   "expect": "update profiles set full_name = '…' where id = 7"
+  },
+  {
+   "fn": "scrubSql",
+   "input": "select 'it''s' || name from stores",
+   "expect": "select '…''…' || name from stores"
+  },
+  {
+   "fn": "scrubSql",
+   "input": "select * from lots where title = 'cut off half w",
+   "expect": "select * from lots where title = '…'"
+  },
+  {
+   "fn": "scrubSql",
+   "input": "lock table max_bids",
+   "expect": "lock table max_bids"
+  },
+  {
+   "fn": "scrubSql",
+   "input": "",
+   "expect": ""
+  },
+  {
+   "fn": "scrubSql",
+   "input": "'",
+   "expect": "'…'"
+  },
+  {
    "fn": "scrub100",
    "input": "failed for rory@example.com.au",
    "expect": "failed for [email]"
@@ -383268,7 +383423,12 @@
     },
     "opts": {
      "dbMs": 1500,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {
+      "usual": 1.5,
+      "times": 1440,
+      "slow": 2
+     }
     }
    },
    "expect": {
@@ -384171,6 +384331,19 @@
      "db_long_queries": 2,
      "db_longest_s": 130,
      "db_idle_tx": 0,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 40,
+       "still": 600,
+       "idle": true,
+       "waiting": 2,
+       "who": "",
+       "app": "",
+       "last": "select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 "
+      }
+     ],
      "no_rls": [
       "lots"
      ],
@@ -384471,6 +384644,16 @@
       "value": 2
      },
      {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something left open in the database is holding others up (2 waiting)",
+      "detail": "Somebody began it 40 seconds ago, and it's done nothing for 10 minutes. The last it asked: select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
+      "value": 2
+     },
+     {
       "key": "security.rls",
       "area": "Security",
       "status": "fail",
@@ -384669,7 +384852,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "9 problems need you now"
+     "title": "10 problems need you now"
     }
    }
   },
@@ -384722,6 +384905,19 @@
       }
      },
      "db_idle_tx": 0,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 15,
+       "still": 15,
+       "idle": true,
+       "waiting": 140,
+       "who": "",
+       "app": "a tool of somebody@example.com",
+       "last": ""
+      }
+     ],
      "db_bytes": 8482560409.6,
      "open_views": [],
      "errors_recent": 12,
@@ -384851,7 +385047,10 @@
     },
     "opts": {
      "dbMs": 4000,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {
+      "slow": 3
+     }
     }
    },
    "expect": {
@@ -384974,6 +385173,16 @@
       "status": "ok",
       "title": "No long-running database queries",
       "value": 0
+     },
+     {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something left open in the database is holding others up (140 waiting)",
+      "detail": "Somebody (a tool of [email]) began it 15 seconds ago, and it's done nothing for 15 seconds. The last it asked: nothing we can see",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
+      "value": 140
      },
      {
       "key": "db.size",
@@ -385124,7 +385333,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "5 problems need you now"
+     "title": "6 problems need you now"
     }
    }
   },
@@ -385833,6 +386042,19 @@
      },
      "db_max_connections": 100,
      "db_connections": 47,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 90000,
+       "still": 38,
+       "idle": true,
+       "waiting": 2,
+       "who": "",
+       "app": null,
+       "last": "lock table public.max_bids in share row exclusive mode"
+      }
+     ],
      "db_bytes": 314572800,
      "no_rls": [],
      "open_views": [],
@@ -386000,7 +386222,10 @@
     },
     "opts": {
      "dbMs": 40,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {
+      "slow": 3
+     }
     }
    },
    "expect": {
@@ -386111,8 +386336,9 @@
      {
       "key": "db.speed",
       "area": "Database",
-      "status": "ok",
-      "title": "The database answers in 40 ms",
+      "status": "warn",
+      "title": "The database is slower to answer than usual (40 ms; it's usually about 1)",
+      "fix": "Usually a busy moment. If it stays, check Supabase → Reports.",
       "value": 40
      },
      {
@@ -386128,6 +386354,16 @@
       "status": "ok",
       "title": "No long-running database queries",
       "value": 0
+     },
+     {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something left open in the database is holding others up (2 waiting)",
+      "detail": "Somebody began it 25 hours ago, and it's done nothing for 38 seconds. The last it asked: lock table public.max_bids in share row exclusive mode",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
+      "value": 2
      },
      {
       "key": "db.size",
@@ -386248,7 +386484,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "6 problems need you now"
+     "title": "7 problems need you now"
     }
    }
   },
@@ -386981,7 +387217,12 @@
     },
     "opts": {
      "dbMs": 4000,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {
+      "usual": 0.3,
+      "times": 61,
+      "slow": 12
+     }
     }
    },
    "expect": {
@@ -387334,6 +387575,7 @@
      "outbox_stuck": 3,
      "db_max_connections": 100,
      "db_connections": 80,
+     "db_held": [],
      "db_bytes": 0,
      "no_rls": [
       "lots"
@@ -387519,7 +387761,8 @@
      "minute": 10
     },
     "opts": {
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": null
     }
    },
    "expect": {
@@ -387640,6 +387883,13 @@
       "area": "Database",
       "status": "ok",
       "title": "No long-running database queries",
+      "value": 0
+     },
+     {
+      "key": "db.held",
+      "area": "Database",
+      "status": "ok",
+      "title": "Nothing in the database is holding anything else up",
       "value": 0
      },
      {
@@ -388466,6 +388716,19 @@
      "db_max_connections": 60,
      "db_connections": 47,
      "db_idle_tx": 2,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 15,
+       "still": 600,
+       "idle": true,
+       "waiting": 2,
+       "who": "",
+       "app": null,
+       "last": "update lots set title = 'x' where id = 9"
+      }
+     ],
      "db_bytes": 0,
      "open_functions": [],
      "errors_recent": 3,
@@ -388826,6 +389089,16 @@
       "value": 2
      },
      {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something left open in the database is holding others up (2 waiting)",
+      "detail": "Somebody began it 15 seconds ago, and it's done nothing for 10 minutes. The last it asked: update lots set title = '…' where id = 9",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
+      "value": 2
+     },
+     {
       "key": "db.size",
       "area": "Database",
       "status": "ok",
@@ -389047,7 +389320,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "13 problems need you now"
+     "title": "14 problems need you now"
     }
    }
   },
@@ -389100,6 +389373,19 @@
      "db_long_queries": 2,
      "db_longest_s": 130,
      "db_idle_tx": 0,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 4000,
+       "still": 38,
+       "idle": false,
+       "waiting": 2,
+       "who": "postgres",
+       "app": null,
+       "last": "select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 "
+      }
+     ],
      "db_bytes": 8482560409.6,
      "settings": {
       "db_limit_gb": 16
@@ -389230,7 +389516,8 @@
     },
     "opts": {
      "dbMs": 3,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {}
     }
    },
    "expect": {
@@ -389349,6 +389636,16 @@
       "title": "2 database queries running over 2 minutes",
       "detail": "The longest has run for 2 minutes.",
       "fix": "Ask Claude to look. The database's Query insights in Google Cloud (AlloyDB) show what they are.",
+      "value": 2
+     },
+     {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something slow in the database is holding others up (2 waiting)",
+      "detail": "postgres began it 67 minutes ago. The last it asked: select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
       "value": 2
      },
      {
@@ -389519,7 +389816,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "6 problems need you now"
+     "title": "7 problems need you now"
     }
    }
   },
@@ -390088,6 +390385,7 @@
      "db_max_connections": 100,
      "db_connections": 95,
      "db_idle_tx": 2,
+     "db_held": [],
      "db_bytes": 6979321856,
      "settings": {
       "db_limit_gb": 8
@@ -390357,7 +390655,12 @@
     },
     "opts": {
      "dbMs": 4000,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {
+      "usual": 1.4,
+      "times": 900,
+      "slow": 0
+     }
     }
    },
    "expect": {
@@ -390496,6 +390799,13 @@
       "detail": "They hold locks other work may be waiting on.",
       "fix": "Ask Claude to look. In Supabase → Database → Query performance you can see and stop them.",
       "value": 2
+     },
+     {
+      "key": "db.held",
+      "area": "Database",
+      "status": "ok",
+      "title": "Nothing in the database is holding anything else up",
+      "value": 0
      },
      {
       "key": "db.size",
@@ -391598,7 +391908,12 @@
     },
     "opts": {
      "dbMs": 40,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {
+      "usual": 0.3,
+      "times": 61,
+      "slow": 12
+     }
     }
    },
    "expect": {
@@ -391708,8 +392023,9 @@
      {
       "key": "db.speed",
       "area": "Database",
-      "status": "ok",
-      "title": "The database answers in 40 ms",
+      "status": "warn",
+      "title": "The database is slower to answer than usual (40 ms; it's usually about 1)",
+      "fix": "Usually a busy moment. If it stays, check the database's Query insights in Google Cloud (AlloyDB).",
       "value": 40
      },
      {
@@ -392075,7 +392391,12 @@
     },
     "opts": {
      "dbMs": 3,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {
+      "usual": 0.3,
+      "times": 61,
+      "slow": 12
+     }
     }
    },
    "expect": {
@@ -392183,8 +392504,9 @@
      {
       "key": "db.speed",
       "area": "Database",
-      "status": "ok",
-      "title": "The database answers in 3 ms",
+      "status": "warn",
+      "title": "The database is slower to answer than usual (3 ms; it's usually about 1)",
+      "fix": "Usually a busy moment. If it stays, check Supabase → Reports.",
       "value": 3
      },
      {
@@ -392363,6 +392685,7 @@
      "db_long_queries": 2,
      "db_longest_s": 130,
      "db_idle_tx": 0,
+     "db_held": [],
      "no_rls": [
       "lots"
      ],
@@ -392658,6 +392981,13 @@
       "detail": "The longest has run for 2 minutes.",
       "fix": "Ask Claude to look. The database's Query insights in Google Cloud (AlloyDB) show what they are.",
       "value": 2
+     },
+     {
+      "key": "db.held",
+      "area": "Database",
+      "status": "ok",
+      "title": "Nothing in the database is holding anything else up",
+      "value": 0
      },
      {
       "key": "security.rls",
@@ -393365,6 +393695,19 @@
      "db_long_queries": 0,
      "db_longest_s": 90000,
      "db_idle_tx": 2,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 15,
+       "still": 15,
+       "idle": true,
+       "waiting": 1,
+       "who": "postgres",
+       "app": "psql",
+       "last": "update lots set title = 'x' where id = 9"
+      }
+     ],
      "db_bytes": 0,
      "settings": {},
      "open_views": [
@@ -393576,7 +393919,12 @@
     },
     "opts": {
      "dbMs": 4000,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {
+      "usual": 1.5,
+      "times": 1440,
+      "slow": 2
+     }
     }
    },
    "expect": {
@@ -393698,6 +394046,16 @@
       "detail": "They hold locks other work may be waiting on.",
       "fix": "Ask Claude to look. In Supabase → Database → Query performance you can see and stop them.",
       "value": 2
+     },
+     {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something left open in the database is holding others up (1 waiting)",
+      "detail": "postgres (psql) began it 15 seconds ago, and it's done nothing for 15 seconds. The last it asked: update lots set title = '…' where id = 9",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
+      "value": 1
      },
      {
       "key": "db.size",
@@ -393849,7 +394207,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "7 problems need you now"
+     "title": "8 problems need you now"
     }
    }
   },
@@ -394106,7 +394464,12 @@
     },
     "opts": {
      "dbMs": 3,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {
+      "usual": 1.4,
+      "times": 900,
+      "slow": 0
+     }
     }
    },
    "expect": {
@@ -395026,6 +395389,19 @@
      "db_connections": 5,
      "db_long_queries": 0,
      "db_longest_s": 90000,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 90000,
+       "still": 15,
+       "idle": true,
+       "waiting": 2,
+       "who": "",
+       "app": "",
+       "last": "lock table public.max_bids in share row exclusive mode"
+      }
+     ],
      "db_bytes": 6979321856,
      "settings": {
       "db_limit_gb": 8
@@ -395226,7 +395602,8 @@
     },
     "opts": {
      "dbMs": 999.6,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": null
     }
    },
    "expect": {
@@ -395353,6 +395730,16 @@
       "status": "ok",
       "title": "No long-running database queries",
       "value": 0
+     },
+     {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something left open in the database is holding others up (2 waiting)",
+      "detail": "Somebody began it 25 hours ago, and it's done nothing for 15 seconds. The last it asked: lock table public.max_bids in share row exclusive mode",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
+      "value": 2
      },
      {
       "key": "db.size",
@@ -395578,7 +395965,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "9 problems need you now"
+     "title": "10 problems need you now"
     }
    }
   },
@@ -395629,6 +396016,41 @@
      "outbox_stuck": 0,
      "db_max_connections": 60,
      "db_connections": 5,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 4000,
+       "still": 15,
+       "idle": true,
+       "waiting": 7,
+       "who": "postgres",
+       "app": "psql",
+       "last": "lock table public.max_bids in share row exclusive mode"
+      },
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 130,
+       "still": 38,
+       "idle": true,
+       "waiting": 2,
+       "who": "postgres",
+       "app": null,
+       "last": null
+      },
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 40,
+       "still": 0,
+       "idle": true,
+       "waiting": 140,
+       "who": "",
+       "app": "a tool of somebody@example.com",
+       "last": "lock table public.max_bids in share row exclusive mode"
+      }
+     ],
      "db_bytes": 314572800,
      "open_views": [],
      "open_functions": [
@@ -395948,6 +396370,16 @@
       "value": 0
      },
      {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something left open in the database is holding others up (149 waiting)",
+      "detail": "postgres (psql) began it 67 minutes ago, and it's done nothing for 15 seconds. The last it asked: lock table public.max_bids in share row exclusive mode",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
+      "value": 149
+     },
+     {
       "key": "db.size",
       "area": "Database",
       "status": "ok",
@@ -396155,7 +396587,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "6 problems need you now"
+     "title": "7 problems need you now"
     }
    }
   },
@@ -396187,6 +396619,19 @@
      },
      "outbox_stuck": 3,
      "db_idle_tx": 2,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 130,
+       "still": 38,
+       "idle": false,
+       "waiting": 2,
+       "who": "tyrebiter_api",
+       "app": "psql",
+       "last": "select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 "
+      }
+     ],
      "db_bytes": 314572800,
      "settings": {
       "db_limit_gb": 16
@@ -396332,7 +396777,12 @@
     },
     "opts": {
      "dbMs": 3,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {
+      "usual": 48.5,
+      "times": 300,
+      "slow": 1
+     }
     }
    },
    "expect": {
@@ -396459,6 +396909,16 @@
       "title": "2 database connections left half-way through a change",
       "detail": "They hold locks other work may be waiting on.",
       "fix": "Ask Claude to look. In Supabase → Database → Query performance you can see and stop them.",
+      "value": 2
+     },
+     {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something slow in the database is holding others up (2 waiting)",
+      "detail": "tyrebiter_api (psql) began it 2 minutes ago. The last it asked: select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
       "value": 2
      },
      {
@@ -396639,7 +397099,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "5 problems need you now"
+     "title": "6 problems need you now"
     }
    }
   },
@@ -396674,6 +397134,19 @@
      "db_connections": 95,
      "db_long_queries": 0,
      "db_longest_s": 90000,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 130,
+       "still": 38,
+       "idle": false,
+       "waiting": 7,
+       "who": null,
+       "app": "",
+       "last": "lock table public.max_bids in share row exclusive mode"
+      }
+     ],
      "db_bytes": 2147483648,
      "settings": {},
      "no_rls": [
@@ -396825,7 +397298,12 @@
     },
     "opts": {
      "dbMs": 4000,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {
+      "usual": 1.4,
+      "times": 900,
+      "slow": 0
+     }
     }
    },
    "expect": {
@@ -396938,6 +397416,16 @@
       "status": "ok",
       "title": "No long-running database queries",
       "value": 0
+     },
+     {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something slow in the database is holding others up (7 waiting)",
+      "detail": "Somebody began it 2 minutes ago. The last it asked: lock table public.max_bids in share row exclusive mode",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
+      "value": 7
      },
      {
       "key": "db.size",
@@ -397121,7 +397609,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "10 problems need you now"
+     "title": "11 problems need you now"
     }
    }
   },
@@ -397180,6 +397668,41 @@
      },
      "outbox_stuck": 0,
      "db_idle_tx": 0,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 4000,
+       "still": 15,
+       "idle": false,
+       "waiting": 140,
+       "who": "postgres",
+       "app": "",
+       "last": "update lots set title = 'x' where id = 9"
+      },
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 40,
+       "still": 15,
+       "idle": true,
+       "waiting": 140,
+       "who": "tyrebiter_api",
+       "app": "a tool of somebody@example.com",
+       "last": "update lots set title = 'x' where id = 9"
+      },
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 4000,
+       "still": 0,
+       "idle": true,
+       "waiting": 1,
+       "who": "tyrebiter_api",
+       "app": "a tool of somebody@example.com",
+       "last": null
+      }
+     ],
      "settings": {
       "db_limit_gb": 8
      },
@@ -397325,7 +397848,8 @@
      "minute": 0
     },
     "opts": {
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {}
     }
    },
    "expect": {
@@ -397420,6 +397944,16 @@
       "status": "ok",
       "title": "No long-running database queries",
       "value": 0
+     },
+     {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something slow in the database is holding others up (281 waiting)",
+      "detail": "postgres began it 67 minutes ago. The last it asked: update lots set title = '…' where id = 9",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
+      "value": 281
      },
      {
       "key": "security.rls",
@@ -397617,7 +398151,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "7 problems need you now"
+     "title": "8 problems need you now"
     }
    }
   },
@@ -397814,7 +398348,12 @@
     },
     "opts": {
      "dbMs": 1500,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {
+      "usual": 1.4,
+      "times": 900,
+      "slow": 0
+     }
     }
    },
    "expect": {
@@ -398148,6 +398687,19 @@
      "outbox_stuck": 0,
      "db_max_connections": 0,
      "db_connections": 5,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 0,
+       "still": 0,
+       "idle": true,
+       "waiting": 2,
+       "who": null,
+       "app": null,
+       "last": "update lots set title = 'x' where id = 9"
+      }
+     ],
      "settings": {
       "db_limit_gb": 8
      },
@@ -398402,6 +398954,16 @@
       "value": 0
      },
      {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something left open in the database is holding others up (2 waiting)",
+      "detail": "Somebody began it 0 seconds ago, and it's done nothing for 0 seconds. The last it asked: update lots set title = '…' where id = 9",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
+      "value": 2
+     },
+     {
       "key": "security.rls",
       "area": "Security",
       "status": "fail",
@@ -398618,7 +399180,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "4 problems need you now"
+     "title": "5 problems need you now"
     }
    }
   },
@@ -398889,7 +399451,12 @@
     },
     "opts": {
      "dbMs": 999.6,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {
+      "usual": 1.5,
+      "times": 1440,
+      "slow": 2
+     }
     }
    },
    "expect": {
@@ -398986,8 +399553,9 @@
      {
       "key": "db.speed",
       "area": "Database",
-      "status": "ok",
-      "title": "The database answers in 1000 ms",
+      "status": "warn",
+      "title": "The database is slower to answer than usual (1000 ms; it's usually about 2)",
+      "fix": "Usually a busy moment. If it stays, check the database's Query insights in Google Cloud (AlloyDB).",
       "value": 999.6
      },
      {
@@ -399184,6 +399752,41 @@
      "db_connections": 5,
      "db_long_queries": 0,
      "db_longest_s": 90000,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 0,
+       "still": 15,
+       "idle": false,
+       "waiting": 2,
+       "who": "",
+       "app": "psql",
+       "last": "lock table public.max_bids in share row exclusive mode"
+      },
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 90000,
+       "still": 15,
+       "idle": true,
+       "waiting": 140,
+       "who": "postgres",
+       "app": "psql",
+       "last": "lock table public.max_bids in share row exclusive mode"
+      },
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 90000,
+       "still": 38,
+       "idle": false,
+       "waiting": 7,
+       "who": null,
+       "app": "psql",
+       "last": "update lots set title = 'x' where id = 9"
+      }
+     ],
      "settings": {
       "db_limit_gb": 8
      },
@@ -399357,7 +399960,12 @@
     },
     "opts": {
      "dbMs": 40,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {
+      "usual": 0.3,
+      "times": 61,
+      "slow": 12
+     }
     }
    },
    "expect": {
@@ -399453,8 +400061,9 @@
      {
       "key": "db.speed",
       "area": "Database",
-      "status": "ok",
-      "title": "The database answers in 40 ms",
+      "status": "warn",
+      "title": "The database is slower to answer than usual (40 ms; it's usually about 1)",
+      "fix": "Usually a busy moment. If it stays, check the database's Query insights in Google Cloud (AlloyDB).",
       "value": 40
      },
      {
@@ -399470,6 +400079,16 @@
       "status": "ok",
       "title": "No long-running database queries",
       "value": 0
+     },
+     {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something slow in the database is holding others up (149 waiting)",
+      "detail": "Somebody (psql) began it 0 seconds ago. The last it asked: lock table public.max_bids in share row exclusive mode",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
+      "value": 149
      },
      {
       "key": "security.rls",
@@ -399617,7 +400236,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "5 problems need you now"
+     "title": "6 problems need you now"
     }
    }
   },
@@ -399653,6 +400272,7 @@
      "db_long_queries": 2,
      "db_longest_s": 90000,
      "db_idle_tx": 0,
+     "db_held": [],
      "db_bytes": 6979321856,
      "settings": {},
      "open_views": [],
@@ -399925,6 +400545,13 @@
       "detail": "The longest has run for 25 hours.",
       "fix": "Ask Claude to look. In Supabase → Database → Query performance you can see and stop them.",
       "value": 2
+     },
+     {
+      "key": "db.held",
+      "area": "Database",
+      "status": "ok",
+      "title": "Nothing in the database is holding anything else up",
+      "value": 0
      },
      {
       "key": "db.size",
@@ -400748,6 +401375,41 @@
      "db_long_queries": 0,
      "db_longest_s": 90000,
      "db_idle_tx": 0,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 130,
+       "still": 0,
+       "idle": true,
+       "waiting": 1,
+       "who": "postgres",
+       "app": null,
+       "last": null
+      },
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 40,
+       "still": 15,
+       "idle": true,
+       "waiting": 1,
+       "who": "tyrebiter_api",
+       "app": "",
+       "last": "lock table public.max_bids in share row exclusive mode"
+      },
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 4000,
+       "still": 15,
+       "idle": false,
+       "waiting": 2,
+       "who": "postgres",
+       "app": null,
+       "last": "update lots set title = 'x' where id = 9"
+      }
+     ],
      "settings": {},
      "open_views": [],
      "open_functions": [],
@@ -400929,7 +401591,8 @@
     },
     "opts": {
      "dbMs": 40,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {}
     }
    },
    "expect": {
@@ -401051,6 +401714,16 @@
       "status": "ok",
       "title": "No long-running database queries",
       "value": 0
+     },
+     {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something left open in the database is holding others up (4 waiting)",
+      "detail": "postgres began it 2 minutes ago, and it's done nothing for 0 seconds. The last it asked: nothing we can see",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
+      "value": 4
      },
      {
       "key": "security.rls",
@@ -401229,7 +401902,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "10 problems need you now"
+     "title": "11 problems need you now"
     }
    }
   },
@@ -401439,7 +402112,12 @@
     },
     "opts": {
      "dbMs": 40,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {
+      "usual": 0.3,
+      "times": 61,
+      "slow": 12
+     }
     }
    },
    "expect": {
@@ -401552,8 +402230,9 @@
      {
       "key": "db.speed",
       "area": "Database",
-      "status": "ok",
-      "title": "The database answers in 40 ms",
+      "status": "warn",
+      "title": "The database is slower to answer than usual (40 ms; it's usually about 1)",
+      "fix": "Usually a busy moment. If it stays, check the database's Query insights in Google Cloud (AlloyDB).",
       "value": 40
      },
      {
@@ -402064,7 +402743,12 @@
     },
     "opts": {
      "dbMs": 40,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {
+      "usual": 1.4,
+      "times": 900,
+      "slow": 0
+     }
     }
    },
    "expect": {
@@ -402507,6 +403191,19 @@
      "db_max_connections": 60,
      "db_connections": 80,
      "db_idle_tx": 0,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 40,
+       "still": 15,
+       "idle": false,
+       "waiting": 140,
+       "who": null,
+       "app": "a tool of somebody@example.com",
+       "last": "lock table public.max_bids in share row exclusive mode"
+      }
+     ],
      "settings": {},
      "no_rls": [
       "lots",
@@ -402762,7 +403459,8 @@
     },
     "opts": {
      "dbMs": 40,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": null
     }
    },
    "expect": {
@@ -402884,6 +403582,16 @@
       "status": "ok",
       "title": "No long-running database queries",
       "value": 0
+     },
+     {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something slow in the database is holding others up (140 waiting)",
+      "detail": "Somebody (a tool of [email]) began it 40 seconds ago. The last it asked: lock table public.max_bids in share row exclusive mode",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
+      "value": 140
      },
      {
       "key": "security.rls",
@@ -403123,7 +403831,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "10 problems need you now"
+     "title": "11 problems need you now"
     }
    }
   },
@@ -403163,6 +403871,7 @@
      "db_long_queries": 2,
      "db_longest_s": 90000,
      "db_idle_tx": 0,
+     "db_held": [],
      "db_bytes": 0,
      "settings": {},
      "no_rls": [
@@ -403376,7 +404085,8 @@
     },
     "opts": {
      "dbMs": 999.6,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {}
     }
    },
    "expect": {
@@ -403488,6 +404198,13 @@
       "detail": "The longest has run for 25 hours.",
       "fix": "Ask Claude to look. The database's Query insights in Google Cloud (AlloyDB) show what they are.",
       "value": 2
+     },
+     {
+      "key": "db.held",
+      "area": "Database",
+      "status": "ok",
+      "title": "Nothing in the database is holding anything else up",
+      "value": 0
      },
      {
       "key": "db.size",
@@ -403746,6 +404463,7 @@
       }
      },
      "outbox_stuck": 0,
+     "db_held": [],
      "settings": {},
      "no_rls": [],
      "open_functions": [],
@@ -404079,6 +404797,13 @@
       "area": "Database",
       "status": "ok",
       "title": "No long-running database queries",
+      "value": 0
+     },
+     {
+      "key": "db.held",
+      "area": "Database",
+      "status": "ok",
+      "title": "Nothing in the database is holding anything else up",
       "value": 0
      },
      {
@@ -404842,6 +405567,7 @@
      "db_max_connections": 100,
      "db_connections": 99,
      "db_idle_tx": 2,
+     "db_held": [],
      "open_views": [],
      "open_functions": [
       "fn_lots"
@@ -405012,7 +405738,12 @@
     },
     "opts": {
      "dbMs": 999.6,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {
+      "usual": 1.5,
+      "times": 1440,
+      "slow": 2
+     }
     }
    },
    "expect": {
@@ -405127,8 +405858,9 @@
      {
       "key": "db.speed",
       "area": "Database",
-      "status": "ok",
-      "title": "The database answers in 1000 ms",
+      "status": "warn",
+      "title": "The database is slower to answer than usual (1000 ms; it's usually about 2)",
+      "fix": "Usually a busy moment. If it stays, check Supabase → Reports.",
       "value": 999.6
      },
      {
@@ -405147,6 +405879,13 @@
       "detail": "They hold locks other work may be waiting on.",
       "fix": "Ask Claude to look. In Supabase → Database → Query performance you can see and stop them.",
       "value": 2
+     },
+     {
+      "key": "db.held",
+      "area": "Database",
+      "status": "ok",
+      "title": "Nothing in the database is holding anything else up",
+      "value": 0
      },
      {
       "key": "security.rls",
@@ -405557,7 +406296,10 @@
     },
     "opts": {
      "dbMs": 999.6,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {
+      "slow": 3
+     }
     }
    },
    "expect": {
@@ -405663,8 +406405,9 @@
      {
       "key": "db.speed",
       "area": "Database",
-      "status": "ok",
-      "title": "The database answers in 1000 ms",
+      "status": "warn",
+      "title": "The database is slower to answer than usual (1000 ms; it's usually about 1)",
+      "fix": "Usually a busy moment. If it stays, check Supabase → Reports.",
       "value": 999.6
      },
      {
@@ -406072,7 +406815,10 @@
      "minute": 0
     },
     "opts": {
-     "dbMs": 3
+     "dbMs": 3,
+     "dbSpeed": {
+      "slow": 3
+     }
     }
    },
    "expect": {
@@ -406189,8 +406935,9 @@
      {
       "key": "db.speed",
       "area": "Database",
-      "status": "ok",
-      "title": "The database answers in 3 ms",
+      "status": "warn",
+      "title": "The database is slower to answer than usual (3 ms; it's usually about 1)",
+      "fix": "Usually a busy moment. If it stays, check Supabase → Reports.",
       "value": 3
      },
      {
@@ -406467,6 +407214,41 @@
      "db_connections": 80,
      "db_long_queries": 2,
      "db_longest_s": 4000,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 130,
+       "still": 38,
+       "idle": false,
+       "waiting": 1,
+       "who": "postgres",
+       "app": null,
+       "last": "select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 "
+      },
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 40,
+       "still": 600,
+       "idle": true,
+       "waiting": 7,
+       "who": null,
+       "app": null,
+       "last": "lock table public.max_bids in share row exclusive mode"
+      },
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 40,
+       "still": 600,
+       "idle": false,
+       "waiting": 140,
+       "who": "tyrebiter_api",
+       "app": null,
+       "last": null
+      }
+     ],
      "no_rls": [
       "lots"
      ],
@@ -406762,6 +407544,16 @@
       "value": 2
      },
      {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something slow in the database is holding others up (148 waiting)",
+      "detail": "postgres began it 2 minutes ago. The last it asked: select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
+      "value": 148
+     },
+     {
       "key": "security.rls",
       "area": "Security",
       "status": "fail",
@@ -406941,7 +407733,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "11 problems need you now"
+     "title": "12 problems need you now"
     }
    }
   },
@@ -407765,7 +408557,8 @@
     },
     "opts": {
      "dbMs": 999.6,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": null
     }
    },
    "expect": {
@@ -409339,7 +410132,12 @@
     },
     "opts": {
      "dbMs": 4000,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {
+      "usual": 1.5,
+      "times": 1440,
+      "slow": 2
+     }
     }
    },
    "expect": {
@@ -409682,6 +410480,7 @@
      "db_max_connections": 60,
      "db_connections": 5,
      "db_idle_tx": 0,
+     "db_held": [],
      "db_bytes": 6979321856,
      "settings": {
       "db_limit_gb": 8
@@ -409937,6 +410736,13 @@
       "value": 0
      },
      {
+      "key": "db.held",
+      "area": "Database",
+      "status": "ok",
+      "title": "Nothing in the database is holding anything else up",
+      "value": 0
+     },
+     {
       "key": "db.size",
       "area": "Database",
       "status": "ok",
@@ -410104,6 +410910,19 @@
      "db_connections": 47,
      "db_long_queries": 0,
      "db_longest_s": 130,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 15,
+       "still": 38,
+       "idle": true,
+       "waiting": 1,
+       "who": "tyrebiter_api",
+       "app": "psql",
+       "last": null
+      }
+     ],
      "db_bytes": 8482560409.6,
      "settings": {
       "db_limit_gb": 16
@@ -410391,6 +411210,16 @@
       "value": 0
      },
      {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something left open in the database is holding others up (1 waiting)",
+      "detail": "tyrebiter_api (psql) began it 15 seconds ago, and it's done nothing for 38 seconds. The last it asked: nothing we can see",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
+      "value": 1
+     },
+     {
       "key": "db.size",
       "area": "Database",
       "status": "ok",
@@ -410555,7 +411384,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "2 problems need you now"
+     "title": "3 problems need you now"
     }
    }
   },
@@ -410786,7 +411615,8 @@
      "minute": 0
     },
     "opts": {
-     "dbMs": 4000
+     "dbMs": 4000,
+     "dbSpeed": {}
     }
    },
    "expect": {
@@ -411170,6 +412000,7 @@
      "db_max_connections": 60,
      "db_connections": 95,
      "db_idle_tx": 0,
+     "db_held": [],
      "no_rls": [
       "lots"
      ],
@@ -411392,7 +412223,9 @@
      "hour": 2,
      "minute": 0
     },
-    "opts": {}
+    "opts": {
+     "dbSpeed": null
+    }
    },
    "expect": {
     "checks": [
@@ -411507,6 +412340,13 @@
       "area": "Database",
       "status": "ok",
       "title": "No long-running database queries",
+      "value": 0
+     },
+     {
+      "key": "db.held",
+      "area": "Database",
+      "status": "ok",
+      "title": "Nothing in the database is holding anything else up",
       "value": 0
      },
      {
@@ -411689,6 +412529,19 @@
      "db_long_queries": 2,
      "db_longest_s": 90000,
      "db_idle_tx": 2,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 40,
+       "still": 0,
+       "idle": false,
+       "waiting": 140,
+       "who": null,
+       "app": "",
+       "last": ""
+      }
+     ],
      "db_bytes": 0,
      "no_rls": [],
      "open_views": [],
@@ -411953,6 +412806,16 @@
       "value": 4
      },
      {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something slow in the database is holding others up (140 waiting)",
+      "detail": "Somebody began it 40 seconds ago. The last it asked: nothing we can see",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
+      "value": 140
+     },
+     {
       "key": "db.size",
       "area": "Database",
       "status": "ok",
@@ -412119,7 +412982,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "7 problems need you now"
+     "title": "8 problems need you now"
     }
    }
   },
@@ -412836,7 +413699,12 @@
     },
     "opts": {
      "dbMs": 4000,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {
+      "usual": 0.3,
+      "times": 61,
+      "slow": 12
+     }
     }
    },
    "expect": {
@@ -413126,6 +413994,19 @@
      },
      "db_long_queries": 0,
      "db_longest_s": 90000,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 4000,
+       "still": 38,
+       "idle": true,
+       "waiting": 2,
+       "who": "",
+       "app": "psql",
+       "last": "update lots set title = 'x' where id = 9"
+      }
+     ],
      "no_rls": [
       "lots"
      ],
@@ -413355,7 +414236,8 @@
      "minute": 30
     },
     "opts": {
-     "dbMs": 3
+     "dbMs": 3,
+     "dbSpeed": {}
     }
    },
    "expect": {
@@ -413474,6 +414356,16 @@
       "status": "ok",
       "title": "No long-running database queries",
       "value": 0
+     },
+     {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something left open in the database is holding others up (2 waiting)",
+      "detail": "Somebody (psql) began it 67 minutes ago, and it's done nothing for 38 seconds. The last it asked: update lots set title = '…' where id = 9",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
+      "value": 2
      },
      {
       "key": "security.rls",
@@ -413673,7 +414565,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "9 problems need you now"
+     "title": "10 problems need you now"
     }
    }
   },
@@ -413694,6 +414586,19 @@
      "db_connections": 95,
      "db_long_queries": 2,
      "db_longest_s": 90000,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 90000,
+       "still": 38,
+       "idle": true,
+       "waiting": 2,
+       "who": "postgres",
+       "app": "psql",
+       "last": "update lots set title = 'x' where id = 9"
+      }
+     ],
      "settings": {
       "db_limit_gb": 16
      },
@@ -414113,6 +415018,16 @@
       "value": 2
      },
      {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something left open in the database is holding others up (2 waiting)",
+      "detail": "postgres (psql) began it 25 hours ago, and it's done nothing for 38 seconds. The last it asked: update lots set title = '…' where id = 9",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
+      "value": 2
+     },
+     {
       "key": "security.rls",
       "area": "Security",
       "status": "fail",
@@ -414353,7 +415268,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "9 problems need you now"
+     "title": "10 problems need you now"
     }
    }
   },
@@ -414397,6 +415312,7 @@
      "db_max_connections": 60,
      "db_connections": 47,
      "db_idle_tx": 2,
+     "db_held": [],
      "settings": {
       "db_limit_gb": 16
      },
@@ -414729,6 +415645,13 @@
       "value": 2
      },
      {
+      "key": "db.held",
+      "area": "Database",
+      "status": "ok",
+      "title": "Nothing in the database is holding anything else up",
+      "value": 0
+     },
+     {
       "key": "security.rls",
       "area": "Security",
       "status": "fail",
@@ -414947,6 +415870,41 @@
      "outbox_stuck": 0,
      "db_long_queries": 1,
      "db_longest_s": 130,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 0,
+       "still": 0,
+       "idle": true,
+       "waiting": 7,
+       "who": "",
+       "app": "a tool of somebody@example.com",
+       "last": "lock table public.max_bids in share row exclusive mode"
+      },
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 4000,
+       "still": 0,
+       "idle": true,
+       "waiting": 1,
+       "who": null,
+       "app": "",
+       "last": "select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 "
+      },
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 0,
+       "still": 38,
+       "idle": true,
+       "waiting": 1,
+       "who": "tyrebiter_api",
+       "app": "a tool of somebody@example.com",
+       "last": "update lots set title = 'x' where id = 9"
+      }
+     ],
      "no_rls": [],
      "open_views": [],
      "open_functions": [],
@@ -415310,6 +416268,16 @@
       "value": 1
      },
      {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something left open in the database is holding others up (9 waiting)",
+      "detail": "Somebody (a tool of [email]) began it 0 seconds ago, and it's done nothing for 0 seconds. The last it asked: lock table public.max_bids in share row exclusive mode",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
+      "value": 9
+     },
+     {
       "key": "security.rls",
       "area": "Security",
       "status": "ok",
@@ -415527,7 +416495,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "10 problems need you now"
+     "title": "11 problems need you now"
     }
    }
   },
@@ -415573,6 +416541,19 @@
      "db_max_connections": 100,
      "db_connections": 99,
      "db_idle_tx": 2,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 0,
+       "still": 15,
+       "idle": true,
+       "waiting": 7,
+       "who": "",
+       "app": null,
+       "last": ""
+      }
+     ],
      "no_rls": [],
      "open_views": [],
      "errors_new_hour": 0,
@@ -415868,6 +416849,16 @@
       "value": 2
      },
      {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something left open in the database is holding others up (7 waiting)",
+      "detail": "Somebody began it 0 seconds ago, and it's done nothing for 15 seconds. The last it asked: nothing we can see",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
+      "value": 7
+     },
+     {
       "key": "security.rls",
       "area": "Security",
       "status": "ok",
@@ -416035,7 +417026,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "7 problems need you now"
+     "title": "8 problems need you now"
     }
    }
   },
@@ -416512,6 +417503,41 @@
      "db_connections": 95,
      "db_long_queries": 0,
      "db_longest_s": 90000,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 0,
+       "still": 600,
+       "idle": false,
+       "waiting": 1,
+       "who": "tyrebiter_api",
+       "app": "a tool of somebody@example.com",
+       "last": null
+      },
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 90000,
+       "still": 600,
+       "idle": false,
+       "waiting": 2,
+       "who": "",
+       "app": "a tool of somebody@example.com",
+       "last": null
+      },
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 4000,
+       "still": 600,
+       "idle": false,
+       "waiting": 140,
+       "who": null,
+       "app": "psql",
+       "last": null
+      }
+     ],
      "db_bytes": 21474836480,
      "no_rls": [],
      "open_views": [],
@@ -416756,7 +417782,8 @@
      "minute": 10
     },
     "opts": {
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {}
     }
    },
    "expect": {
@@ -416896,6 +417923,16 @@
       "status": "ok",
       "title": "No long-running database queries",
       "value": 0
+     },
+     {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something slow in the database is holding others up (143 waiting)",
+      "detail": "tyrebiter_api (a tool of [email]) began it 0 seconds ago. The last it asked: nothing we can see",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
+      "value": 143
      },
      {
       "key": "db.size",
@@ -417139,7 +418176,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "14 problems need you now"
+     "title": "15 problems need you now"
     }
    }
   },
@@ -417174,6 +418211,19 @@
      "outbox_stuck": 0,
      "db_max_connections": 0,
      "db_connections": 47,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 15,
+       "still": 38,
+       "idle": true,
+       "waiting": 1,
+       "who": "",
+       "app": null,
+       "last": ""
+      }
+     ],
      "settings": {
       "db_limit_gb": 0.5
      },
@@ -417329,7 +418379,10 @@
     },
     "opts": {
      "dbMs": 1500,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {
+      "slow": 3
+     }
     }
    },
    "expect": {
@@ -417430,6 +418483,16 @@
       "status": "ok",
       "title": "No long-running database queries",
       "value": 0
+     },
+     {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something left open in the database is holding others up (1 waiting)",
+      "detail": "Somebody began it 15 seconds ago, and it's done nothing for 38 seconds. The last it asked: nothing we can see",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
+      "value": 1
      },
      {
       "key": "security.rls",
@@ -417600,7 +418663,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "6 problems need you now"
+     "title": "7 problems need you now"
     }
    }
   },
@@ -418255,6 +419318,7 @@
      "db_long_queries": 0,
      "db_longest_s": 4000,
      "db_idle_tx": 0,
+     "db_held": [],
      "db_bytes": 8482560409.6,
      "open_functions": [],
      "errors_new_hour": 0,
@@ -418490,6 +419554,13 @@
       "area": "Database",
       "status": "ok",
       "title": "No long-running database queries",
+      "value": 0
+     },
+     {
+      "key": "db.held",
+      "area": "Database",
+      "status": "ok",
+      "title": "Nothing in the database is holding anything else up",
       "value": 0
      },
      {
@@ -418729,6 +419800,19 @@
      "db_connections": 80,
      "db_long_queries": 2,
      "db_longest_s": 4000,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 90000,
+       "still": 600,
+       "idle": true,
+       "waiting": 7,
+       "who": "tyrebiter_api",
+       "app": "",
+       "last": "select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 "
+      }
+     ],
      "no_rls": [
       "lots",
       "bids",
@@ -418967,7 +420051,8 @@
     },
     "opts": {
      "dbMs": 3,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": null
     }
    },
    "expect": {
@@ -419092,6 +420177,16 @@
       "detail": "The longest has run for 67 minutes.",
       "fix": "Ask Claude to look. The database's Query insights in Google Cloud (AlloyDB) show what they are.",
       "value": 2
+     },
+     {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something left open in the database is holding others up (7 waiting)",
+      "detail": "tyrebiter_api began it 25 hours ago, and it's done nothing for 10 minutes. The last it asked: select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
+      "value": 7
      },
      {
       "key": "security.rls",
@@ -419334,7 +420429,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "11 problems need you now"
+     "title": "12 problems need you now"
     }
    }
   },
@@ -419548,7 +420643,10 @@
      "minute": 0
     },
     "opts": {
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {
+      "slow": 3
+     }
     }
    },
    "expect": {
@@ -420143,7 +421241,12 @@
      "minute": 10
     },
     "opts": {
-     "dbMs": 999.6
+     "dbMs": 999.6,
+     "dbSpeed": {
+      "usual": 0.3,
+      "times": 61,
+      "slow": 12
+     }
     }
    },
    "expect": {
@@ -420251,8 +421354,9 @@
      {
       "key": "db.speed",
       "area": "Database",
-      "status": "ok",
-      "title": "The database answers in 1000 ms",
+      "status": "warn",
+      "title": "The database is slower to answer than usual (1000 ms; it's usually about 1)",
+      "fix": "Usually a busy moment. If it stays, check Supabase → Reports.",
       "value": 999.6
      },
      {
@@ -420511,6 +421615,7 @@
      },
      "db_max_connections": 100,
      "db_connections": 47,
+     "db_held": [],
      "db_bytes": 6979321856,
      "no_rls": [],
      "open_views": [],
@@ -420825,6 +421930,13 @@
       "area": "Database",
       "status": "ok",
       "title": "No long-running database queries",
+      "value": 0
+     },
+     {
+      "key": "db.held",
+      "area": "Database",
+      "status": "ok",
+      "title": "Nothing in the database is holding anything else up",
       "value": 0
      },
      {
@@ -421687,6 +422799,19 @@
      "db_max_connections": 100,
      "db_connections": 5,
      "db_idle_tx": 0,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 90000,
+       "still": 0,
+       "idle": false,
+       "waiting": 7,
+       "who": null,
+       "app": "a tool of somebody@example.com",
+       "last": null
+      }
+     ],
      "settings": {},
      "no_rls": [
       "lots"
@@ -421848,7 +422973,12 @@
      "minute": 30
     },
     "opts": {
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {
+      "usual": 1.5,
+      "times": 1440,
+      "slow": 2
+     }
     }
    },
    "expect": {
@@ -421966,6 +423096,16 @@
       "status": "ok",
       "title": "No long-running database queries",
       "value": 0
+     },
+     {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something slow in the database is holding others up (7 waiting)",
+      "detail": "Somebody (a tool of [email]) began it 25 hours ago. The last it asked: nothing we can see",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
+      "value": 7
      },
      {
       "key": "security.rls",
@@ -422138,7 +423278,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "8 problems need you now"
+     "title": "9 problems need you now"
     }
    }
   },
@@ -422196,6 +423336,7 @@
      "db_max_connections": 0,
      "db_connections": 20,
      "db_idle_tx": 2,
+     "db_held": [],
      "open_views": [],
      "errors_recent": 12,
      "errors_recent_hours": 1.5,
@@ -422399,7 +423540,8 @@
      "minute": 0
     },
     "opts": {
-     "dbMs": 999.6
+     "dbMs": 999.6,
+     "dbSpeed": null
     }
    },
    "expect": {
@@ -422522,6 +423664,13 @@
       "detail": "They hold locks other work may be waiting on.",
       "fix": "Ask Claude to look. The database's Query insights in Google Cloud (AlloyDB) show what they are.",
       "value": 2
+     },
+     {
+      "key": "db.held",
+      "area": "Database",
+      "status": "ok",
+      "title": "Nothing in the database is holding anything else up",
+      "value": 0
      },
      {
       "key": "security.rls",
@@ -422764,6 +423913,19 @@
      "db_long_queries": 1,
      "db_longest_s": 4000,
      "db_idle_tx": 2,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 40,
+       "still": 38,
+       "idle": false,
+       "waiting": 1,
+       "who": "",
+       "app": "a tool of somebody@example.com",
+       "last": "select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 "
+      }
+     ],
      "no_rls": [
       "lots"
      ],
@@ -422922,7 +424084,10 @@
      "minute": 0
     },
     "opts": {
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {
+      "slow": 3
+     }
     }
    },
    "expect": {
@@ -423024,6 +424189,16 @@
       "detail": "The longest has run for 67 minutes.",
       "fix": "Ask Claude to look. In Supabase → Database → Query performance you can see and stop them.",
       "value": 3
+     },
+     {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something slow in the database is holding others up (1 waiting)",
+      "detail": "Somebody (a tool of [email]) began it 40 seconds ago. The last it asked: select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
+      "value": 1
      },
      {
       "key": "security.rls",
@@ -423224,7 +424399,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "8 problems need you now"
+     "title": "9 problems need you now"
     }
    }
   },
@@ -423447,7 +424622,10 @@
      "minute": 10
     },
     "opts": {
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {
+      "slow": 3
+     }
     }
    },
    "expect": {
@@ -423812,6 +424990,41 @@
      "db_long_queries": 2,
      "db_longest_s": 4000,
      "db_idle_tx": 2,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 40,
+       "still": 15,
+       "idle": true,
+       "waiting": 7,
+       "who": "tyrebiter_api",
+       "app": "a tool of somebody@example.com",
+       "last": "lock table public.max_bids in share row exclusive mode"
+      },
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 15,
+       "still": 0,
+       "idle": true,
+       "waiting": 2,
+       "who": "postgres",
+       "app": "",
+       "last": "lock table public.max_bids in share row exclusive mode"
+      },
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 130,
+       "still": 600,
+       "idle": false,
+       "waiting": 2,
+       "who": "tyrebiter_api",
+       "app": "psql",
+       "last": null
+      }
+     ],
      "db_bytes": 314572800,
      "settings": {
       "db_limit_gb": 8
@@ -423985,7 +425198,12 @@
     },
     "opts": {
      "dbMs": 1500,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {
+      "usual": 48.5,
+      "times": 300,
+      "slow": 1
+     }
     }
    },
    "expect": {
@@ -424103,6 +425321,16 @@
       "detail": "The longest has run for 67 minutes.",
       "fix": "Ask Claude to look. The database's Query insights in Google Cloud (AlloyDB) show what they are.",
       "value": 4
+     },
+     {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something left open in the database is holding others up (11 waiting)",
+      "detail": "tyrebiter_api (a tool of [email]) began it 40 seconds ago, and it's done nothing for 15 seconds. The last it asked: lock table public.max_bids in share row exclusive mode",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
+      "value": 11
      },
      {
       "key": "db.size",
@@ -424328,7 +425556,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "6 problems need you now"
+     "title": "7 problems need you now"
     }
    }
   },
@@ -424360,6 +425588,7 @@
      "db_long_queries": 0,
      "db_longest_s": 130,
      "db_idle_tx": 2,
+     "db_held": [],
      "db_bytes": 6979321856,
      "open_views": [],
      "errors_recent": 200,
@@ -424569,7 +425798,12 @@
      "minute": 0
     },
     "opts": {
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {
+      "usual": 1.4,
+      "times": 900,
+      "slow": 0
+     }
     }
    },
    "expect": {
@@ -424688,6 +425922,13 @@
       "detail": "They hold locks other work may be waiting on.",
       "fix": "Ask Claude to look. In Supabase → Database → Query performance you can see and stop them.",
       "value": 2
+     },
+     {
+      "key": "db.held",
+      "area": "Database",
+      "status": "ok",
+      "title": "Nothing in the database is holding anything else up",
+      "value": 0
      },
      {
       "key": "db.size",
@@ -426037,6 +427278,41 @@
       }
      },
      "outbox_stuck": 3,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 130,
+       "still": 38,
+       "idle": false,
+       "waiting": 2,
+       "who": "tyrebiter_api",
+       "app": null,
+       "last": ""
+      },
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 130,
+       "still": 38,
+       "idle": true,
+       "waiting": 2,
+       "who": "postgres",
+       "app": "a tool of somebody@example.com",
+       "last": "update lots set title = 'x' where id = 9"
+      },
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 90000,
+       "still": 15,
+       "idle": true,
+       "waiting": 7,
+       "who": "postgres",
+       "app": "psql",
+       "last": "select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 "
+      }
+     ],
      "db_bytes": 21474836480,
      "settings": {},
      "errors_new_hour": 1,
@@ -426249,7 +427525,12 @@
      "minute": 0
     },
     "opts": {
-     "dbMs": 4000
+     "dbMs": 4000,
+     "dbSpeed": {
+      "usual": 1.5,
+      "times": 1440,
+      "slow": 2
+     }
     }
    },
    "expect": {
@@ -426382,6 +427663,16 @@
       "status": "ok",
       "title": "No long-running database queries",
       "value": 0
+     },
+     {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something slow in the database is holding others up (11 waiting)",
+      "detail": "tyrebiter_api began it 2 minutes ago. The last it asked: nothing we can see",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
+      "value": 11
      },
      {
       "key": "db.size",
@@ -426618,7 +427909,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "12 problems need you now"
+     "title": "13 problems need you now"
     }
    }
   },
@@ -427145,6 +428436,19 @@
      "db_max_connections": 100,
      "db_connections": 95,
      "db_idle_tx": 0,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 4000,
+       "still": 15,
+       "idle": false,
+       "waiting": 7,
+       "who": "postgres",
+       "app": "psql",
+       "last": ""
+      }
+     ],
      "db_bytes": 2147483648,
      "settings": {},
      "no_rls": [
@@ -427394,7 +428698,12 @@
      "minute": 0
     },
     "opts": {
-     "dbMs": 4000
+     "dbMs": 4000,
+     "dbSpeed": {
+      "usual": 0.3,
+      "times": 61,
+      "slow": 12
+     }
     }
    },
    "expect": {
@@ -427518,6 +428827,16 @@
       "status": "ok",
       "title": "No long-running database queries",
       "value": 0
+     },
+     {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something slow in the database is holding others up (7 waiting)",
+      "detail": "postgres (psql) began it 67 minutes ago. The last it asked: nothing we can see",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
+      "value": 7
      },
      {
       "key": "db.size",
@@ -427747,7 +429066,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "8 problems need you now"
+     "title": "9 problems need you now"
     }
    }
   },
@@ -427795,6 +429114,19 @@
      "db_max_connections": 100,
      "db_connections": 99,
      "db_idle_tx": 0,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 4000,
+       "still": 600,
+       "idle": true,
+       "waiting": 140,
+       "who": "",
+       "app": "",
+       "last": null
+      }
+     ],
      "settings": {
       "db_limit_gb": 8
      },
@@ -428151,6 +429483,16 @@
       "value": 0
      },
      {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something left open in the database is holding others up (140 waiting)",
+      "detail": "Somebody began it 67 minutes ago, and it's done nothing for 10 minutes. The last it asked: nothing we can see",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
+      "value": 140
+     },
+     {
       "key": "security.rls",
       "area": "Security",
       "status": "fail",
@@ -428374,7 +429716,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "11 problems need you now"
+     "title": "12 problems need you now"
     }
    }
   },
@@ -428928,6 +430270,19 @@
      "db_connections": 95,
      "db_long_queries": 0,
      "db_longest_s": 4000,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 40,
+       "still": 600,
+       "idle": false,
+       "waiting": 140,
+       "who": null,
+       "app": null,
+       "last": null
+      }
+     ],
      "db_bytes": 21474836480,
      "open_views": [],
      "open_functions": [],
@@ -429149,7 +430504,8 @@
      "minute": 10
     },
     "opts": {
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": null
     }
    },
    "expect": {
@@ -429256,6 +430612,16 @@
       "status": "ok",
       "title": "No long-running database queries",
       "value": 0
+     },
+     {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something slow in the database is holding others up (140 waiting)",
+      "detail": "Somebody began it 40 seconds ago. The last it asked: nothing we can see",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
+      "value": 140
      },
      {
       "key": "db.size",
@@ -429507,7 +430873,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "9 problems need you now"
+     "title": "10 problems need you now"
     }
    }
   },
@@ -429542,6 +430908,19 @@
      "db_long_queries": 0,
      "db_longest_s": 4000,
      "db_idle_tx": 0,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 90000,
+       "still": 600,
+       "idle": false,
+       "waiting": 140,
+       "who": "postgres",
+       "app": "",
+       "last": "select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 "
+      }
+     ],
      "settings": {
       "db_limit_gb": 0.5
      },
@@ -429750,7 +431129,12 @@
      "minute": 0
     },
     "opts": {
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {
+      "usual": 1.4,
+      "times": 900,
+      "slow": 0
+     }
     }
    },
    "expect": {
@@ -429855,6 +431239,16 @@
       "status": "ok",
       "title": "No long-running database queries",
       "value": 0
+     },
+     {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something slow in the database is holding others up (140 waiting)",
+      "detail": "postgres began it 25 hours ago. The last it asked: select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
+      "value": 140
      },
      {
       "key": "security.rls",
@@ -430075,7 +431469,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "4 problems need you now"
+     "title": "5 problems need you now"
     }
    }
   },
@@ -430895,7 +432289,12 @@
     },
     "opts": {
      "dbMs": 999.6,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {
+      "usual": 48.5,
+      "times": 300,
+      "slow": 1
+     }
     }
    },
    "expect": {
@@ -431253,6 +432652,41 @@
      "db_long_queries": 2,
      "db_longest_s": 4000,
      "db_idle_tx": 0,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 130,
+       "still": 38,
+       "idle": true,
+       "waiting": 7,
+       "who": null,
+       "app": "psql",
+       "last": "lock table public.max_bids in share row exclusive mode"
+      },
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 40,
+       "still": 600,
+       "idle": false,
+       "waiting": 1,
+       "who": "postgres",
+       "app": "psql",
+       "last": "lock table public.max_bids in share row exclusive mode"
+      },
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 90000,
+       "still": 600,
+       "idle": true,
+       "waiting": 7,
+       "who": "postgres",
+       "app": "a tool of somebody@example.com",
+       "last": "lock table public.max_bids in share row exclusive mode"
+      }
+     ],
      "no_rls": [
       "lots"
      ],
@@ -431386,7 +432820,8 @@
     },
     "opts": {
      "dbMs": 4000,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {}
     }
    },
    "expect": {
@@ -431504,6 +432939,16 @@
       "detail": "The longest has run for 67 minutes.",
       "fix": "Ask Claude to look. In Supabase → Database → Query performance you can see and stop them.",
       "value": 2
+     },
+     {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something left open in the database is holding others up (15 waiting)",
+      "detail": "Somebody (psql) began it 2 minutes ago, and it's done nothing for 38 seconds. The last it asked: lock table public.max_bids in share row exclusive mode",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
+      "value": 15
      },
      {
       "key": "security.rls",
@@ -431720,7 +433165,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "11 problems need you now"
+     "title": "12 problems need you now"
     }
    }
   },
@@ -432417,6 +433862,7 @@
      },
      "db_max_connections": 0,
      "db_connections": 95,
+     "db_held": [],
      "db_bytes": 0,
      "settings": {},
      "no_rls": [
@@ -432746,6 +434192,13 @@
       "area": "Database",
       "status": "ok",
       "title": "No long-running database queries",
+      "value": 0
+     },
+     {
+      "key": "db.held",
+      "area": "Database",
+      "status": "ok",
+      "title": "Nothing in the database is holding anything else up",
       "value": 0
      },
      {
@@ -433162,7 +434615,10 @@
     },
     "opts": {
      "dbMs": 1500,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {
+      "slow": 3
+     }
     }
    },
    "expect": {
@@ -433756,7 +435212,12 @@
     },
     "opts": {
      "dbMs": 999.6,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {
+      "usual": 1.5,
+      "times": 1440,
+      "slow": 2
+     }
     }
    },
    "expect": {
@@ -433862,8 +435323,9 @@
      {
       "key": "db.speed",
       "area": "Database",
-      "status": "ok",
-      "title": "The database answers in 1000 ms",
+      "status": "warn",
+      "title": "The database is slower to answer than usual (1000 ms; it's usually about 2)",
+      "fix": "Usually a busy moment. If it stays, check the database's Query insights in Google Cloud (AlloyDB).",
       "value": 999.6
      },
      {
@@ -434323,7 +435785,10 @@
     },
     "opts": {
      "dbMs": 40,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {
+      "slow": 3
+     }
     }
    },
    "expect": {
@@ -434427,8 +435892,9 @@
      {
       "key": "db.speed",
       "area": "Database",
-      "status": "ok",
-      "title": "The database answers in 40 ms",
+      "status": "warn",
+      "title": "The database is slower to answer than usual (40 ms; it's usually about 1)",
+      "fix": "Usually a busy moment. If it stays, check Supabase → Reports.",
       "value": 40
      },
      {
@@ -434939,7 +436405,9 @@
      "hour": 20,
      "minute": 0
     },
-    "opts": {}
+    "opts": {
+     "dbSpeed": null
+    }
    },
    "expect": {
     "checks": [
@@ -436116,7 +437584,12 @@
     },
     "opts": {
      "dbMs": 4000,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {
+      "usual": 1.4,
+      "times": 900,
+      "slow": 0
+     }
     }
    },
    "expect": {
@@ -436710,7 +438183,8 @@
     },
     "opts": {
      "dbMs": 1500,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": null
     }
    },
    "expect": {
@@ -437041,6 +438515,41 @@
      },
      "db_max_connections": 60,
      "db_connections": 80,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 4000,
+       "still": 15,
+       "idle": true,
+       "waiting": 140,
+       "who": "",
+       "app": null,
+       "last": "lock table public.max_bids in share row exclusive mode"
+      },
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 15,
+       "still": 15,
+       "idle": true,
+       "waiting": 7,
+       "who": "",
+       "app": "",
+       "last": ""
+      },
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 90000,
+       "still": 0,
+       "idle": true,
+       "waiting": 1,
+       "who": "tyrebiter_api",
+       "app": "",
+       "last": "lock table public.max_bids in share row exclusive mode"
+      }
+     ],
      "db_bytes": 2147483648,
      "no_rls": [],
      "open_views": [
@@ -437206,7 +438715,12 @@
     },
     "opts": {
      "dbMs": 1500,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {
+      "usual": 1.5,
+      "times": 1440,
+      "slow": 2
+     }
     }
    },
    "expect": {
@@ -437310,6 +438824,16 @@
       "status": "ok",
       "title": "No long-running database queries",
       "value": 0
+     },
+     {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something left open in the database is holding others up (148 waiting)",
+      "detail": "Somebody began it 67 minutes ago, and it's done nothing for 15 seconds. The last it asked: lock table public.max_bids in share row exclusive mode",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
+      "value": 148
      },
      {
       "key": "db.size",
@@ -437494,7 +439018,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "10 problems need you now"
+     "title": "11 problems need you now"
     }
    }
   },
@@ -437531,6 +439055,19 @@
      "db_long_queries": 0,
      "db_longest_s": 130,
      "db_idle_tx": 2,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 40,
+       "still": 38,
+       "idle": true,
+       "waiting": 140,
+       "who": "",
+       "app": "a tool of somebody@example.com",
+       "last": "lock table public.max_bids in share row exclusive mode"
+      }
+     ],
      "settings": {
       "db_limit_gb": 16
      },
@@ -437744,7 +439281,13 @@
      "hour": 5,
      "minute": 10
     },
-    "opts": {}
+    "opts": {
+     "dbSpeed": {
+      "usual": 48.5,
+      "times": 300,
+      "slow": 1
+     }
+    }
    },
    "expect": {
     "checks": [
@@ -437850,6 +439393,16 @@
       "detail": "They hold locks other work may be waiting on.",
       "fix": "Ask Claude to look. The database's Query insights in Google Cloud (AlloyDB) show what they are.",
       "value": 2
+     },
+     {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something left open in the database is holding others up (140 waiting)",
+      "detail": "Somebody (a tool of [email]) began it 40 seconds ago, and it's done nothing for 38 seconds. The last it asked: lock table public.max_bids in share row exclusive mode",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
+      "value": 140
      },
      {
       "key": "security.rls",
@@ -438051,7 +439604,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "6 problems need you now"
+     "title": "7 problems need you now"
     }
    }
   },
@@ -438653,6 +440206,41 @@
      },
      "db_long_queries": 1,
      "db_longest_s": 90000,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 90000,
+       "still": 15,
+       "idle": true,
+       "waiting": 140,
+       "who": "",
+       "app": "",
+       "last": null
+      },
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 90000,
+       "still": 0,
+       "idle": false,
+       "waiting": 2,
+       "who": "tyrebiter_api",
+       "app": null,
+       "last": "update lots set title = 'x' where id = 9"
+      },
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 130,
+       "still": 0,
+       "idle": true,
+       "waiting": 2,
+       "who": "tyrebiter_api",
+       "app": "psql",
+       "last": null
+      }
+     ],
      "settings": {
       "db_limit_gb": 16
      },
@@ -439014,6 +440602,16 @@
       "value": 1
      },
      {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something left open in the database is holding others up (144 waiting)",
+      "detail": "Somebody began it 25 hours ago, and it's done nothing for 15 seconds. The last it asked: nothing we can see",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
+      "value": 144
+     },
+     {
       "key": "security.rls",
       "area": "Security",
       "status": "fail",
@@ -439228,7 +440826,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "7 problems need you now"
+     "title": "8 problems need you now"
     }
    }
   },
@@ -439940,7 +441538,12 @@
     },
     "opts": {
      "dbMs": 1500,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {
+      "usual": 1.5,
+      "times": 1440,
+      "slow": 2
+     }
     }
    },
    "expect": {
@@ -440486,7 +442089,12 @@
     },
     "opts": {
      "dbMs": 1500,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {
+      "usual": 48.5,
+      "times": 300,
+      "slow": 1
+     }
     }
    },
    "expect": {
@@ -440832,6 +442440,19 @@
      "db_connections": 47,
      "db_long_queries": 0,
      "db_longest_s": 4000,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 4000,
+       "still": 600,
+       "idle": true,
+       "waiting": 140,
+       "who": null,
+       "app": null,
+       "last": ""
+      }
+     ],
      "db_bytes": 6979321856,
      "no_rls": [],
      "open_views": [],
@@ -441103,6 +442724,16 @@
       "value": 0
      },
      {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something left open in the database is holding others up (140 waiting)",
+      "detail": "Somebody began it 67 minutes ago, and it's done nothing for 10 minutes. The last it asked: nothing we can see",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
+      "value": 140
+     },
+     {
       "key": "db.size",
       "area": "Database",
       "status": "warn",
@@ -441280,7 +442911,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "10 problems need you now"
+     "title": "11 problems need you now"
     }
    }
   },
@@ -441871,6 +443502,41 @@
      "db_long_queries": 0,
      "db_longest_s": 130,
      "db_idle_tx": 0,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 0,
+       "still": 0,
+       "idle": false,
+       "waiting": 2,
+       "who": "postgres",
+       "app": "a tool of somebody@example.com",
+       "last": "update lots set title = 'x' where id = 9"
+      },
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 90000,
+       "still": 15,
+       "idle": false,
+       "waiting": 1,
+       "who": "",
+       "app": "psql",
+       "last": "update lots set title = 'x' where id = 9"
+      },
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 40,
+       "still": 600,
+       "idle": false,
+       "waiting": 2,
+       "who": "tyrebiter_api",
+       "app": "a tool of somebody@example.com",
+       "last": "select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 "
+      }
+     ],
      "settings": {},
      "no_rls": [
       "lots",
@@ -442180,6 +443846,16 @@
       "value": 0
      },
      {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something slow in the database is holding others up (5 waiting)",
+      "detail": "postgres (a tool of [email]) began it 0 seconds ago. The last it asked: update lots set title = '…' where id = 9",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
+      "value": 5
+     },
+     {
       "key": "security.rls",
       "area": "Security",
       "status": "fail",
@@ -442364,7 +444040,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "7 problems need you now"
+     "title": "8 problems need you now"
     }
    }
   },
@@ -442422,6 +444098,41 @@
      "db_long_queries": 2,
      "db_longest_s": 130,
      "db_idle_tx": 2,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 40,
+       "still": 38,
+       "idle": false,
+       "waiting": 2,
+       "who": null,
+       "app": "",
+       "last": "update lots set title = 'x' where id = 9"
+      },
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 0,
+       "still": 0,
+       "idle": true,
+       "waiting": 140,
+       "who": "tyrebiter_api",
+       "app": "a tool of somebody@example.com",
+       "last": null
+      },
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 15,
+       "still": 38,
+       "idle": false,
+       "waiting": 7,
+       "who": "tyrebiter_api",
+       "app": null,
+       "last": "select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 "
+      }
+     ],
      "db_bytes": 6979321856,
      "settings": {
       "db_limit_gb": 8
@@ -442740,6 +444451,16 @@
       "value": 4
      },
      {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something slow in the database is holding others up (149 waiting)",
+      "detail": "Somebody began it 40 seconds ago. The last it asked: update lots set title = '…' where id = 9",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
+      "value": 149
+     },
+     {
       "key": "db.size",
       "area": "Database",
       "status": "warn",
@@ -442933,7 +444654,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "9 problems need you now"
+     "title": "10 problems need you now"
     }
    }
   },
@@ -443164,7 +444885,12 @@
     },
     "opts": {
      "dbMs": 1500,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {
+      "usual": 48.5,
+      "times": 300,
+      "slow": 1
+     }
     }
    },
    "expect": {
@@ -443664,7 +445390,12 @@
     },
     "opts": {
      "dbMs": 40,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {
+      "usual": 48.5,
+      "times": 300,
+      "slow": 1
+     }
     }
    },
    "expect": {
@@ -444052,6 +445783,19 @@
      "db_connections": 80,
      "db_long_queries": 2,
      "db_longest_s": 90000,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 0,
+       "still": 0,
+       "idle": true,
+       "waiting": 140,
+       "who": "postgres",
+       "app": "psql",
+       "last": "select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 "
+      }
+     ],
      "db_bytes": 0,
      "no_rls": [],
      "open_views": [],
@@ -444241,7 +445985,8 @@
     },
     "opts": {
      "dbMs": 3,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {}
     }
    },
    "expect": {
@@ -444376,6 +446121,16 @@
       "detail": "The longest has run for 25 hours.",
       "fix": "Ask Claude to look. In Supabase → Database → Query performance you can see and stop them.",
       "value": 2
+     },
+     {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something left open in the database is holding others up (140 waiting)",
+      "detail": "postgres (psql) began it 0 seconds ago, and it's done nothing for 0 seconds. The last it asked: select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
+      "value": 140
      },
      {
       "key": "db.size",
@@ -444526,7 +446281,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "5 problems need you now"
+     "title": "6 problems need you now"
     }
    }
   },
@@ -444799,7 +446554,12 @@
     },
     "opts": {
      "dbMs": 40,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {
+      "usual": 48.5,
+      "times": 300,
+      "slow": 1
+     }
     }
    },
    "expect": {
@@ -445407,7 +447167,12 @@
     },
     "opts": {
      "dbMs": 4000,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {
+      "usual": 1.5,
+      "times": 1440,
+      "slow": 2
+     }
     }
    },
    "expect": {
@@ -445780,6 +447545,7 @@
      "db_max_connections": 100,
      "db_connections": 95,
      "db_idle_tx": 0,
+     "db_held": [],
      "db_bytes": 314572800,
      "no_rls": [
       "lots",
@@ -445955,7 +447721,8 @@
     },
     "opts": {
      "dbMs": 1500,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {}
     }
    },
    "expect": {
@@ -446090,6 +447857,13 @@
       "area": "Database",
       "status": "ok",
       "title": "No long-running database queries",
+      "value": 0
+     },
+     {
+      "key": "db.held",
+      "area": "Database",
+      "status": "ok",
+      "title": "Nothing in the database is holding anything else up",
       "value": 0
      },
      {
@@ -446340,6 +448114,19 @@
      "db_long_queries": 0,
      "db_longest_s": 4000,
      "db_idle_tx": 2,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 15,
+       "still": 38,
+       "idle": true,
+       "waiting": 1,
+       "who": "",
+       "app": null,
+       "last": null
+      }
+     ],
      "db_bytes": 314572800,
      "no_rls": [],
      "open_views": [],
@@ -446540,7 +448327,8 @@
      "minute": 10
     },
     "opts": {
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": null
     }
    },
    "expect": {
@@ -446649,6 +448437,16 @@
       "detail": "They hold locks other work may be waiting on.",
       "fix": "Ask Claude to look. In Supabase → Database → Query performance you can see and stop them.",
       "value": 2
+     },
+     {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something left open in the database is holding others up (1 waiting)",
+      "detail": "Somebody began it 15 seconds ago, and it's done nothing for 38 seconds. The last it asked: nothing we can see",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
+      "value": 1
      },
      {
       "key": "db.size",
@@ -446909,7 +448707,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "9 problems need you now"
+     "title": "10 problems need you now"
     }
    }
   },
@@ -447148,7 +448946,12 @@
      "minute": 30
     },
     "opts": {
-     "dbMs": 4000
+     "dbMs": 4000,
+     "dbSpeed": {
+      "usual": 0.3,
+      "times": 61,
+      "slow": 12
+     }
     }
    },
    "expect": {
@@ -447672,7 +449475,10 @@
     },
     "opts": {
      "dbMs": 3,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {
+      "slow": 3
+     }
     }
    },
    "expect": {
@@ -447759,8 +449565,9 @@
      {
       "key": "db.speed",
       "area": "Database",
-      "status": "ok",
-      "title": "The database answers in 3 ms",
+      "status": "warn",
+      "title": "The database is slower to answer than usual (3 ms; it's usually about 1)",
+      "fix": "Usually a busy moment. If it stays, check the database's Query insights in Google Cloud (AlloyDB).",
       "value": 3
      },
      {
@@ -448120,7 +449927,8 @@
     },
     "opts": {
      "dbMs": 999.6,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": null
     }
    },
    "expect": {
@@ -448445,6 +450253,19 @@
      "db_long_queries": 2,
      "db_longest_s": 90000,
      "db_idle_tx": 0,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 0,
+       "still": 15,
+       "idle": true,
+       "waiting": 7,
+       "who": null,
+       "app": "a tool of somebody@example.com",
+       "last": "lock table public.max_bids in share row exclusive mode"
+      }
+     ],
      "settings": {},
      "no_rls": [
       "lots",
@@ -448628,7 +450449,12 @@
      "minute": 30
     },
     "opts": {
-     "dbMs": 4000
+     "dbMs": 4000,
+     "dbSpeed": {
+      "usual": 0.3,
+      "times": 61,
+      "slow": 12
+     }
     }
    },
    "expect": {
@@ -448754,6 +450580,16 @@
       "detail": "The longest has run for 25 hours.",
       "fix": "Ask Claude to look. In Supabase → Database → Query performance you can see and stop them.",
       "value": 2
+     },
+     {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something left open in the database is holding others up (7 waiting)",
+      "detail": "Somebody (a tool of [email]) began it 0 seconds ago, and it's done nothing for 15 seconds. The last it asked: lock table public.max_bids in share row exclusive mode",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
+      "value": 7
      },
      {
       "key": "security.rls",
@@ -448964,7 +450800,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "7 problems need you now"
+     "title": "8 problems need you now"
     }
    }
   },
@@ -449186,7 +451022,12 @@
     },
     "opts": {
      "dbMs": 1500,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {
+      "usual": 1.5,
+      "times": 1440,
+      "slow": 2
+     }
     }
    },
    "expect": {
@@ -449556,6 +451397,7 @@
      "db_long_queries": 0,
      "db_longest_s": 90000,
      "db_idle_tx": 2,
+     "db_held": [],
      "db_bytes": 314572800,
      "no_rls": [],
      "open_views": [
@@ -449831,7 +451673,12 @@
     },
     "opts": {
      "dbMs": 3,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {
+      "usual": 48.5,
+      "times": 300,
+      "slow": 1
+     }
     }
    },
    "expect": {
@@ -449936,6 +451783,13 @@
       "detail": "They hold locks other work may be waiting on.",
       "fix": "Ask Claude to look. In Supabase → Database → Query performance you can see and stop them.",
       "value": 2
+     },
+     {
+      "key": "db.held",
+      "area": "Database",
+      "status": "ok",
+      "title": "Nothing in the database is holding anything else up",
+      "value": 0
      },
      {
       "key": "db.size",
@@ -450149,6 +452003,41 @@
      "db_connections": 80,
      "db_long_queries": 2,
      "db_longest_s": 90000,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 4000,
+       "still": 0,
+       "idle": false,
+       "waiting": 140,
+       "who": "postgres",
+       "app": null,
+       "last": "select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 "
+      },
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 90000,
+       "still": 600,
+       "idle": false,
+       "waiting": 1,
+       "who": null,
+       "app": null,
+       "last": "update lots set title = 'x' where id = 9"
+      },
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 4000,
+       "still": 0,
+       "idle": true,
+       "waiting": 2,
+       "who": "",
+       "app": null,
+       "last": ""
+      }
+     ],
      "no_rls": [
       "lots"
      ],
@@ -450312,7 +452201,12 @@
      "minute": 0
     },
     "opts": {
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {
+      "usual": 1.5,
+      "times": 1440,
+      "slow": 2
+     }
     }
    },
    "expect": {
@@ -450438,6 +452332,16 @@
       "detail": "The longest has run for 25 hours.",
       "fix": "Ask Claude to look. The database's Query insights in Google Cloud (AlloyDB) show what they are.",
       "value": 2
+     },
+     {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something slow in the database is holding others up (143 waiting)",
+      "detail": "postgres began it 67 minutes ago. The last it asked: select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
+      "value": 143
      },
      {
       "key": "security.rls",
@@ -450600,7 +452504,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "4 problems need you now"
+     "title": "5 problems need you now"
     }
    }
   },
@@ -450649,6 +452553,41 @@
      "db_max_connections": 0,
      "db_connections": 20,
      "db_idle_tx": 2,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 15,
+       "still": 600,
+       "idle": false,
+       "waiting": 2,
+       "who": "",
+       "app": null,
+       "last": "select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 "
+      },
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 40,
+       "still": 600,
+       "idle": true,
+       "waiting": 140,
+       "who": null,
+       "app": null,
+       "last": "select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 "
+      },
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 40,
+       "still": 600,
+       "idle": true,
+       "waiting": 7,
+       "who": "",
+       "app": null,
+       "last": ""
+      }
+     ],
      "db_bytes": 8482560409.6,
      "settings": {
       "db_limit_gb": 8
@@ -450963,6 +452902,16 @@
       "value": 2
      },
      {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something slow in the database is holding others up (149 waiting)",
+      "detail": "Somebody began it 15 seconds ago. The last it asked: select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
+      "value": 149
+     },
+     {
       "key": "db.size",
       "area": "Database",
       "status": "ok",
@@ -451163,7 +453112,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "11 problems need you now"
+     "title": "12 problems need you now"
     }
    }
   },
@@ -451224,6 +453173,7 @@
      },
      "outbox_stuck": 0,
      "db_idle_tx": 2,
+     "db_held": [],
      "db_bytes": 8482560409.6,
      "no_rls": [],
      "errors_recent": 12,
@@ -451522,6 +453472,13 @@
       "value": 2
      },
      {
+      "key": "db.held",
+      "area": "Database",
+      "status": "ok",
+      "title": "Nothing in the database is holding anything else up",
+      "value": 0
+     },
+     {
       "key": "db.size",
       "area": "Database",
       "status": "fail",
@@ -451753,6 +453710,19 @@
      "db_long_queries": 0,
      "db_longest_s": 4000,
      "db_idle_tx": 0,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 130,
+       "still": 15,
+       "idle": false,
+       "waiting": 7,
+       "who": "",
+       "app": "",
+       "last": null
+      }
+     ],
      "settings": {
       "db_limit_gb": 16
      },
@@ -452000,6 +453970,16 @@
       "value": 0
      },
      {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something slow in the database is holding others up (7 waiting)",
+      "detail": "Somebody began it 2 minutes ago. The last it asked: nothing we can see",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
+      "value": 7
+     },
+     {
       "key": "security.rls",
       "area": "Security",
       "status": "fail",
@@ -452160,7 +454140,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "5 problems need you now"
+     "title": "6 problems need you now"
     }
    }
   },
@@ -452175,6 +454155,7 @@
      "charges_stuck": 0,
      "db_max_connections": 60,
      "db_connections": 5,
+     "db_held": [],
      "db_bytes": 6979321856,
      "settings": {
       "db_limit_gb": 16
@@ -452563,6 +454544,13 @@
       "area": "Database",
       "status": "ok",
       "title": "No long-running database queries",
+      "value": 0
+     },
+     {
+      "key": "db.held",
+      "area": "Database",
+      "status": "ok",
+      "title": "Nothing in the database is holding anything else up",
       "value": 0
      },
      {
@@ -453515,6 +455503,7 @@
      "db_long_queries": 2,
      "db_longest_s": 90000,
      "db_idle_tx": 0,
+     "db_held": [],
      "no_rls": [],
      "open_views": [],
      "open_functions": [
@@ -453705,7 +455694,12 @@
     },
     "opts": {
      "dbMs": 1500,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {
+      "usual": 0.3,
+      "times": 61,
+      "slow": 12
+     }
     }
    },
    "expect": {
@@ -453824,6 +455818,13 @@
       "detail": "The longest has run for 25 hours.",
       "fix": "Ask Claude to look. The database's Query insights in Google Cloud (AlloyDB) show what they are.",
       "value": 2
+     },
+     {
+      "key": "db.held",
+      "area": "Database",
+      "status": "ok",
+      "title": "Nothing in the database is holding anything else up",
+      "value": 0
      },
      {
       "key": "security.rls",
@@ -454663,6 +456664,19 @@
      "outbox_oldest": "2026-12-17T07:00:00.000Z",
      "db_max_connections": 60,
      "db_connections": 95,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 15,
+       "still": 15,
+       "idle": false,
+       "waiting": 140,
+       "who": null,
+       "app": "",
+       "last": ""
+      }
+     ],
      "db_bytes": 8482560409.6,
      "settings": {
       "db_limit_gb": 0.5
@@ -454799,7 +456813,8 @@
     },
     "opts": {
      "dbMs": 999.6,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {}
     }
    },
    "expect": {
@@ -454919,6 +456934,16 @@
       "status": "ok",
       "title": "No long-running database queries",
       "value": 0
+     },
+     {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something slow in the database is holding others up (140 waiting)",
+      "detail": "Somebody began it 15 seconds ago. The last it asked: nothing we can see",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
+      "value": 140
      },
      {
       "key": "db.size",
@@ -455092,7 +457117,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "5 problems need you now"
+     "title": "6 problems need you now"
     }
    }
   },
@@ -455117,6 +457142,41 @@
      "db_long_queries": 0,
      "db_longest_s": 130,
      "db_idle_tx": 0,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 90000,
+       "still": 15,
+       "idle": true,
+       "waiting": 2,
+       "who": "tyrebiter_api",
+       "app": null,
+       "last": "update lots set title = 'x' where id = 9"
+      },
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 130,
+       "still": 38,
+       "idle": true,
+       "waiting": 7,
+       "who": null,
+       "app": null,
+       "last": "update lots set title = 'x' where id = 9"
+      },
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 0,
+       "still": 38,
+       "idle": true,
+       "waiting": 1,
+       "who": "tyrebiter_api",
+       "app": null,
+       "last": ""
+      }
+     ],
      "db_bytes": 2147483648,
      "settings": {},
      "no_rls": [
@@ -455289,7 +457349,10 @@
     },
     "opts": {
      "dbMs": 40,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {
+      "slow": 3
+     }
     }
    },
    "expect": {
@@ -455385,8 +457448,9 @@
      {
       "key": "db.speed",
       "area": "Database",
-      "status": "ok",
-      "title": "The database answers in 40 ms",
+      "status": "warn",
+      "title": "The database is slower to answer than usual (40 ms; it's usually about 1)",
+      "fix": "Usually a busy moment. If it stays, check the database's Query insights in Google Cloud (AlloyDB).",
       "value": 40
      },
      {
@@ -455403,6 +457467,16 @@
       "status": "ok",
       "title": "No long-running database queries",
       "value": 0
+     },
+     {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something left open in the database is holding others up (10 waiting)",
+      "detail": "tyrebiter_api began it 25 hours ago, and it's done nothing for 15 seconds. The last it asked: update lots set title = '…' where id = 9",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
+      "value": 10
      },
      {
       "key": "db.size",
@@ -455596,7 +457670,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "7 problems need you now"
+     "title": "8 problems need you now"
     }
    }
   },
@@ -455819,7 +457893,10 @@
     },
     "opts": {
      "dbMs": 4000,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {
+      "slow": 3
+     }
     }
    },
    "expect": {
@@ -456186,6 +458263,41 @@
      "outbox_stuck": 0,
      "db_long_queries": 0,
      "db_longest_s": 4000,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 4000,
+       "still": 0,
+       "idle": false,
+       "waiting": 2,
+       "who": "tyrebiter_api",
+       "app": "psql",
+       "last": "update lots set title = 'x' where id = 9"
+      },
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 130,
+       "still": 15,
+       "idle": false,
+       "waiting": 7,
+       "who": "",
+       "app": null,
+       "last": "update lots set title = 'x' where id = 9"
+      },
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 40,
+       "still": 600,
+       "idle": true,
+       "waiting": 1,
+       "who": "postgres",
+       "app": "",
+       "last": "lock table public.max_bids in share row exclusive mode"
+      }
+     ],
      "settings": {
       "db_limit_gb": 16
      },
@@ -456535,6 +458647,16 @@
       "value": 0
      },
      {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something slow in the database is holding others up (10 waiting)",
+      "detail": "tyrebiter_api (psql) began it 67 minutes ago. The last it asked: update lots set title = '…' where id = 9",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
+      "value": 10
+     },
+     {
       "key": "security.rls",
       "area": "Security",
       "status": "fail",
@@ -456707,7 +458829,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "9 problems need you now"
+     "title": "10 problems need you now"
     }
    }
   },
@@ -456973,7 +459095,12 @@
     },
     "opts": {
      "dbMs": 3,
-     "now": 1797501600000
+     "now": 1797501600000,
+     "dbSpeed": {
+      "usual": 1.5,
+      "times": 1440,
+      "slow": 2
+     }
     }
    },
    "expect": {
@@ -457088,8 +459215,9 @@
      {
       "key": "db.speed",
       "area": "Database",
-      "status": "ok",
-      "title": "The database answers in 3 ms",
+      "status": "warn",
+      "title": "The database is slower to answer than usual (3 ms; it's usually about 2)",
+      "fix": "Usually a busy moment. If it stays, check Supabase → Reports.",
       "value": 3
      },
      {
@@ -457304,6 +459432,7 @@
      "db_long_queries": 0,
      "db_longest_s": 90000,
      "db_idle_tx": 2,
+     "db_held": [],
      "db_bytes": 0,
      "open_functions": [
       "fn_lots"
@@ -457671,6 +459800,13 @@
       "value": 2
      },
      {
+      "key": "db.held",
+      "area": "Database",
+      "status": "ok",
+      "title": "Nothing in the database is holding anything else up",
+      "value": 0
+     },
+     {
       "key": "db.size",
       "area": "Database",
       "status": "ok",
@@ -457894,6 +460030,41 @@
      },
      "db_long_queries": 2,
      "db_longest_s": 4000,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 4000,
+       "still": 0,
+       "idle": true,
+       "waiting": 2,
+       "who": "tyrebiter_api",
+       "app": "a tool of somebody@example.com",
+       "last": "select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 "
+      },
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 90000,
+       "still": 38,
+       "idle": true,
+       "waiting": 140,
+       "who": "postgres",
+       "app": "psql",
+       "last": ""
+      },
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 0,
+       "still": 38,
+       "idle": false,
+       "waiting": 1,
+       "who": null,
+       "app": "a tool of somebody@example.com",
+       "last": "select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 "
+      }
+     ],
      "db_bytes": 8482560409.6,
      "settings": {},
      "open_views": [
@@ -458218,6 +460389,16 @@
       "value": 2
      },
      {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something left open in the database is holding others up (143 waiting)",
+      "detail": "tyrebiter_api (a tool of [email]) began it 67 minutes ago, and it's done nothing for 0 seconds. The last it asked: select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
+      "value": 143
+     },
+     {
       "key": "db.size",
       "area": "Database",
       "status": "ok",
@@ -458407,7 +460588,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "8 problems need you now"
+     "title": "9 problems need you now"
     }
    }
   },
@@ -458446,6 +460627,19 @@
      "outbox_stuck": 0,
      "db_max_connections": 0,
      "db_connections": 5,
+     "db_held": [
+      {
+       "pid": 4242,
+       "began": "2027-01-01T03:18:05.1+00:00",
+       "seconds": 0,
+       "still": 38,
+       "idle": false,
+       "waiting": 140,
+       "who": "postgres",
+       "app": null,
+       "last": "select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 "
+      }
+     ],
      "no_rls": [
       "lots",
       "bids",
@@ -458827,6 +461021,16 @@
       "value": 0
      },
      {
+      "key": "db.held",
+      "area": "Database",
+      "status": "fail",
+      "title": "Something slow in the database is holding others up (140 waiting)",
+      "detail": "postgres began it 0 seconds ago. The last it asked: select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select 1 select",
+      "fix": "Press Let the others past. It's ended, and only what it had begun and not finished is undone.",
+      "action": "let-go",
+      "value": 140
+     },
+     {
       "key": "security.rls",
       "area": "Security",
       "status": "fail",
@@ -458966,7 +461170,7 @@
     ],
     "overall": {
      "status": "fail",
-     "title": "8 problems need you now"
+     "title": "9 problems need you now"
     }
    }
   },
@@ -459829,7 +462033,12 @@
      "minute": 0
     },
     "opts": {
-     "dbMs": 4000
+     "dbMs": 4000,
+     "dbSpeed": {
+      "usual": 48.5,
+      "times": 300,
+      "slow": 1
+     }
     }
    },
    "expect": {
@@ -468764,6 +470973,26 @@
    "fn": "retryMessage",
    "input": 40,
    "expect": "40 messages put back in the queue. They go out within a minute."
+  },
+  {
+   "fn": "letGoMessage",
+   "input": 0,
+   "expect": "Nothing's holding the database up now."
+  },
+  {
+   "fn": "letGoMessage",
+   "input": 1,
+   "expect": "It's ended, and what it had begun is undone. Everything behind it goes on."
+  },
+  {
+   "fn": "letGoMessage",
+   "input": 2,
+   "expect": "2 of them are ended, and what they had begun is undone. Everything behind them goes on."
+  },
+  {
+   "fn": "letGoMessage",
+   "input": 5,
+   "expect": "5 of them are ended, and what they had begun is undone. Everything behind them goes on."
   },
   {
    "fn": "healthSettings",

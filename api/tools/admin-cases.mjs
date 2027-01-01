@@ -2,7 +2,7 @@
 // AdminWords.cs, AskWords.cs and ClaudeBrief.cs: the admin log, every setting's checks, Site health's messages, Ask
 // Claude's prompt, steps and conversation, and Claude Code's brief on each host. Imported by export-words.mjs.
 import { auditDetail } from '../../src/lib/redact.ts';
-import { auditTarget, cleanSetting, clockRunMessage, errorStatusMessage, healthSettings, retryMessage, runMessage } from '../../src/lib/adminWords.ts';
+import { auditTarget, cleanSetting, clockRunMessage, errorStatusMessage, healthSettings, letGoMessage, retryMessage, runMessage } from '../../src/lib/adminWords.ts';
 import { askMessages, askSystem, capText, cutText, stepText } from '../../src/lib/askWords.ts';
 import { asData, checkFacts, errorFacts, fillWords, issueBody, issueTitle, readablePath, replyBody, sensitiveFiles } from '../../src/lib/claudeBrief.ts';
 import { adImageProblem, adjustAmount, adjustProblem, banNote, banNotice, bannerInput, bannerSave, campaignInput, bidsRemovedNote, extendedNote, correctedNote, correctionInput, creatorInput, creatorMember, creatorPaidNotice,
@@ -233,6 +233,7 @@ export function adminCases() {
     ...['fixed', 'ignored', 'open', 'x'].map((input) => ({ fn: 'errorStatusMessage', input, expect: errorStatusMessage(input) })),
     ...[[0, 0, 0, 0], [1, 1, 1, 0], [2, 3, 4, 5], [10, 0, 1, 1]].map(([a, b, c, d]) => ({ fn: 'clockRunMessage', input: [a, b, c, d], expect: clockRunMessage(a, b, c, d) })),
     ...[0, 1, 2, 40].map((input) => ({ fn: 'retryMessage', input, expect: retryMessage(input) })),
+    ...[0, 1, 2, 5].map((input) => ({ fn: 'letGoMessage', input, expect: letGoMessage(input) })),
     ...[[null, {}], [{ db_limit_gb: 16, x: 1 }, { alerts: false, db_limit_gb: 9000 }], [{}, { db_limit_gb: '2', sms: 0 }], [[1], {}], [{ alerts: false }, { alerts: 'no', sms: false, db_limit_gb: 0.5 }],
       [{ db_limit_gb: null }, {}], ['x', { db_limit_gb: 4096 }], [{ db_limit_gb: 3 }, { db_limit_gb: null }]].map(([current, b]) => ({ fn: 'healthSettings', input: { current, b }, expect: healthSettings(current, b) })),
     ...['vercel', 'cloud'].flatMap((host) => [{ github: true }, { github: false }, { github: true, errorId: 12 }, { github: false, checkKey: 'clock.running' }, { github: true, errorId: 7, checkKey: 'x' }, { github: true, checkKey: "it's {now}" }]

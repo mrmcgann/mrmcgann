@@ -210,6 +210,9 @@ public sealed class AdminTests(ApiFactory api)
         (status, body) = await Post(new { action = "quick-fix", fix = "run-clock" });
         Assert.Equal(HttpStatusCode.OK, status);
         Assert.Matches(@"^Done\. Closed \d+ listings?, finished \d+ sales? and sent \d+ messages?( \(\d+ failed\))?\.$", (string?)body["message"]);
+        // (somebody really holding the database up is the database's own test: tests/db, migration 180)
+        (status, body) = await Post(new { action = "quick-fix", fix = "let-go" });
+        Assert.Equal((HttpStatusCode.OK, "Nothing's holding the database up now."), (status, (string?)body["message"]));
         (status, body) = await Post(new { action = "quick-fix", fix = "constructor" });
         Assert.Equal((HttpStatusCode.BadRequest, "Unknown fix."), (status, (string?)body["error"]));
 

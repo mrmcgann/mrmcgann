@@ -43,7 +43,7 @@ jobs:
   api:
     name: API (C#/.NET)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     services:
       postgres:
         image: postgres:16
@@ -75,7 +75,7 @@ jobs:
           dotnet-version: 10.0.x
       - name: Build (warnings are errors) and test
         working-directory: api
-        # each test's name as it finishes, and a test stuck for 5 minutes stopped and named (the whole run takes two)
+        # each test's name as it finishes, and a test stuck for 5 minutes stopped and named (all of them take about a quarter of an hour)
         run: dotnet test --logger "console;verbosity=normal" --blame-hang --blame-hang-timeout 5m --blame-hang-dump-type none
       - name: Known security holes in the packages
         working-directory: api

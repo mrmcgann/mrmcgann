@@ -1,7 +1,7 @@
 import "server-only";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { githubConfigured, listFiles, readFile, recentCommits } from "@/lib/github";
-import { scrub } from "@/lib/errorTrack";
+import { scrub, scrubSql } from "@/lib/errorTrack";
 import { HOST_WORDS, QUICK_FIXES, type QuickFix } from "@/lib/healthChecks";
 import { ASK_WORDS, askMessages, askSystem, askTools, capText, cutText, stepText } from "@/lib/askWords";
 import { fillWords } from "@/lib/claudeBrief";
@@ -69,7 +69,7 @@ async function runTool(name: string, input: Record<string, unknown>): Promise<st
     }
     case "database_activity": {
       const { data } = await db.rpc("db_activity");
-      return cap(((data || []) as { query?: string }[]).map((r) => ({ ...r, query: r.query ? scrub(r.query.replace(/'[^']*'/g, "'…'"), 300) : r.query })));
+      return cap(((data || []) as { query?: string }[]).map((r) => ({ ...r, query: r.query ? scrubSql(r.query, 300) : r.query })));
     }
     case "health_history": {
       const { data } = await db.from("health_events").select("at, key, from_status, to_status, title").gte("at", new Date(Date.now() - 7 * 86400000).toISOString())

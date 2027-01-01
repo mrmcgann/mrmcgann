@@ -257,6 +257,17 @@ export class World {
     return false;
   }
 
+  /** Told the moment something kept in the store they share is so: some of a move's steps are over between two looks. */
+  reached(is, seconds) {
+    return new Promise((done) => {
+      const over = (so) => { clearTimeout(late); this.google.watching.delete(look); done(so); };
+      const look = () => { if (is()) over(true); };
+      const late = setTimeout(() => over(false), seconds * 1000);
+      this.google.watching.add(look);
+      look();
+    });
+  }
+
   async down() {
     this.edge?.kill();
     this.files?.close(); this.files?.closeAllConnections();

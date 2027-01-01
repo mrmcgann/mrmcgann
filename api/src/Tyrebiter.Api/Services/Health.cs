@@ -134,7 +134,7 @@ public sealed partial class Health(Db db, IOptions<SiteOptions> site, IOptions<H
             var started = Stopwatch.GetTimestamp();
             await db.ScalarAsync(Caller.Service, "select key from settings limit 1", ct: cancel);
             dbMs = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
-            snapshot = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select health_snapshot()::text", ct: cancel) ?? "null") as JsonObject
+            snapshot = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select (health_snapshot() || jsonb_build_object('db_held', db_held()))::text", ct: cancel) ?? "null") as JsonObject
                 ?? throw new InvalidOperationException("no data");
         }
         catch (Exception e) when (e is NpgsqlException or InvalidOperationException or TimeoutException)
@@ -178,8 +178,10 @@ public sealed partial class Health(Db db, IOptions<SiteOptions> site, IOptions<H
                 // keep the last one
             }
         }
+        // (how long it usually takes: twice as slow as that says more than any number could by itself)
+        var speed = JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select db_speed_mark($1, $2)::text", [Math.Round((decimal)dbMs, 2), now], cancel) ?? "null") as JsonObject;
         // how the machines are, and first of all how members are getting on, with what's going to run out (migration 180)
-        IReadOnlyList<HealthCheck> checks = [.. await early.ChecksAsync(now, cancel), .. HealthChecks.Evaluate(snapshot, SetupNow(), last, ClockAt(now), dbMs)];
+        IReadOnlyList<HealthCheck> checks = [.. await early.ChecksAsync(now, cancel), .. HealthChecks.Evaluate(snapshot, SetupNow(), last, ClockAt(now), dbMs, dbSpeed: speed)];
         var payload = SeoEngine.Clean(new JsonArray([.. checks.Select((c) => (JsonNode)c.ToJson())])).ToJsonString();
         var changes = (JsonNode.Parse(await db.ScalarAsync(Caller.Service, "select save_health($1::jsonb)::text", [Db.Json(payload)], cancel) ?? "[]") as JsonArray ?? [])
             .OfType<JsonObject>().ToList();

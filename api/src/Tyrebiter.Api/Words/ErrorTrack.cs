@@ -57,6 +57,11 @@ public static class ErrorTrack
         return Js.Trim(Cut(s, max));
     }
 
+    private static readonly Regex QuotedSql = JsRegex.Create("'[^']*(?:'|$)");
+
+    /// <summary>scrubSql(): something asked of the database, with nothing that was between quotes (it could be anybody's name or words).</summary>
+    public static string ScrubSql(string? query, int max = 300) => Scrub(QuotedSql.Replace(query ?? "", "'…'"), max);
+
     /// <summary>scrubStack(): a stack trace, cleaned and cut to its first 25 lines.</summary>
     public static string ScrubStack(string? stack) =>
         string.Join('\n', (stack ?? "").Split('\n').Take(25).Select((l) => Scrub(l, 300)).Where((l) => l.Length > 0));
