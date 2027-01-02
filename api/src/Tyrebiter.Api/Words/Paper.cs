@@ -12,8 +12,10 @@ public readonly record struct Colour(double R, double G, double B);
 /// <summary>Something drawn on a page.</summary>
 public abstract record PaperOp;
 
-/// <summary>Text, its left end at (X, Y).</summary>
-public sealed record TextOp(string Text, double X, double Y, double Size, bool Bold, Colour Colour) : PaperOp;
+/// <summary>Text, its left end at (X, Y). Its part is what it's read out with by somebody's screen reader (a paragraph, however
+/// many lines it's drawn on; 0 if it's only there to be looked at), and its heading how much of a heading that is: 1 the paper's own title, 2 one of its
+/// sections', 0 none.</summary>
+public sealed record TextOp(string Text, double X, double Y, double Size, bool Bold, Colour Colour, int Part = 0, int Heading = 0) : PaperOp;
 
 /// <summary>A straight line.</summary>
 public sealed record LineOp(double X1, double Y1, double X2, double Y2, double Width, Colour Colour) : PaperOp;
@@ -138,13 +140,23 @@ public sealed partial class Paper
 
     private List<PaperOp> Ops => Pages[^1];
 
-    public void Text(string? t, double x, double size = 10, bool bold = false, Colour? colour = null, double? right = null)
+    private int parts, line;
+
+    /// <summary>Something that's read out by itself, whatever's beside it and however many lines it's on: give it to each <see cref="Text"/> of it. What isn't
+    /// given one is read out with whatever else is on its line.</summary>
+    public int Part() => ++parts;
+
+    public void Text(string? t, double x, double size = 10, bool bold = false, Colour? colour = null, double? right = null, int? part = null, int heading = 0)
     {
         var s = Safe(t);
-        Ops.Add(new TextOp(s, right is { } r ? r - WidthOf(s, size, bold) : x, Y, size, bold, colour ?? Ink));
+        Ops.Add(new TextOp(s, right is { } r ? r - WidthOf(s, size, bold) : x, Y, size, bold, colour ?? Ink, part ?? (line == 0 ? line = Part() : line), heading));
     }
 
-    public void Line(double gap = 14) => Y -= gap;
+    public void Line(double gap = 14)
+    {
+        Y -= gap;
+        line = 0;
+    }
 
     public void Rule()
     {
@@ -157,13 +169,14 @@ public sealed partial class Paper
     {
         var c = colour ?? Muted;
         var cur = "";
+        var part = Part();
         // split as JavaScript splits on /\s+/: empty words at either end are kept
         foreach (var w in Spaces().Split(Safe(t)))
         {
             var next = cur.Length > 0 ? $"{cur} {w}" : w;
             if (WidthOf(next, size) > width)
             {
-                Text(cur, x, size, colour: c);
+                Text(cur, x, size, colour: c, part: part);
                 Line(size + 3);
                 cur = w;
             }
@@ -174,7 +187,7 @@ public sealed partial class Paper
         }
         if (cur.Length > 0)
         {
-            Text(cur, x, size, colour: c);
+            Text(cur, x, size, colour: c, part: part);
             Line(size + 3);
         }
     }
@@ -185,6 +198,7 @@ public sealed partial class Paper
         if (Y - height >= 60) return false;
         Pages.Add([]);
         Y = 790;
+        line = 0;
         return true;
     }
 
@@ -201,7 +215,7 @@ public sealed partial class Paper
     {
         ArgumentNullException.ThrowIfNull(b);
         Text("Tyrebiter", 50, 22, bold: true);
-        Text(".", 50 + WidthOf("Tyrebiter", 22, true), 22, bold: true, colour: Blue);
+        Text(".", 50 + WidthOf("Tyrebiter", 22, true), 22, bold: true, colour: Blue, part: 0);
         Text($"{b.LegalName}  ·  ABN {b.Abn}", 0, 9, colour: Muted, right: 545);
         Line(12);
         Text(b.Address, 0, 9, colour: Muted, right: 545);

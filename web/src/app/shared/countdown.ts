@@ -7,17 +7,18 @@ import { Tick } from '../core/tick';
 @Component({
   selector: 'tb-countdown',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `{{ text() }}`,
+  template: `@if (said(); as s) {<span aria-hidden="true">{{ text() }}</span><span class="sr-only">{{ s }}</span>} @else {{{ text() }}}`,
 })
 export class Countdown {
   readonly endsAt = input<string | null | undefined>(null);
   readonly words = input(false);
+  /** what it's the time until, for a screen reader, where only the look of it says so ("Closes in") */
+  readonly lead = input('');
   private readonly tick = inject(Tick);
-  readonly text = computed(() => {
-    const end = this.endsAt() ? new Date(this.endsAt()!).getTime() : 0;
-    const left = end - this.tick.now();
-    return left > 0 ? (this.words() ? timeLeft(left) : countdown(left)) : 'Closed';
-  });
+  private readonly left = computed(() => (this.endsAt() ? new Date(this.endsAt()!).getTime() : 0) - this.tick.now());
+  readonly text = computed(() => this.left() > 0 ? (this.words() ? timeLeft(this.left()) : countdown(this.left())) : 'Closed');
+  /** the same in whole words, where what's shown is "6d 03h 00m", which is read out as letters */
+  readonly said = computed(() => this.left() > 0 && (!this.words() || this.lead()) ? `${this.lead()} ${timeLeft(this.left())}`.trim() : '');
 
   constructor() {
     const gone = inject(DestroyRef);

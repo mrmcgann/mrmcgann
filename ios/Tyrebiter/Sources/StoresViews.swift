@@ -482,6 +482,7 @@ struct StoreView: View {
                     .padding(.horizontal, 16)
                     .frame(minHeight: 52)
                     .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .fieldEdge()
                     .frame(maxWidth: Spread.page.rawValue)
                     if cats.count > 1 {
                         ChipRow(choices: chips, selected: category, edges: true) { k in category = k == category ? nil : k }

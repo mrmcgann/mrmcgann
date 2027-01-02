@@ -25,7 +25,7 @@ export interface ContactMessage { id: string; name: string; email: string; topic
       @if (rows.length || !only()) {
       <div class="admin-card" style="overflow-x:auto">
         @if (!rows.length) { <p class="muted" style="margin:0">{{ w.none }}</p> } @else {
-          <table class="table" data-testid="messages-table"><thead><tr>@for (c of w.columns; track $index) { <th>{{ c }}</th> }</tr></thead>
+          <table class="table" data-testid="messages-table"><thead><tr>@for (c of w.columns; track $index) { <th>{{ c }}@if (!c) {<span class="sr-only">What you can do</span>}</th> }</tr></thead>
             <tbody>@for (m of rows; track m.id) {
               <tr [attr.data-testid]="'message-' + m.id">
                 <td><b>{{ m.name }}</b><br /><a class="blue" [href]="'mailto:' + m.email">{{ m.email }}</a><br /><span class="muted">{{ m.topic }} · {{ when(m.created_at) }}</span></td>

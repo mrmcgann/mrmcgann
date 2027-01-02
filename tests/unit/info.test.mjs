@@ -2,7 +2,7 @@
 // and insurance, compare, the make and model pages and advertising, in the marketplace's words (src/lib/pageWords.ts,
 // compare.ts, compareRows.ts, ads.ts, partners.ts), both websites', and the make pages in the marketplace's sitemap.
 import fs from 'fs';
-import { ALERTS_PAGE, COMPARE_PAGE, CONTACT_PAGE, DELETE_PAGE, FINANCE_PAGE, INSURANCE_PAGE, MAKE_PAGE, MAKES_PAGE, SECURITY_PAGE } from '../../src/lib/pageWords.ts';
+import { ACCESS_PAGE, ALERTS_PAGE, COMPARE_PAGE, CONTACT_PAGE, DELETE_PAGE, FINANCE_PAGE, INSURANCE_PAGE, MAKE_PAGE, MAKES_PAGE, SECURITY_PAGE } from '../../src/lib/pageWords.ts';
 import { financeLink, financeStartPrice, insuranceFeature, insuranceFor, insuranceLink, listingFor, partnerAbout, partnerFees, partnerFits, partnerRange } from '../../src/lib/pageWords.ts';
 import { COMPARE_KEY, COMPARE_MAX, COMPARE_WORDS, cleanPicks, compareHref, compareIds } from '../../src/lib/compare.ts';
 import { comparePrice, compareStatus, marketCompareRows } from '../../src/lib/compareRows.ts';
@@ -10,7 +10,9 @@ import { AD_ASK, AD_SPOT_KEYS, AD_SPOT_MAPS, ADVERTISE_PAGE } from '../../src/li
 import { KIND_NOUN, LEAD_WORDS, consentText } from '../../src/lib/partners.ts';
 import { FINANCE_BOX } from '../../src/lib/finance.ts';
 import { makeFromSlug, makeIndexable, makePath, makeSitemapPaths, marketMakeGroups, modelFromSlug } from '../../src/lib/makes.ts';
-import { MARKET_PAGES, ROBOTS_DISALLOW, marketSitemap } from '../../src/lib/sitemap.ts';
+import { MARKET_PAGES, ROBOTS_DISALLOW, marketSitemap, newSitemap } from '../../src/lib/sitemap.ts';
+import { MARKET_HELP } from '../../src/content/marketplace.ts';
+import { ALSO } from '../../scripts/ship.mjs';
 
 let pass = 0, fail = 0;
 const ok = (name, cond, detail) => { if (cond) pass++; else { fail++; console.error(`FAIL ${name}`, detail ?? ''); } };
@@ -130,7 +132,7 @@ const sm = marketSitemap({ listings: [{ id: 9, updated_at: '2026-12-01T00:00:00Z
 ok("sitemap: the marketplace's make pages, and the hub", sm.some((e) => e.url === 'https://t.au/makes/toyota/hilux') && MARKET_PAGES.includes('/makes') && ROBOTS_DISALLOW.includes('/c/'));
 
 // ----- both websites use the shared words; the new website's pages never write to the database themselves -----
-const NEW = ['web/src/app/pages/contact.ts', 'web/src/app/pages/delete-account.ts', 'web/src/app/pages/security-policy.ts', 'web/src/app/pages/advertise.ts', 'web/src/app/pages/finance.ts',
+const NEW = ['web/src/app/pages/contact.ts', 'web/src/app/pages/accessibility.ts', 'web/src/app/pages/delete-account.ts', 'web/src/app/pages/security-policy.ts', 'web/src/app/pages/advertise.ts', 'web/src/app/pages/finance.ts',
   'web/src/app/pages/insurance.ts', 'web/src/app/pages/compare.ts', 'web/src/app/pages/makes.ts', 'web/src/app/pages/member/alerts-link.ts', 'web/src/app/shared/lead-form.ts',
   'web/src/app/shared/ad-slot.ts', 'web/src/app/shared/feed-ad.ts', 'web/src/app/shared/large-ad.ts', 'web/src/app/shared/compare.ts'];
 for (const p of NEW) ok(`new website: ${p} never asks with a pop-up or writes to the database itself`, !/\bconfirm\(|\balert\(|supabase/i.test(read(p)));
@@ -147,6 +149,13 @@ ok("first website: no agent words left in the marketplace's contact scam check o
 ok('new website: the routes, the footer and the creator link through to the API', ['contact', 'advertise', 'delete-account', 'security-policy', 'finance', 'insurance', 'compare', 'makes', 'makes/:make', 'makes/:make/:model', 'u/:token']
   .every((r) => read('web/src/app/app.routes.ts').includes(`path: '${r}'`)) && read('web/src/server.ts').includes("'/go', '/c'") && read('infra/fastly.tf').includes('^/(api|go|c)/')
   && ['/finance', '/insurance', '/advertise', '/contact', '/security-policy', '/makes'].every((p) => read('web/src/app/layout/site-footer.ts').includes(`'${p}'`)));
+// how everybody can use it (build 30): what it says works is what's checked, and somebody it doesn't work for can tell us from it
+const access = ACCESS_PAGE.sections.flatMap(([, list]) => list).map(([what, more]) => `${what}: ${more}`).join('\n');
+ok('accessibility: its page is in the footer, Help and the sitemap, and the robot goes to it', read('web/src/app/app.routes.ts').includes("path: 'accessibility'") && read('web/src/app/layout/site-footer.ts').includes("'/accessibility'")
+  && newSitemap('https://t.au').some((e) => e.url === 'https://t.au/accessibility') && /\{\{DOMAIN\}\}\/accessibility/.test(JSON.stringify(MARKET_HELP)) && read('tests/access/pages.mjs').includes("'/accessibility'"));
+ok('accessibility: the key that goes to the search box is the one it says', /Ctrl and K \(Command and K on a Mac\)/.test(access) && /e\.key === 'k' && \(e\.ctrlKey \|\| e\.metaKey\)/.test(read('web/src/app/layout/site-header.ts')));
+ok('accessibility: a robot tries every change, as it says, and a version waits for it', /A robot goes round every page/.test(access) && ALSO.filter((n) => n.startsWith('Everybody can use it')).length === 4);
+ok("accessibility: it says what doesn't work too, and how to tell us", /What doesn’t work/.test(ACCESS_PAGE.sections.map(([t]) => t).join()) && CONTACT_PAGE.topics.includes(ACCESS_PAGE.topic) && read('web/src/app/pages/contact.ts').includes("get('topic')"));
 // the server's own list of private pages, read from it
 const PRIVATE = new RegExp(read('web/src/server.ts').match(/PRIVATE_PAGES = \/(.*)\/;/)[1]);
 ok('new website: an alert link is never kept anywhere', PRIVATE.test('/u/abc.def') && !PRIVATE.test('/users'));

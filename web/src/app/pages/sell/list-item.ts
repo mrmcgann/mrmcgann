@@ -102,7 +102,7 @@ const modelsOf = (make: string, c: string) => (isPartsCategory(c) ? partModels(m
         @if (planStep()) {
           <div class="li-sec" data-testid="li-plan">
             <ol class="li-steps" aria-label="Steps">@for (s of steps; track s[0]; let i = $index; let last = $last) { <li [class.on]="last" [class.li-done]="!last"><span class="n">{{ i + 1 }}</span><span class="l">{{ s[1] }}</span></li> }</ol>
-            <h2 class="d3">{{ page.planTitle }}</h2>
+            <h2 class="d3"><span class="sr-only">{{ where() }}</span>{{ page.planTitle }}</h2>
             <p class="muted" style="margin:0">{{ page.planLine }} <a class="blue" routerLink="/sell/new" [queryParams]="{ id: id(), step: 'details' }" (click)="show('details')">{{ page.changeDetails }}</a></p>
             <tb-plan-picker [lotId]="id()!" [hideRun]="true" [back]="here()" (done)="listed($event)" />
           </div>
@@ -163,7 +163,7 @@ const modelsOf = (make: string, c: string) => (isPartsCategory(c) ? partModels(m
       @switch (step()) {
         @case ('category') {
           <div class="li-sec">
-            <h2 class="d3">{{ w.category }}</h2>
+            <h2 class="d3"><span class="sr-only">{{ where() }}</span>{{ w.category }}</h2>
             <!-- its title first, and up to three categories it could go in (register section 105): they choose -->
             <tb-title-ideas [title]="f().title" [category]="f().category" [(says)]="titleSays" (typed)="set('title', $event)" (picked)="pickIdea($event)" />
             @if (!folded()) {
@@ -190,7 +190,7 @@ const modelsOf = (make: string, c: string) => (isPartsCategory(c) ? partModels(m
         }
         @case ('details') {
           <div class="li-sec">
-            <h2 class="d3">{{ w.details }}</h2>
+            <h2 class="d3"><span class="sr-only">{{ where() }}</span>{{ w.details }}</h2>
             @if (fromTitle()) { <p class="muted" style="margin:0" data-testid="li-from-title">{{ w.fromTitle }}</p> }
             @if (editing() && cat(); as c) {
               <div class="field"><span>{{ w.kindLive(c.label, c.one) }}</span>
@@ -306,14 +306,14 @@ const modelsOf = (make: string, c: string) => (isPartsCategory(c) ? partModels(m
         }
         @case ('photos') {
           @if (id(); as lotId) {
-            <tb-list-photos [lotId]="lotId" [initial]="photos()" [max]="mediaMax()" [category]="f().category" [video]="video()" [videoStore]="videoStore()" />
+            <tb-list-photos [lotId]="lotId" [where]="where()" [initial]="photos()" [max]="mediaMax()" [category]="f().category" [video]="video()" [videoStore]="videoStore()" />
           } @else {
             <p class="muted">{{ w.photosFirst }}</p>
           }
         }
         @case ('price') {
           <div class="li-sec">
-            <h2 class="d3">{{ editing() ? w.priceLive : w.price }}</h2>
+            <h2 class="d3"><span class="sr-only">{{ where() }}</span>{{ editing() ? w.priceLive : w.price }}</h2>
             <div class="field"><span>{{ w.saleHow }}</span>
               <div class="chips" role="group" [attr.aria-label]="w.saleHow">
                 @for (k of saleKinds(); track k[0]) {
@@ -407,7 +407,7 @@ const modelsOf = (make: string, c: string) => (isPartsCategory(c) ? partModels(m
         }
         @case ('delivery') {
           <div class="li-sec">
-            <h2 class="d3">{{ w.delivery }}</h2>
+            <h2 class="d3"><span class="sr-only">{{ where() }}</span>{{ w.delivery }}</h2>
             <!-- a shipping template (migration 92): its pick-up and shipping filled in; changing either takes it off -->
             <div class="field"><span>{{ tw.pick }}</span>
               @if (templates().length) {
@@ -466,7 +466,7 @@ const modelsOf = (make: string, c: string) => (isPartsCategory(c) ? partModels(m
               <div class="chips" role="group" aria-label="Payment">
                 @for (p of payMethods; track p[0]) { <button type="button" [attr.aria-pressed]="f().pay_methods.includes(p[0])" (click)="togglePay(p[0])" [attr.data-testid]="'li-pay-' + p[0]">{{ p[1] }}</button> }
               </div>
-              @if (f().pay_methods.includes('other')) { <input class="input" [value]="f().pay_note" maxlength="200" (input)="set('pay_note', $any($event.target).value)" [placeholder]="w.payElse" style="margin-top:8px" /> }
+              @if (f().pay_methods.includes('other')) { <input class="input" [attr.aria-label]="w.payElse" [value]="f().pay_note" maxlength="200" (input)="set('pay_note', $any($event.target).value)" [placeholder]="w.payElse" style="margin-top:8px" /> }
               <span class="hint">{{ asking() ? w.payHintAsking : w.payHint }}</span>
             </div>
           </div>
@@ -474,7 +474,7 @@ const modelsOf = (make: string, c: string) => (isPartsCategory(c) ? partModels(m
         @case ('confirm') {
           @if (id()) {
             <form class="li-sec" (submit)="confirmListing($event)" novalidate data-testid="li-confirm">
-              <h2 class="d3">{{ w.confirm }}</h2>
+              <h2 class="d3"><span class="sr-only">{{ where() }}</span>{{ w.confirm }}</h2>
               @if (!me()?.memberName) {
                 <label class="field"><span>{{ w.memberName }}</span>
                   <input class="input" [value]="c().memberName" maxlength="20" (input)="setC('memberName', $any($event.target).value)" autocomplete="off" data-testid="li-member" />
@@ -654,6 +654,8 @@ export class ListItemPage {
   readonly agree = signal(false);
 
   readonly at = computed(() => LIST_STEPS.findIndex(([k]) => k === this.step()));
+  /** said before each step's heading, for somebody who can't see the row of steps above it */
+  readonly where = computed(() => (this.editing() ? '' : `Step ${this.at() + 1} of ${LIST_STEPS.length}: `));
   readonly editing = computed(() => this.edit()?.state === 'open');
   readonly locked = computed(() => { const e = this.edit(); return e && e.state !== 'open' ? EDIT_WORDS[e.state === 'bids' ? 'edit_bids' : e.state === 'sold' ? 'edit_sold' : 'edit_closed'] : null; });
   readonly planStep = computed(() => !!this.id() && this.confirmed() && this.step() === 'confirm' && !this.editing());
@@ -856,6 +858,11 @@ export class ListItemPage {
     this.step.set(step);
     if (this.id()) this.location.replaceState('/sell/new', `id=${this.id()}&step=${step}`);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    // (the keyboard, and somebody listening, go on to the new step: not left on the button at the foot of the last one)
+    afterNextRender(() => {
+      const h = (this.el.nativeElement as HTMLElement).querySelector<HTMLElement>('.li h2');
+      if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+    }, { injector: this.injector });
   }
   show(step: Step) { this.go(step); }
   back() { this.go(LIST_STEPS[Math.max(this.at() - 1, 0)][0]); }
@@ -913,7 +920,7 @@ export class ListItemPage {
 
   /** Listed (or paid and waiting on something): to My listings, where it shows. */
   async listed(r: { live: boolean }) {
-    if (r.live) await this.router.navigate(['/sell/dashboard'], { queryParams: { tab: 'active' } });
+    if (r.live) await this.router.navigate(['/sell/dashboard'], { queryParams: { tab: 'active', listed: this.id() } });
   }
 
   /** A live listing's change, every part together (migration 57): a higher price band asks to pay the difference. */

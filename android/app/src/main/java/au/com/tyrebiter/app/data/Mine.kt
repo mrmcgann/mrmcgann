@@ -293,6 +293,8 @@ data class SellerQuestion(
     val status: String = "",
     val at: String? = null,
     @SerialName("answered_at") val answeredAt: String? = null,
+    /** It reads like a known scam (migration 186). */
+    val warning: MessageWarning? = null,
 ) {
     val open: Boolean get() = status == "open"
 }

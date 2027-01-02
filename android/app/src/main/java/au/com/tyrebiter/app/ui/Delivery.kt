@@ -147,6 +147,7 @@ fun PurchaseDelivery(
                 Text(ShipLines.combineWith(CombineWith(ref = chosen.with, title = chosen.withTitle.orEmpty()), words), style = T.small)
             }
             ShipLines.shippingCell(chosen, c.shipping, q, c.shipNote, words)?.let { DeliveryFact(words["shipping"], it) }
+            d.noteWarning?.let { ScamWarning(it) }
             c.shipTo?.let { DeliveryFact(words["sendTo"], ShipLines.shipToLine(it)) }
             // the day it's to be sent by, and once it's sent, how (migration 93); one with a courier says where it is, below
             val carrying = c.courier?.carrying == true

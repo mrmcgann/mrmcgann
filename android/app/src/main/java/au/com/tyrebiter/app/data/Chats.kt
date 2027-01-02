@@ -31,6 +31,8 @@ data class ChatMessage(
     val kind: String = "text",
     val at: String = "",
     val mine: Boolean = false,
+    /** It reads like a known scam (migration 186): only ever on one written to the member. */
+    val warning: MessageWarning? = null,
 ) {
     val isNote: Boolean get() = from == "note"
 }

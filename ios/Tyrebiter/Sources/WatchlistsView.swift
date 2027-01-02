@@ -146,16 +146,16 @@ struct WatchlistsView: View {
         Text(board.summary).font(Txt.muted).foregroundStyle(Palette.muted)
         if tab == "all" && !board.outbid.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
-                Text(Words.outbidOn(board.outbid.count)).font(Txt.title).foregroundStyle(.white)
+                Text(Words.outbidOn(board.outbid.count)).font(Txt.title).foregroundStyle(Palette.brightInk)
                 ForEach(board.outbid.prefix(3)) { i in
                     NavigationLink(value: Route.listing(id: i.id)) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(i.lot.title).font(Txt.strong).foregroundStyle(.white).lineLimit(1)
+                            Text(i.lot.title).font(Txt.strong).foregroundStyle(Palette.brightInk).lineLimit(1)
                             HStack(spacing: 4) {
                                 Text("Now \(Words.money(i.lot.currentBid)) · \(app.bidding.yours(i.myMax ?? 0, auto: i.myAuto)) ·")
                                 Countdown(endsAt: i.lot.endsAt)
                             }
-                            .font(Txt.small).foregroundStyle(.white.opacity(0.9))
+                            .font(Txt.small).foregroundStyle(Palette.brightInk)
                         }
                     }
                     .buttonStyle(PressStyle())
@@ -542,12 +542,15 @@ struct NoteSheet: View {
                     .padding(8)
                     .scrollContentBackground(.hidden)
                     .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .fieldEdge()
                     .overlay(alignment: .topLeading) {
                         if text.isEmpty {
                             Text(app.words.watch?.notePlaceholder ?? "").font(Txt.body).foregroundStyle(Palette.muted).padding(16).allowsHitTesting(false)
                         }
                     }
                     .onChange(of: text) { _, now in if now.count > max { text = String(now.prefix(max)) } }
+                    .accessibilityLabel("Note")
+                    .accessibilityHint(text.isEmpty ? app.words.watch?.notePlaceholder ?? "" : "")
                 Text(app.words.watch?.noteHint["idle"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
                 if let error { NoticeBox(text: error) }
                 PillButton(title: busy ? (app.words.watch?.noteHint["saving"] ?? "Saving…") : "Save note", wide: true) {

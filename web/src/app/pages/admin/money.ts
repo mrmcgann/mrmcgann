@@ -151,14 +151,14 @@ export class BankUploadForm {
     @if (page.data(); as d) {
       <nav class="pill-row" [attr.aria-label]="w.title" data-testid="money-months">
         @if (d.first && d.month > d.first) {
-          <a class="pill pill-soft" routerLink="/admin/money" [queryParams]="{ m: shift(d.month, -1) }" [attr.aria-label]="w.earlier" data-testid="money-earlier">‹ {{ w.month(shift(d.month, -1)) }}</a>
+          <a class="pill pill-soft" routerLink="/admin/money" [queryParams]="{ m: shift(d.month, -1) }" [attr.aria-label]="w.month(shift(d.month, -1)) + ', ' + w.earlier" data-testid="money-earlier"><span aria-hidden="true">‹</span> {{ w.month(shift(d.month, -1)) }}</a>
         }
         <span class="pill" style="background:var(--ink);color:#FFFFFF" aria-current="page">{{ w.month(d.month) }}</span>
         @if (d.ended) {
-          <a class="pill pill-soft" routerLink="/admin/money" [queryParams]="{ m: shift(d.month, 1) }" [attr.aria-label]="w.later" data-testid="money-later">{{ w.month(shift(d.month, 1)) }} ›</a>
+          <a class="pill pill-soft" routerLink="/admin/money" [queryParams]="{ m: shift(d.month, 1) }" [attr.aria-label]="w.month(shift(d.month, 1)) + ', ' + w.later" data-testid="money-later">{{ w.month(shift(d.month, 1)) }} <span aria-hidden="true">›</span></a>
         }
       </nav>
-      <a class="blue" routerLink="/admin/month-end" [queryParams]="{ m: d.month }" style="font-weight:700" data-testid="money-month-end">{{ w.monthEnd }} ›</a>
+      <a class="blue" routerLink="/admin/month-end" [queryParams]="{ m: d.month }" style="font-weight:700" data-testid="money-month-end">{{ w.monthEnd }} <span aria-hidden="true">›</span></a>
 
       <div class="kpis" data-testid="money-totals">
         <div class="kpi"><span class="l">{{ w.held }}</span><span class="v">{{ amount(balanceOf(d, '2110')) }}</span><small class="muted" style="font-size:13px">{{ w.heldWhen(d.ended) }}</small></div>
@@ -197,7 +197,7 @@ export class BankUploadForm {
           @if (open.length) {
             <div class="notice bad" role="alert">{{ w.stripeOpen(open.length) }}</div>
             <table class="table" data-testid="stripe-open">
-              <thead><tr>@for (c of w.stripeColumns; track $index) { <th>{{ c }}</th> }</tr></thead>
+              <thead><tr>@for (c of w.stripeColumns; track $index) { <th>{{ c }}@if (!c) {<span class="sr-only">What you can do</span>}</th> }</tr></thead>
               <tbody>@for (l of open; track l.id) {
                 <tr [attr.data-testid]="'stripe-' + l.id">
                   <td>{{ when(l.created) }}</td>
@@ -225,7 +225,7 @@ export class BankUploadForm {
           @if (open.length) {
             <div class="notice bad" role="alert">{{ w.bankOpen(open.length) }}</div>
             <table class="table" data-testid="bank-open">
-              <thead><tr>@for (c of w.bankColumns; track $index) { <th>{{ c }}</th> }</tr></thead>
+              <thead><tr>@for (c of w.bankColumns; track $index) { <th>{{ c }}@if (!c) {<span class="sr-only">What you can do</span>}</th> }</tr></thead>
               <tbody>@for (l of open; track l.id) {
                 <tr [attr.data-testid]="'bank-' + l.id">
                   <td>{{ onDay(l.day) }}</td>
@@ -244,7 +244,7 @@ export class BankUploadForm {
       <div class="admin-card" style="display:flex;flex-direction:column;gap:12px;overflow-x:auto">
         <h2 style="font-size:22px;font-weight:800">{{ w.books(w.month(d.month)) }}</h2>
         <table class="table" data-testid="money-books">
-          <thead><tr>@for (c of w.columns; track c) { <th>{{ c }}</th> }</tr></thead>
+          <thead><tr>@for (c of w.columns; track c) { <th>{{ c }}@if (!c) {<span class="sr-only">What you can do</span>}</th> }</tr></thead>
           <tbody>
             @for (k of kinds; track k) {
               <tr><td colspan="5" style="font-weight:800;padding-top:16px">{{ w.groups[k] }}</td></tr>
@@ -289,7 +289,7 @@ export class BankUploadForm {
         <h3 style="font-size:18px;font-weight:800;margin-top:8px">{{ w.codes }}</h3>
         <p class="muted" style="margin:0;font-size:14px">{{ w.codesNote }}</p>
         <table class="table" data-testid="money-codes">
-          <thead><tr>@for (c of w.codeColumns; track $index) { <th>{{ c }}</th> }</tr></thead>
+          <thead><tr>@for (c of w.codeColumns; track $index) { <th>{{ c }}@if (!c) {<span class="sr-only">What you can do</span>}</th> }</tr></thead>
           <tbody>@for (a of codes(d); track a.code) {
             <tr><td>{{ a.name }}</td><td>{{ a.code }}</td><td colspan="2"><tb-ledger-code [account]="a" (saved)="page.load()" /></td></tr>
           }</tbody>

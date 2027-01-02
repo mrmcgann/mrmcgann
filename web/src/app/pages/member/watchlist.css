@@ -1,0 +1,57 @@
+/* The watchlist's own styles, downloaded with it (not with every page, as web/src/styles.css is). */
+/* Watchlist: the vehicle closing next gets the big card; live rows; outbids pulled to the top; finished results */
+.wl{display:flex;flex-direction:column;gap:22px;min-width:0}
+.wl-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.wl-sort{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600}
+.wl-sort .input{height:44px;width:auto;font-size:15px;padding:0 14px}
+.wl .seg button{display:inline-flex;align-items:center;gap:6px}
+.wl-n{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:700}
+.wl .seg button.on .wl-n{color:var(--ink)}
+.wl-out{display:flex;flex-direction:column;gap:10px;padding:18px 20px;border-radius:24px;background:#FFE4EB;border:1px solid #FFC2D1}
+.wl-out-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:14px;align-items:center;padding-top:10px;border-top:1px solid #FFC2D1;font-size:15px}
+.wl-out-row .t{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wl-next{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;padding:14px;border-radius:32px;background:var(--panel)}
+.wl-next .stage{min-height:320px;border-radius:24px;display:block}
+.wl-next .stage .car{width:80%;bottom:16%}
+.wl-next-body{display:flex;flex-direction:column;gap:8px;padding:14px 10px 10px 0;min-width:0}
+.wl-next-title{font-size:30px;font-weight:800;letter-spacing:-0.03em;line-height:1.08}
+.wl-clock{font-size:clamp(40px,5vw,60px);font-weight:800;letter-spacing:-0.04em;line-height:1;font-variant-numeric:tabular-nums;margin-top:8px}
+.wl-clock.soon,.wl-clock-sm.soon{color:var(--urgent)}
+.wl-clock-sm{font-size:21px;font-weight:800;letter-spacing:-0.02em;font-variant-numeric:tabular-nums}
+.wl-next-act{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:6px}
+.wl-price{display:flex;flex-direction:column;gap:2px;min-width:0}
+.wl-price>.muted:first-child{font-size:13px;font-weight:600}
+.wl-price b{font-size:26px;letter-spacing:-0.03em;font-variant-numeric:tabular-nums}
+.wl-price.big{margin-top:10px}
+.wl-price.big b{font-size:34px}
+.wl-pair{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px}
+.wl-chips{display:flex;gap:6px;flex-wrap:wrap}
+.wl-list{display:flex;flex-direction:column;gap:12px;padding-block:0}
+.wl-h2{font-size:26px;font-weight:800;letter-spacing:-0.03em;margin:18px 0 2px}
+.wl-row{display:grid;grid-template-columns:176px minmax(0,1fr) 140px 190px 200px;gap:22px;align-items:center;padding:12px 20px 12px 12px;border-radius:28px;background:var(--panel)}
+.wl-row .stage{height:132px;border-radius:20px;display:block}
+.wl-row .stage .car,.wl-fin .stage .car{width:82%;bottom:18%}
+.wl-main{display:flex;flex-direction:column;gap:5px;min-width:0}
+.wl-title{font-size:21px;font-weight:800;letter-spacing:-0.025em;line-height:1.12}
+.wl-time{display:flex;flex-direction:column;gap:2px}
+.wl-act{display:flex;flex-direction:column;gap:8px;align-items:stretch}
+.wl-act-row{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:30px}
+.wl-cmp{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--ink2);cursor:pointer}
+.wl-cmp{min-height:28px}
+.wl-cmp input{width:24px;height:24px;margin:0;accent-color:#2F5BFF}
+.wl-fin{display:grid;grid-template-columns:120px minmax(0,1fr) auto auto;gap:18px;align-items:center;padding:10px 18px 10px 10px;border-radius:22px;border:1px solid var(--line)}
+.wl-fin .stage{height:80px;border-radius:14px;display:block}
+.wl-bar{position:sticky;bottom:16px;z-index:40;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px 12px 20px;border-radius:22px;background:var(--ink);color:#FFFFFF;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.wl-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:90;background:var(--ink);color:#FFFFFF;border-radius:14px;padding:12px 18px;font-size:14px;font-weight:600;display:flex;gap:16px;align-items:center;max-width:min(560px,calc(100vw - 32px));box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.wl-ctable{border-collapse:collapse;width:100%;font-size:14px}
+.wl-ctable th,.wl-ctable td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.wl-ctable thead th{min-width:180px;vertical-align:bottom}
+.wl-ctable thead .stage{display:block;height:96px;border-radius:14px;margin-bottom:8px}
+.wl-ctable tbody th{color:var(--muted);font-weight:600;white-space:nowrap}
+#modal .box:has(.wl-ctable){max-width:min(860px,calc(100vw - 32px))}
+/* five columns need about 160px for the title: below 1,360 px (with the account menu beside it) the row folds */
+@media (max-width:1360px){.wl-row{grid-template-columns:150px minmax(0,1fr) 180px}.wl-row .wl-time{display:none}.wl-row .wl-act{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between}.wl-row .wl-act-row{gap:18px}}
+@media (max-width:900px){.wl-next{grid-template-columns:1fr}.wl-next .stage{min-height:220px}.wl-next-body{padding:4px 6px 8px}}
+@media (max-width:600px){.wl-row{grid-template-columns:1fr;padding:12px}.wl-row .stage{height:190px}.wl-fin{grid-template-columns:84px minmax(0,1fr);}.wl-fin .stage{height:64px}.wl-fin>.tag,.wl-fin>span:last-child{grid-column:1/-1;justify-self:start}.wl-out-row{grid-template-columns:1fr}.wl-next-title{font-size:24px}}
+@media (max-width:600px){.wl > .seg{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;max-width:100%;align-self:stretch !important;scrollbar-width:none}.wl > .seg::-webkit-scrollbar{display:none}.wl > .seg button{flex:none}}
+.wl-act .remind-pick,.wl-act .remind-pick label,.wl-act .remind-pick select.input{width:100%}

@@ -48,6 +48,7 @@ struct NearField: View {
                 .padding(.horizontal, 16)
                 .frame(minHeight: 52)
                 .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .fieldEdge(typing: focused)
                 .accessibilityLabel(words["title"])
             if !places.isEmpty {
                 VStack(alignment: .leading, spacing: 0) {

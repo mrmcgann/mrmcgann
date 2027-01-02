@@ -236,7 +236,7 @@ fun DealerSpinsContent(model: SpinsModel, waiting: WaitingView, wifiOnly: Boolea
                 page == null -> item("loading") { Loading() }
                 else -> {
                     if (waiting.spins.isNotEmpty()) item("waiting") { WaitingBox(model, waiting, w) }
-                    model.said()?.let { item("said") { Said(it) } }
+                    model.said()?.let { item("said") { Went(it) } }
                     if (!page.live) item("not-live") { Empty(p["notLive"], "") }
                     else if (!page.can) item("no-package") {
                         Empty(p["noPackage"], if (page.owner) "" else p["noPackageTeam"]) {
@@ -343,19 +343,21 @@ private fun Waiting(model: SpinsModel, spin: WaitingSpin, waiting: WaitingView, 
     val ask = "drop:${spin.id}"
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (named) Text(spin.title ?: MemberWords.fill(w.page["stock"], mapOf("stock" to spin.stock.orEmpty())), style = T.strong)
-        val line = when {
+        fun line(pct: Int) = when {
             now?.blurring == true -> a["blurring"]
-            now != null -> MemberWords.fill(a["sending"], mapOf("pct" to (now.gone * 100).toInt().toString()))
+            now != null -> MemberWords.fill(a["sending"], mapOf("pct" to "$pct"))
             state == SpinJob.State.Listing -> MemberWords.fill(a["waitsListing"], mapOf("stock" to spin.stock.orEmpty()))
             state == SpinJob.State.Stopped -> if (spin.sent) MemberWords.fill(w.blur["notBlurred"], mapOf("why" to spin.why.orEmpty())) else spin.why.orEmpty()
             state == SpinJob.State.Offline -> a["waitsOnline"]
             state == SpinJob.State.Wifi -> a["waitsWifi"]
             else -> a["next"]
         }
-        Text(line, style = T.body, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        val pct = ((now?.gone ?: 0f) * 100).toInt()
+        // said a quarter of the way at a time
+        Text(line(pct), style = T.body, modifier = Modifier.spoken(line(pct / 25 * 25)))
         if (now != null) LinearProgressIndicator(progress = { if (now.blurring) 1f else now.gone }, Modifier.fillMaxWidth(), color = C.ink, trackColor = C.bg.copy(alpha = 0.5f))
         else if (model.asking == ask) {
-            Text(a["removeAsk"], style = T.strong)
+            Asked(a["removeAsk"])
             EqualRow {
                 PillButton(a["removeYes"], { model.drop(spin) }, Modifier.fillMaxWidth(), kind = ButtonKind.Danger, height = 46.dp)
                 PillButton(a["removeNo"], { model.asking = null }, Modifier.fillMaxWidth(), kind = ButtonKind.White, height = 46.dp)
@@ -405,7 +407,7 @@ fun DealerSpinScreen(id: Long, shared: Shared, nav: Nav) {
 
 /** What was done, or went wrong. */
 @Composable
-private fun Said(say: Say) = Notice(say.text, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, ok = say.ok)
+private fun Went(say: Say) = Notice(say.text, ok = say.ok)
 
 /** What a listing's buttons open. */
 class SpinDoing(val take: (SpinOf) -> Unit, val look: () -> Unit, val inside: () -> Unit, val chooseInside: () -> Unit, val spots: () -> Unit)
@@ -449,7 +451,7 @@ private fun Outside(model: SpinsModel, l: SpinListing, waiting: WaitingView, w: 
     Filled(C.panel, Modifier.fillMaxWidth().testTag("spin-outside"), gap = 12.dp) {
         Text(w.app["outside"], style = T.h, modifier = Modifier.semantics { heading() })
         waiting.spins.filter { it.lot == l.id }.forEach { Waiting(model, it, waiting, w, named = false) }
-        model.said(l.id, SpinsModel.Part.Outside)?.let { Said(it) }
+        model.said(l.id, SpinsModel.Part.Outside)?.let { Went(it) }
         if (spin == null) Text(p["noSpin"], style = T.muted)
         else {
             Box(Modifier.fillMaxWidth().aspectRatio(16f / 9).clip(RoundedCornerShape(Shape.field)).background(C.panel2).clickable(role = Role.Button, onClickLabel = p["look"], onClick = doing.look)) {
@@ -465,7 +467,7 @@ private fun Outside(model: SpinsModel, l: SpinListing, waiting: WaitingView, w: 
         if (spin == null) return@Filled
         val ask = "remove:${l.id}"
         if (model.asking == ask) {
-            Text(p["removeAsk"], style = T.strong, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            Asked(p["removeAsk"])
             PillButton(p["removeYes"], { model.act("remove", l.id, p["removed"]) { model.api.removeSpin(l.id) } }, Modifier.fillMaxWidth(), kind = ButtonKind.Danger, enabled = !busy)
             PillButton(p["removeNo"], { model.asking = null }, Modifier.fillMaxWidth(), kind = ButtonKind.White, enabled = !busy)
             return@Filled
@@ -489,7 +491,7 @@ private fun InsideBox(model: SpinsModel, l: SpinListing, w: SpinMakeWords, doing
     val can = model.page?.can == true
     Filled(C.panel, Modifier.fillMaxWidth().testTag("spin-inside"), gap = 12.dp) {
         Text(i["part"], style = T.h, modifier = Modifier.semantics { heading() })
-        model.said(l.id, SpinsModel.Part.Inside)?.let { Said(it) }
+        model.said(l.id, SpinsModel.Part.Inside)?.let { Went(it) }
         Text(if (inside == null) i["none"] else w.line(inside), style = T.muted)
         if (inside == null) Text(i["lede"], style = T.small)
         if (l.spin == null) Text(i["needsSpin"], style = T.small)
@@ -497,7 +499,7 @@ private fun InsideBox(model: SpinsModel, l: SpinListing, w: SpinMakeWords, doing
         if (inside == null) {
             if (can) PillButton(i["add"], doing.chooseInside, Modifier.fillMaxWidth(), kind = ButtonKind.White, enabled = !busy)
         } else if (model.asking == ask) {
-            Text(i["removeAsk"], style = T.strong, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            Asked(i["removeAsk"])
             PillButton(i["removeYes"], { model.act("inside-remove", l.id, i["removed"]) { model.api.removeInside(l.id) } }, Modifier.fillMaxWidth(), kind = ButtonKind.Danger, enabled = !busy)
             PillButton(i["removeNo"], { model.asking = null }, Modifier.fillMaxWidth(), kind = ButtonKind.White, enabled = !busy)
         } else {

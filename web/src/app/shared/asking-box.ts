@@ -50,7 +50,7 @@ import type { LotMe } from './bid-panel';
       }
       @if (offer(); as o) {
         <div class="soft" style="background:var(--mint);gap:4px" role="region" [attr.aria-label]="o.title" data-testid="watch-offer">
-          <b style="font-size:17px">{{ o.title }}</b>
+          <h3 class="boxh" style="font-size:17px">{{ o.title }}</h3>
           @if (o.price) {
             <span class="k" style="margin-top:4px">{{ wo.price }}</span>
             <span style="font-size:26px;font-weight:800;letter-spacing:-0.02em" data-testid="watch-offer-price">{{ o.price }}</span>
@@ -80,7 +80,7 @@ import type { LotMe } from './bid-panel';
         <div class="notice ok" data-testid="asking-own">{{ w.own }}</div>
       } @else {
         <div style="display:flex;flex-direction:column;gap:12px" data-testid="asking-contact">
-          <b style="font-size:17px">{{ w.contact }}</b>
+          <h3 class="boxh" style="font-size:17px">{{ w.contact }}</h3>
           @if (ask.poa) { <button type="button" class="btn btn-dark" (click)="askAbout(ways.poaAskText)" data-testid="asking-ask-price">{{ ways.poaAsk }}</button> }
           @if (l.show_phone !== false) {
             <div style="display:flex;flex-direction:column;gap:6px">
@@ -159,7 +159,7 @@ import type { LotMe } from './bid-panel';
     <!-- what goes with its price: its business's special offer (migration 163) -->
     <ng-content />
     <div class="soft" style="gap:6px" data-testid="asking-safe">
-      <b style="font-size:17px">{{ w.safeTitle }}</b>
+      <h3 class="boxh">{{ w.safeTitle }}</h3>
       <span class="muted" style="font-size:14px">{{ w.buying }}</span>
       <ul class="mlot-list" style="font-size:14px;margin:4px 0 0">@for (s of w.safety; track s) { <li>{{ s }}</li> }</ul>
       <tb-report-button [lotId]="l.id" />

@@ -21388,6 +21388,158 @@ another one. ') id`, [I1]); const SP1 = Number(r.rows?.[0]?.id);
   ok('whoswho: the server asks, and nobody else', open.length === 0 && !await one(`select has_function_privilege('anon', 'public.admin_store_name(bigint, text)', 'execute')`), open.join());
 }
 
+// ---------- a message that reads like a known scam (migration 186): read as it's written, said only to whoever it was written to, and a person decides ----------
+{
+  const one = async (sql, params = []) => Object.values((await c.query(sql, params)).rows[0] ?? {})[0];
+  const S = { SAL: 'a1860000-0000-4000-8000-000000000001', WES: 'a1860000-0000-4000-8000-000000000002', BEA: 'a1860000-0000-4000-8000-000000000003', CON: 'a1860000-0000-4000-8000-000000000004',
+    TIM: 'a1860000-0000-4000-8000-000000000005', ADA: 'a1860000-0000-4000-8000-000000000006', DOT: 'a1860000-0000-4000-8000-000000000007' };
+  for (const [k, id] of Object.entries(S)) {
+    U[id] = id; await c.query('insert into auth.users (id, email) values ($1, $2)', [id, `${k.toLowerCase()}.186@x.example`]);
+    await c.query(`update profiles set first_name = $2, last_name = 'Warned', details_done = true, mobile_verified = true, authenticated_at = now() where id = $1`, [id, k[0] + k.slice(1).toLowerCase()]);
+  }
+  await c.query(`update profiles set role = 'admin' where id = $1`, [S.ADA]);
+  await c.query(`insert into staff_members (user_id, roles) values ($1, '{owner}') on conflict (user_id) do update set roles = excluded.roles`, [S.ADA]);
+  await c.query(`insert into member_names (user_id, name) values ($1, 'conlooks'), ($2, 'beaslist') on conflict do nothing`, [S.CON, S.BEA]);
+  const being = async (id, sql, params = [], staff = false) => {
+    await c.query('begin');
+    try {
+      await c.query(`select set_config('role', 'authenticated', true), set_config('request.jwt.claims', $1, true), set_config('tyrebiter.staff', $2, true)`, [JSON.stringify({ sub: id, role: 'authenticated', aal: staff ? 'aal2' : 'aal1' }), staff ? id : '']);
+      const r = await c.query(sql, params); await c.query('commit'); return Object.values(r.rows[0] ?? {})[0] ?? null;
+    } catch (e) { await c.query('rollback'); return { error: e.message }; }
+  };
+
+  // ---- reading them: what scammers send, and what people do
+  const said = JSON.parse(fs.readFileSync(new URL('../fixtures/words/scams.json', import.meta.url), 'utf8'));
+  const read = async (rows) => (await c.query(`select scam_signs(x.t, x.f) s from json_to_recordset($1::json) x(i int, f text, t text) order by x.i`,
+    [JSON.stringify(rows.map((m, i) => ({ i, f: m[0], t: m[1] })))])).rows.map((r) => r.s);
+  const caught = await read(said.scams), honest = await read(said.fine);
+  const wrong = said.scams.flatMap((m, i) => (JSON.stringify(caught[i]) === JSON.stringify(m[2]) ? [] : [`${m[1]} → ${caught[i]}`])), taken = said.fine.flatMap((m, i) => (honest[i].length ? [`${m[1]} → ${honest[i]}`] : []));
+  ok('scam: every one of them read for what it is', said.scams.length >= 198 && !wrong.length, wrong.slice(0, 4).join(' | '));
+  ok('scam: and nobody honest taken for one', said.fine.length >= 528 && !taken.length, taken.slice(0, 4).join(' | '));
+  const kinds = [...new Set(said.scams.flatMap((m) => m[2]))];
+  ok('scam: each kind has what to do about it', kinds.length === 13 && (await c.query('select scam_line(k) x from unnest($1::text[]) k', [kinds])).rows.every((r) => /^[A-Z].*\.$/.test(r.x ?? '')) && await one(`select scam_line('weather')`) === null);
+  ok('scam: two of them at most, the ones that matter most', /^Careful: this reads like a known scam\. PayID is free.*Never tell anybody a code/.test(await one(`select scam_warning(array['payid', 'code', 'elsewhere'])`))
+    && !(await one(`select scam_warning(array['payid', 'code', 'elsewhere'])`)).includes('WhatsApp') && await one(`select scam_warning('{}')`) === null);
+  ok('scam: nothing in nothing', (await one(`select scam_signs(null)`)).length === 0 && (await one(`select scam_signs('')`)).length === 0);
+  ok("scam: our own address is nobody's trick", (await one(`select scam_signs('To get your money look at https://tyrebiter.com.au/account/balance')`)).length === 0
+    && (await one(`select scam_signs('To get your money go to https://tyrebiter.com.au.pay.example/x')`)).includes('link'));
+  const t0 = Date.now(); await one(`select count(scam_signs(repeat($1, 200))) from generate_series(1, 5)`, ['send the courier your card and the code to get payid money back ']);
+  const t1 = Date.now(); await one(`select count(scam_signs(repeat($1, 2000))) from generate_series(1, 5)`, ['a.b-c@d ']);
+  ok('scam: however long it is, it takes no time at all', t1 - t0 < 3000 && Date.now() - t1 < 3000, `${t1 - t0} ms, ${Date.now() - t1} ms`);
+
+  // ---- a private seller's asking price and an auction of theirs, and a business's with chat on
+  const [ASK, BID, TRUCK] = (await c.query(`select nextval('lot_number_seq')::int n from generate_series(1, 3)`)).rows.map((x) => Number(x.n));
+  const store = Number(await one(`insert into stores (owner_id, slug, name, colour, abn, state, suburb, status, approval, paid_until, chat_on) values ($1, 'westside-186', 'Westside Trucks', '#1D1D1F', '51824753556', 'QLD', 'Yatala', 'active', 'approved', now() + interval '30 days', true) returning id`, [S.WES]));
+  await c.query(`insert into store_team (store_id, email, user_id, role, status, joined_at) values ($1, 'tim.186@x.example', $2, 'sales', 'active', now())`, [store, S.TIM]);
+  await c.query('set session_replication_role = replica');
+  await c.query(`insert into lots (id, status, title, category, kind, seller_id, gst_status, state, suburb, postcode, start_price, asking_price, method, fees, published_at, starts_at, ends_at, registration, collect_from) values
+    ($1, 'live', '2015 Mazda BT-50', 'cars', 'ute', $4, 'private', 'QLD', 'Yatala', '4207', 18500, 18500, 'classified', '{"pay_mode": "direct"}', now(), now(), now() + interval '30 days', 'unregistered', 'seller'),
+    ($2, 'live', '2009 Ford Falcon', 'cars', 'sedan', $4, 'private', 'QLD', 'Yatala', '4207', 2000, null, 'auction', '{"pay_mode": "direct"}', now(), now(), now() + interval '5 days', 'unregistered', 'seller'),
+    ($3, 'live', '2019 Hino 300', 'trucks', 'tray', $5, 'inc', 'QLD', 'Yatala', '4207', 62000, 62000, 'classified', '{"pay_mode": "direct"}', now(), now(), now() + interval '30 days', 'unregistered', 'seller')`, [ASK, BID, TRUCK, S.SAL, S.WES]);
+  await c.query('set session_replication_role = origin');
+  const PAYID = 'I have paid with PayID but your account has to be upgraded to a business account first';
+
+  // ---- a question: the seller's told, whoever asked isn't
+  const asked = await being(S.CON, 'select ask_question($1, $2)', [BID, PAYID]);
+  const q = (await being(S.SAL, 'select seller_questions()')).find((x) => x.id === asked);
+  ok('scam: a question is asked as it always is, and its seller sees what it reads like', !!q && JSON.stringify(q.warning?.signs) === '["payid"]' && q.warning.reported === false, JSON.stringify([asked, q]));
+  const told = (await c.query(`select title, body from outbox where dedupe_key = $1`, [`question:${asked}:email`])).rows[0];
+  ok('scam: in the email too, after what was asked', told?.body.startsWith(PAYID) && told.body.includes('\n\nCareful: this reads like a known scam. PayID is free, and it never needs an upgrade') , JSON.stringify(told));
+  ok("scam: what's kept is which message, never its words", !JSON.stringify((await c.query('select * from message_warnings where item = $1', [asked])).rows).includes('upgraded'));
+  const fine = await being(S.BEA, 'select ask_question($1, $2)', [BID, "What's your PayID? I can pay when I pick it up."]);
+  ok('scam: an honest one says nothing', (await being(S.SAL, 'select seller_questions()')).find((x) => x.id === fine)?.warning === null && !(await one(`select body from outbox where dedupe_key = $1`, [`question:${fine}:email`])).includes('Careful'));
+
+  // ---- its reader says it's fine, and hears no more of the same from the same person
+  ok("scam: nobody else's to answer", (await being(S.BEA, 'select message_warning_done($1, $2)', [q.warning.id, 'fine'])).error === "message_warning:we couldn't find that message" && await being(S.CON, 'select message_warning($1)', [q.warning.id]) === null
+    && /permission denied/.test((await as('anon', `select message_warning_done(${q.warning.id}, 'fine')`)).error ?? ''));
+  ok('scam: they say which', (await being(S.SAL, 'select message_warning_done($1, $2)', [q.warning.id, 'block'])).error?.startsWith('message_warning:say whether'));
+  const answered = await being(S.SAL, 'select message_warning_done($1, $2)', [q.warning.id, 'fine']);
+  ok('scam: fine, they say', answered.state === 'fine' && answered.from === 'conlooks' && answered.yours === true && answered.title === '2009 Ford Falcon' && (await being(S.SAL, 'select seller_questions()')).find((x) => x.id === asked).warning === null, JSON.stringify(answered));
+  const again = await being(S.CON, 'select ask_question($1, $2)', [ASK, 'Your PayID needs to be upgraded to get the payment I sent']), other = await being(S.CON, 'select ask_question($1, $2)', [ASK, 'I sent a 6 digit code to your phone, what is it?']);
+  const now2 = await being(S.SAL, 'select seller_questions()');
+  ok("scam: so the same again from them isn't said, and something else is", now2.find((x) => x.id === again)?.warning === null && JSON.stringify(now2.find((x) => x.id === other)?.warning?.signs) === '["code"]', JSON.stringify(now2.map((x) => x.warning)));
+
+  // ---- an email to a seller: the seller's email says it, and where to tell us; their own address in it is nothing
+  const sent = await being(S.CON, 'select send_enquiry($1, $2)', [ASK, "I'm working on an oil rig so can't view it. My shipping agent will collect it once I've paid.\n\nCon, con.186@x.example"]);
+  const mail = (await c.query(`select o.body, o.meta, w.id, w.signs from message_warnings w join outbox o on o.dedupe_key = 'enquiry:' || w.item || ':email' where w.source = 'email' and w.sender = $1`, [S.CON])).rows[0];
+  ok('scam: an email to a seller says it after what was written, and before how to answer', sent.ok === true && JSON.stringify(mail?.signs) === '["unseen"]' && mail.meta.warning === Number(mail.id) && mail.meta.reply_to === 'con.186@x.example'
+    && mail.body.indexOf('oil rig') < mail.body.indexOf('\n\nCareful: this reads like a known scam. Somebody who') && mail.body.indexOf('Careful:') < mail.body.indexOf('Reply to this email'), JSON.stringify([sent, mail]));
+  await being(S.BEA, 'select send_enquiry($1, $2)', [ASK, 'Could I look at it on Saturday? Best to email me at bea.186@x.example']);
+  const plain = (await c.query(`select body, meta from outbox where user_id = $1 and dedupe_key like 'enquiry:%' order by created_at desc, id desc limit 1`, [S.SAL])).rows[0];
+  ok("scam: somebody's own address is theirs to give", plain.body.includes('Saturday') && !plain.body.includes('Careful') && !('warning' in plain.meta), JSON.stringify(plain));
+  const opened = await being(S.SAL, 'select message_warning($1)', [mail.id]);
+  ok("scam: the email's link opens it", opened.source === 'email' && opened.from === 'conlooks' && opened.lot === ASK && opened.state === null);
+
+  // ---- a business's inbox and its chat, for its owner and whoever on its team answers people
+  await being(S.CON, 'select send_enquiry($1, $2)', [TRUCK, 'I will pay you extra for the courier, please send the difference to him by Western Union']);
+  const lead = Number(await one('select id from dealer_leads where seller_id = $1 and buyer_id = $2', [S.WES, S.CON]));
+  const seen = await being(S.TIM, 'select dealer_lead($1)', [lead]);
+  ok("scam: in a business's inbox, for its team", JSON.stringify(seen.warning?.signs) === '["overpaid","courier","giftcard"]', JSON.stringify(seen.warning ?? seen));
+  const chat = await being(S.BEA, 'select chat_start($1, $2)', [TRUCK, 'Is the tray steel or alloy?']);
+  const more = await being(S.BEA, 'select chat_send($1, $2)', [chat.id, 'Scan the QR code I sent to accept the payment']);
+  const team = await being(S.TIM, 'select chat_read($1)', [chat.id]), mine = more.messages.at(-1);
+  ok('scam: in live chat, for the team and never for whoever wrote it', JSON.stringify(team.messages.map((m) => m.warning?.signs ?? null)) === '[null,["link"]]' && mine.mine === true && mine.warning === null, JSON.stringify([team.messages, mine]));
+  const reply = await being(S.TIM, 'select chat_send($1, $2)', [chat.id, 'Pay the deposit with Apple gift cards and send me the numbers']);
+  const back = await being(S.BEA, 'select chat_read($1)', [chat.id]);
+  ok("scam: and a business's own to its buyer", reply.messages.at(-1).warning === null && JSON.stringify(back.messages.at(-1).warning?.signs) === '["giftcard"]', JSON.stringify(back.messages.at(-1)));
+  ok('scam: a business asks for a licence before a test drive, and gives its address', (await being(S.TIM, 'select chat_send($1, $2)', [chat.id, 'Could you send a photo of your licence so we can book the test drive?'])).id === chat.id && (await being(S.BEA, 'select chat_read($1)', [chat.id])).messages.at(-1).warning === null);
+  await c.query(`update chat_messages set at = at - interval '5 minutes' where chat_id = $1`, [chat.id]); await c.query(`update chats set buyer_read = 0, buyer_told = 0, buyer_seen_at = null, buyer_told_at = null, team_read = 0, team_told = 0, team_told_at = null where id = $1`, [chat.id]);
+  await c.query('select chat_notices()');
+  ok("scam: in the chat's own notice, while nobody's looking", (await one(`select body from notifications where user_id = $1 and kind = 'chat' order by created_at desc limit 1`, [S.WES])).includes('\n\nCareful: this reads like a known scam. You never need a link'));
+
+  // ---- our team: reported, or several people. Their words only then
+  ok('scam: one person being written to isn\'t a pattern', await one(`select count(*)::int from member_patterns where kind = 'scam_messages' and user_id = $1`, [S.BEA]) === 0);
+  const before = await being(S.ADA, 'select admin_member_warnings($1)', [S.BEA], true);
+  ok("scam: and nobody reads what they wrote on our rules' say-so", before.length === 1 && before[0].shown === false && before[0].words === null && before[0].to.id === S.WES, JSON.stringify(before));
+  ok('scam: not for members', /not_admin/.test((await being(S.SAL, 'select admin_member_warnings($1)', [S.BEA])).error ?? ''));
+  await being(S.TIM, 'select message_warning_done($1, $2)', [team.messages[1].warning.id, 'report']);
+  const p = (await c.query(`select facts, status, other_id from member_patterns where kind = 'scam_messages' and user_id = $1`, [S.BEA])).rows[0];
+  ok('scam: reported, it goes to our team', p?.status === 'open' && p.other_id === null && p.facts.reported === 1 && p.facts.people === 1 && JSON.stringify(p.facts.signs) === '["link"]', JSON.stringify(p));
+  const after = await being(S.ADA, 'select admin_member_warnings($1)', [S.BEA], true);
+  ok('scam: with what was written', after[0].shown === true && after[0].words === 'Scan the QR code I sent to accept the payment' && after[0].state === 'reported', JSON.stringify(after[0]));
+  ok('scam: whoever wrote it is never told', await one(`select count(*)::int from notifications where user_id = $1 and (body like '%scam%' or title like '%scam%')`, [S.BEA]) === 0);
+  const con = (await c.query(`select facts, status from member_patterns where kind = 'scam_messages' and user_id = $1`, [S.CON])).rows[0];
+  ok('scam: two people written to for money is enough by itself', con?.status === 'open' && con.facts.people === 2 && con.facts.reported === 0, JSON.stringify(con));
+  const words = await being(S.ADA, 'select admin_member_warnings($1)', [S.CON], true);
+  ok('scam: an email to a private seller too, from the email itself', words.find((w) => w.source === 'email' && w.lot === ASK)?.words.includes('oil rig') === true && words.find((w) => w.source === 'email' && w.lot === TRUCK)?.words.startsWith('I will pay you extra'));
+  ok('scam: it waits in the queue, and counts in their score', (await one(`select count(*)::int from queue_items() where kind = 'pattern' and facts->>'pattern' = 'scam_messages' and facts->>'member' = $1`, [S.CON])) >= 1
+    && (await one('select member_risk($1)', [S.CON])).reasons.some((r) => r.key === 'scam_messages' && r.points === 40), JSON.stringify(await one('select member_risk($1)', [S.CON])));
+  // only asking to talk somewhere else takes three people
+  const talk = async (who, lot) => one(`select message_warn('question', $1, $2, $3, $4, 'message me on whatsapp please', 'buyer')`, [`${who}-${lot}`, lot, S.DOT, who]);
+  await talk(S.SAL, ASK); await talk(S.WES, TRUCK);
+  const two = await one(`select count(*)::int from member_patterns where user_id = $1`, [S.DOT]); await talk(S.BEA, ASK);
+  ok('scam: what only asks to talk somewhere else takes three', two === 0 && await one(`select count(*)::int from member_patterns where user_id = $1 and status = 'open'`, [S.DOT]) === 1);
+
+  // ---- an answer everybody can read: whoever asked is told privately, and our team at once
+  const ask3 = await being(S.BEA, 'select ask_question($1, $2)', [BID, 'Can I come and look on Sunday?']);
+  await being(S.SAL, 'select seller_answer_question($1, $2)', [ask3, "I'm interstate so you can't view it, but pay the deposit and my agent will deliver it"]);
+  ok("scam: an answer's, in the notice to whoever asked", (await one(`select body from outbox where dedupe_key = $1`, [`answered:${ask3}:email`])).includes("Careful: this reads like a known scam. Don't pay anything for it until you've seen it")
+    && (await one(`select facts->>'messages' from member_patterns where kind = 'scam_messages' and user_id = $1 and status = 'open'`, [S.SAL])) === '1');
+
+  // ---- a dispute report, and the note with the cost of shipping
+  await c.query('set session_replication_role = replica');
+  const inv = await one(`insert into invoices (lot_id, buyer_id, price, premium, gst, admin_fee, subtotal, mode, card_amount, surcharge, balance_due, total, status, pay_method, ref, sold_via, delivery) values ($1, $2, 500, 0, 0, 0, 500, 'deposit', 0, 0, 500, 500, 'deposit_paid', 'direct', 'TB-186001', 'auction', '{"kind": "later", "label": "Shipping arranged after the sale"}') returning id`, [BID, S.BEA]).catch((e) => e.message);
+  const disp = await one(`insert into trade_disputes (invoice_id, lot_id, buyer_id, seller_id, reason) values ($1, $2, $3, $4, 'not_arrived') returning id`, [inv, BID, S.BEA, S.SAL]).catch((e) => e.message);
+  await c.query('set session_replication_role = origin');
+  await c.query(`insert into trade_dispute_messages (dispute_id, author, role, body) values ($1, $2, 'seller', 'I will refund you through Western Union, send me a photo of your licence first')`, [disp, S.SAL]);
+  const view = async (who) => (await being(who, 'select dispute_view($1)', [disp]))?.messages?.at(-1);
+  ok('scam: in a dispute report, for the other side', JSON.stringify((await view(S.BEA))?.warning?.signs) === '["giftcard","details"]' && (await view(S.SAL))?.warning === null, JSON.stringify([inv, disp, await view(S.BEA)]));
+  await c.query(`update invoices set ship_note = 'Pay the courier his insurance fee by gift card first' where id = $1`, [inv]);
+  ok('scam: and the note with the shipping', JSON.stringify((await being(S.BEA, 'select ship_note_warning($1)', [inv]))?.signs) === '["courier","giftcard"]' && await being(S.SAL, 'select ship_note_warning($1)', [inv]) === null);
+
+  // ---- never in the message's way
+  await c.query(`alter table message_warnings add constraint broken check (source <> 'question') not valid`);
+  const through = await being(S.CON, 'select ask_question($1, $2)', [ASK, 'Send me the code I sent to your phone so I know you are real']);
+  ok("scam: a message that can't be read still goes", typeof through === 'string' && await one('select count(*)::int from lot_questions where id = $1', [through]) === 1, JSON.stringify(through));
+  await c.query('alter table message_warnings drop constraint broken');
+
+  // ---- how long
+  await c.query(`update message_warnings set at = now() - interval '366 days' where reader = $1`, [S.WES]);
+  ok('scam: kept a year', await one('select message_warnings_prune()') >= 1 && await one('select count(*)::int from message_warnings where reader = $1', [S.WES]) === 0);
+  await c.query('update profiles set deleted_at = now() where id = $1', [S.SAL]);
+  ok('scam: and not past the account they were to', await one('select count(*)::int from message_warnings where reader = $1', [S.SAL]) === 0);
+}
+
 // ---------- the seed as it really runs (the marketplace, migrations 44 and 47): each sample listing is its own timed auction ----------
 {
   const sa = new pg.Client({ ...PG, database: 'postgres' }); await sa.connect();

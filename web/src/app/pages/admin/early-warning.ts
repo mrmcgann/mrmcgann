@@ -142,7 +142,7 @@ const EVERY = 30_000;
           <label class="field"><span>{{ w.dueOn }}</span><input class="input" type="date" [value]="dueOn()" (input)="dueOn.set($any($event.target).value)" data-testid="date-due" /></label>
           <label class="field"><span>{{ w.note }}</span><input class="input" maxlength="300" [value]="note()" (input)="note.set($any($event.target).value)" data-testid="date-note" /></label>
           <label style="flex:1 1 100%;display:flex;gap:10px;align-items:center;font-weight:600"><input type="checkbox" [checked]="every() === 'year'" (change)="every.set($any($event.target).checked ? 'year' : 'once')" data-testid="date-every" /> {{ w.every.year }}</label>
-          @if (problem(); as p) { <span class="errmsg" style="flex:1 1 100%" data-testid="date-problem">{{ p }}</span> }
+          @if (problem(); as p) { <span class="errmsg" role="alert" style="flex:1 1 100%" data-testid="date-problem">{{ p }}</span> }
           @else {
             <tb-staff-action action="kept-date" [payload]="{ 'do': 'save', dateId: editing(), what: what(), dueOn: dueOn(), every: every(), note: note() }" [label]="editing() ? w.saveDate : w.addDate" tone="dark" testid="date-save" (done)="after($event); clear()" />
           }
@@ -177,7 +177,7 @@ const EVERY = 30_000;
                 <span class="ew-row"><b>{{ c.title }}</b><span class="muted">{{ when(c.at) }}</span></span>
                 <span>{{ heading(c) ?? cw.waiting }}@if (c.cause && c.sure !== 'cant_tell') {: {{ c.cause }}}</span>
                 @if (c.verdict) { <span class="muted">{{ cw.ask }} {{ cw.verdicts[c.verdict] }}</span> }
-                <a class="blue" style="font-weight:700" routerLink="/admin/on-call" [queryParams]="{ i: c.incident }">{{ w.open }}</a>
+                <a class="blue" style="font-weight:700" routerLink="/admin/on-call" [queryParams]="{ i: c.incident }" [attr.aria-label]="w.open + ': ' + c.title + ', ' + when(c.at)">{{ w.open }}</a>
               </li>
             }
           </ul>

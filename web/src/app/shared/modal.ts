@@ -1,8 +1,10 @@
-import { ChangeDetectionStrategy, Component, ElementRef, HostListener, afterNextRender, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, afterNextRender, inject, input, output } from '@angular/core';
+import { overPage } from './over-page';
 
 /** A dialog over the page: its title, what's inside, closed by Escape, the backdrop or the parent. `described` names the
- *  element that says what it's about, read out with the title when the keyboard lands on its first field. `reading` is one
- *  that's mostly to read, and may be longer than the screen: the keyboard starts on its title, so it opens at its top. */
+ *  element that says what it's about, read out with the title. The keyboard starts in its first box to type in, or on its
+ *  title when there's something to read first, or when it's mostly to read (`reading`), so it opens at its top; and it
+ *  goes back to what opened it (over-page.ts). */
 @Component({
   selector: 'tb-modal',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -10,7 +12,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, HostListener, afterNext
   template: `
     <div id="modal" (click)="backdrop($event)">
       <div class="box" role="dialog" aria-modal="true" aria-labelledby="mtitle" [attr.aria-describedby]="described()">
-        <h2 id="mtitle" [attr.tabindex]="reading() ? -1 : null" style="font-size:30px;font-weight:800;letter-spacing:-0.04em;outline:0">{{ title() }}</h2>
+        <h2 id="mtitle" tabindex="-1" style="font-size:30px;font-weight:800;letter-spacing:-0.04em">{{ title() }}</h2>
         <ng-content />
       </div>
     </div>
@@ -24,12 +26,18 @@ export class Modal {
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
 
   constructor() {
-    // the first field or button (or the title of one to read), so the keyboard starts in the dialog
-    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(this.reading() ? '#mtitle' : '.box input,.box select,.box textarea,.box button')?.focus());
+    let back: (() => void) | undefined;
+    afterNextRender(() => {
+      const box = this.host.nativeElement.querySelector<HTMLElement>('.box')!;
+      back = overPage(box.parentElement!);
+      const first = box.querySelector<HTMLInputElement>('input,select,textarea,button,a[href]');
+      (!this.reading() && first?.matches('select,textarea,input:not([type=checkbox],[type=radio],[type=file])') ? first : box.querySelector<HTMLElement>('#mtitle'))?.focus();
+    });
+    inject(DestroyRef).onDestroy(() => back?.());
   }
 
   @HostListener('document:keydown.escape')
-  escape() { this.closed.emit(); }
+  escape() { if (!this.host.nativeElement.closest('[inert]')) this.closed.emit(); }
 
   backdrop(e: MouseEvent) {
     if (e.target === e.currentTarget) this.closed.emit();

@@ -44,7 +44,7 @@ export interface StaffQuestion {
       @if (only()) { <tb-only-one [found]="rows.length > 0" /> }
       <div class="admin-card" style="overflow-x:auto">
         @if (!rows.length) { <p class="muted" style="margin:0">{{ w.none }}</p> } @else {
-          <table class="table" data-testid="questions-table"><thead><tr>@for (c of w.columns; track $index) { <th>{{ c }}</th> }</tr></thead>
+          <table class="table" data-testid="questions-table"><thead><tr>@for (c of w.columns; track $index) { <th>{{ c }}@if (!c) {<span class="sr-only">What you can do</span>}</th> }</tr></thead>
             <tbody>@for (x of rows; track x.id) {
               <tr [attr.data-testid]="'question-' + x.id">
                 <td><a [routerLink]="['/admin/listings', x.lots?.id ?? x.lot_id]" style="font-weight:700">{{ x.lots?.title }}</a><br /><span class="muted">{{ lotStatus(x) }}</span></td>

@@ -44,7 +44,7 @@ type Member = MemberProfile & { lots: ListLot[] };
           <b style="font-size:22px">{{ summary(m.summary) }}</b>
           <div class="pill-row">
             @for (k of keys; track k) {
-              <span class="tag" [style.background]="ratings[k].colour" [style.color]="k === 'negative' ? '#FFFFFF' : 'var(--ink)'">{{ ratings[k].label }} {{ m.summary[k] }}</span>
+              <span class="tag" [style.background]="ratings[k].colour">{{ ratings[k].label }} {{ m.summary[k] }}</span>
             }
           </div>
           <span class="hint" style="margin:0">Feedback is left by the other person after a sale on Tyrebiter, and anyone can reply once. <a class="blue" routerLink="/help" fragment="h-feedback">How feedback works</a></span>
@@ -52,7 +52,7 @@ type Member = MemberProfile & { lots: ListLot[] };
         <section style="display:flex;flex-direction:column;gap:12px;padding-block:0" aria-label="Feedback" data-testid="member-feedback">
           @for (f of m.feedback; track f.id) {
             <div class="soft white" style="border:1px solid var(--line);gap:6px">
-              <span><span class="tag" [style.background]="ratings[f.rating].colour" [style.color]="f.rating === 'negative' ? '#FFFFFF' : 'var(--ink)'">{{ ratings[f.rating].label }}</span> {{ f.comment }}</span>
+              <span><span class="tag" [style.background]="ratings[f.rating].colour">{{ ratings[f.rating].label }}</span> {{ f.comment }}</span>
               <span class="muted" style="font-size:14px">From {{ f.from_role === 'buyer' ? 'their buyer' : 'their seller' }} {{ f.from_name }} · {{ f.lot_title }} · {{ dateLong(f.created_at) }}{{ f.edited_at ? ' (changed)' : '' }}</span>
               @if (f.reply) { <span style="font-size:15px"><b>{{ m.name }} replied:</b> {{ f.reply }}</span> }
             </div>
@@ -72,7 +72,7 @@ type Member = MemberProfile & { lots: ListLot[] };
         }
       </div>
     } @else if (missing()) {
-      <div class="wrap" style="padding:80px 16px"><div class="empty"><b>We can't find that member.</b><span class="muted">They may have changed their member name, or it's spelt differently.</span><a class="btn btn-blue" routerLink="/auctions">Search everything</a></div></div>
+      <div class="wrap" style="padding:80px 16px"><div class="empty"><h1 class="boxh">We can't find that member.</h1><span class="muted">They may have changed their member name, or it's spelt differently.</span><a class="btn btn-blue" routerLink="/auctions">Search everything</a></div></div>
     } @else {
       <div class="wrap" style="padding:80px 16px" aria-busy="true"><div class="card" style="min-height:320px;background:var(--panel);border-radius:32px"></div></div>
     }

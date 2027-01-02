@@ -73,6 +73,8 @@ data class DisputeForm(
 data class DisputeMessage(
     val id: Long = 0, val role: String = "", val to: String = "both", val mine: Boolean = false, val body: String = "", val at: String = "",
     val pictures: List<DisputePicture> = emptyList(),
+    /** It reads like a known scam (migration 186). */
+    val warning: MessageWarning? = null,
 )
 
 @Serializable

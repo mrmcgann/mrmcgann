@@ -23,6 +23,8 @@ export interface Look {
   panel2: string;
   /** a hairline, a box's edge */
   line: string;
+  /** round a box somebody types in or chooses from: it has to be seen to be found (3 to 1 against whatever it's on) */
+  edge: string;
   /** words */
   ink: string;
   /** words a step back */
@@ -60,14 +62,14 @@ export interface Look {
 
 export const LOOKS: { light: Look; dark: Look } = {
   light: {
-    bg: "#FFFFFF", card: "#FFFFFF", panel: "#F5F5F7", panel2: "#EDEDF0", line: "#E3E3E8",
+    bg: "#FFFFFF", card: "#FFFFFF", panel: "#F5F5F7", panel2: "#EDEDF0", line: "#E3E3E8", edge: "#86868B",
     ink: "#1D1D1F", ink2: "#424245", muted: "#6E6E73", onInk: "#FFFFFF", night: "#1D1D1F",
     blue: "#2F5BFF", blueFill: "#2F5BFF", grapeInk: "#7A42E0", urgent: "#C2410C", online: "#16A34A",
     badBg: "#FFE3EA", badInk: "#B4123E", badFill: "#B4123E", okBg: "#DDF7EA", okInk: "#0B6B43",
     sunSoft: "#FFC93C40", sunFaint: "#FFC93C29", skySoft: "#33C4F240", berrySoft: "#FF4F792E", blueSoft: "#2F5BFF14",
   },
   dark: {
-    bg: "#121214", card: "#2C2C31", panel: "#1D1D20", panel2: "#2A2A2E", line: "#38383E",
+    bg: "#121214", card: "#2C2C31", panel: "#1D1D20", panel2: "#2A2A2E", line: "#38383E", edge: "#85858C",
     ink: "#F5F5F7", ink2: "#D2D2D7", muted: "#A1A1A6", onInk: "#1D1D1F", night: "#2A2A2E",
     blue: "#8FA8FF", blueFill: "#2F5BFF", grapeInk: "#B79CFF", urgent: "#FF9466", online: "#4ADE80",
     badBg: "#3D1822", badInk: "#FF9DB2", badFill: "#C92E56", okBg: "#123325", okInk: "#7FE3B5",
@@ -78,6 +80,16 @@ export const LOOKS: { light: Look; dark: Look } = {
 /** A sheet or a dialog at night: its greys a step lighter, so it stands off the page it's over. By day it's white, as the page is. */
 export const RAISED: Partial<Look> = {
   bg: "#1D1D20", card: "#38383E", panel: "#2A2A2E", panel2: "#36363C", line: "#46464D", night: "#36363C",
+};
+
+/**
+ * For somebody who has asked their device for more contrast (Increase Contrast on an iPhone, Contrast on Android 14 and later; the website's are in
+ * web/src/styles.css, under prefers-contrast): quiet words nearly as dark as the rest, every word at least 7 to 1, and the edge of everything that has one
+ * as easy to see as what's in it. Only what changes.
+ */
+export const STRONG: { light: Partial<Look>; dark: Partial<Look> } = {
+  light: { line: "#6E6E73", edge: "#1D1D1F", ink2: "#1D1D1F", muted: "#424245", blue: "#1A37B0", grapeInk: "#5426AB", urgent: "#8A2D08", badInk: "#8A0B2E", okInk: "#07492D" },
+  dark: { line: "#A1A1A6", edge: "#F5F5F7", ink2: "#F5F5F7", muted: "#D2D2D7", blue: "#C3D0FF", grapeInk: "#D6C7FF", urgent: "#FFBE9F", badInk: "#FFC9D4", okInk: "#B5F2D5" },
 };
 
 /** The flavours, the same in both looks: a listing's backdrop, a tag, a notice. */

@@ -148,11 +148,12 @@ interface Shown { asked: Asked; list: ArticleListing | null; missing: boolean }
             } @else if (advice()) {
               @for (g of groups(); track g.topic) {
                 <section class="rd-sec" [id]="g.topic || 'more'" [attr.data-testid]="'reading-topic-' + (g.topic || 'more')">
-                  @if (g.name) { <h2 class="d3" style="font-size:clamp(26px,3vw,34px)">{{ g.name }}</h2> }
+                  @if (g.name) { <h2 class="d3" style="font-size:clamp(26px,3vw,34px)">{{ g.name }}</h2> } @else { <h2 class="sr-only">Results</h2> }
                   <div class="rd-grid">@for (a of g.items; track a.id) { <tb-article-card [card]="a" /> }</div>
                 </section>
               }
             } @else {
+              <h2 class="sr-only">Results</h2>
               <div class="rd-list">@for (a of l.items; track a.id) { <tb-article-card [card]="a" [row]="true" /> }</div>
             }
             @if (l.pages > 1) {

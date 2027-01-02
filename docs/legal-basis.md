@@ -3825,9 +3825,10 @@ Sources:
 - W3C, Device Bound Session Credentials: https://www.w3.org/TR/dbsc/
 - Google, in Chrome since April 2026: https://blog.google/security/protecting-cookies-with-device-bound-session-credentials/
 
-Written from what we know and not looked up again yet, so to be checked before the launch: how long there is under Part IIIC of the Privacy Act (30 days at most to work
-out whether it's serious) and Part 3 of the Cyber Security Act (72 hours to report a payment to somebody holding us to ransom), New Zealand's, and the telephone numbers,
-all in `docs/break-in.md`; and that AlloyDB takes `log_error_verbosity`.
+Looked up on 2 January 2027, all in `docs/break-in.md`: 30 days at most to work out whether it's serious (OAIC: https://www.oaic.gov.au/privacy/notifiable-data-breaches/quick-reference-guide-for-responding-to-data-breaches);
+72 hours to report a payment to somebody holding us to ransom, for a business turning over more than $3 million (https://www.homeaffairs.gov.au/cyber-security-subsite/files/factsheet-ransomware-payment-reporting.pdf);
+72 hours in New Zealand (https://www.privacy.org.nz/notifyus); the hotline, 1300 CYBER1 (https://www.cyber.gov.au/help-during-a-cyber-security-incident); and IDCARE, 1800 595 160
+(https://www.scamwatch.gov.au/stop-check-protect/what-to-do-if-youve-been-scammed). Still to be checked before the launch: that AlloyDB takes `log_error_verbosity`.
 
 Not done yet: any of it on Google Cloud and at Fastly, where the alarms are to be tried for real (`infra/README.md`, step 32); a test by a firm that does nothing else,
 before the launch, which is for Rory to book; and proving that a call comes from our own app.

@@ -38,11 +38,11 @@ type Item = { section: string; id: string; q: string; a: string };
         </div>
       </div>
       @if (failed()) { <div class="notice bad" style="margin:32px auto 0;max-width:880px" role="alert">The answers didn't load. Refresh to try again.</div> }
-      <div class="four" style="margin-top:40px" data-testid="help-tiles">
+      <nav class="four" aria-label="What Help covers" style="margin-top:40px" data-testid="help-tiles">
         @for (s of sections(); track s[0]; let i = $index) {
-          <a class="tile" routerLink="/help" [fragment]="s[0]" style="padding:24px" [style.background]="'var(--' + tiles[i % tiles.length] + ')'"><h3>{{ s[1] }}</h3><span style="font-weight:600">{{ w.answers(s[2].length) }}</span></a>
+          <a class="tile" routerLink="/help" [fragment]="s[0]" style="padding:24px" [style.background]="'var(--' + tiles[i % tiles.length] + ')'"><b class="tile-h">{{ s[1] }}</b><span style="font-weight:600">{{ w.answers(s[2].length) }}</span></a>
         }
-      </div>
+      </nav>
       @for (s of sections(); track s[0]) {
         <section [id]="s[0]" class="help-sec">
           <h2 class="d3">{{ s[1] }}.</h2>

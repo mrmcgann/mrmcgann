@@ -282,7 +282,7 @@ struct DisputeReportView: View {
         if v.can.sorted {
             if closing {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(w["sortedConfirm"]).font(Txt.body).foregroundStyle(Palette.ink)
+                    Asked(w["sortedConfirm"], font: Txt.body)
                     PillButton(title: w["sortedYes"], kind: .dark, wide: true) { Task { await close() } }.disabled(busy)
                     PillButton(title: w["sortedNo"], kind: .white, wide: true) { closing = false }.disabled(busy)
                 }
@@ -337,6 +337,7 @@ struct DisputeReportView: View {
         return VStack(alignment: .leading, spacing: 8) {
             Text("\(Words.disputeFrom(role: m.role, to: m.to, mine: m.mine, words: w)) · \(Words.disputeWhen(m.at))").font(Txt.label).foregroundStyle(Palette.ink)
             Text(m.body).font(Txt.body).foregroundStyle(Palette.ink).textSelection(.enabled)
+            if let warning = m.warning { ScamWarningView(warning: warning) }
             if !m.pictures.isEmpty {
                 Tiles {
                     ForEach(Array(m.pictures.enumerated()), id: \.element.id) { i, p in

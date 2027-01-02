@@ -8,6 +8,9 @@
 # SIZE    in a window of this many points in place of the whole screen ("834x1194", a smaller iPad's)
 # ONLY    just the pictures whose names start with one of these ("Listing|Discover")
 # LOOKS   just this look ("light")
+# TEXT    with somebody's text this big ("accessibility-extra-large")
+# STRONG  1: with Increase Contrast on
+# AUDIT   1: no pictures: Apple's own accessibility audit goes over each screen (ios/Audit), and what it finds is in audit.txt
 set -euo pipefail
 cd "$(dirname "$0")/.."
 out="${1:-$PWD/build/pictures}"
@@ -31,10 +34,21 @@ named = [d for _, d in found if d["name"] == want] or [d for _, d in found if d[
 print(named[0]["name"], file=sys.stderr)
 print(named[0]["udid"])' "${DEVICE:-iPhone 17}")
 
-xcodebuild build -quiet -project Tyrebiter.xcodeproj -scheme TyrebiterPictures -destination "id=$device" \
-  -derivedDataPath build/derived CODE_SIGNING_ALLOWED=NO
 xcrun simctl boot "$device" 2>/dev/null || true
 xcrun simctl bootstatus "$device" -b
+xcrun simctl ui "$device" content_size "${TEXT:-large}"
+xcrun simctl ui "$device" increase_contrast "$([ -n "${STRONG:-}" ] && echo enabled || echo disabled)"
+if [ -n "${AUDIT:-}" ]; then
+  xcrun simctl ui "$device" appearance "$(cut -d' ' -f1 <<<"${LOOKS:-light}")"
+  TEST_RUNNER_TYREBITER_AUDIT="$out" TEST_RUNNER_TYREBITER_ONLY="${ONLY:-}" xcodebuild test -project Tyrebiter.xcodeproj -scheme TyrebiterAudit \
+    -destination "id=$device" -derivedDataPath build/derived CODE_SIGNING_ALLOWED=NO | grep -E '^looked at|things found|error:|TEST|\*\*' || true
+  [ -f "$out/audit.txt" ] || { echo "It never got to the end."; exit 1; }
+  cat "$out/audit.txt"
+  [ ! -s "$out/audit.txt" ]
+  exit
+fi
+xcodebuild build -quiet -project Tyrebiter.xcodeproj -scheme TyrebiterPictures -destination "id=$device" \
+  -derivedDataPath build/derived CODE_SIGNING_ALLOWED=NO
 xcrun simctl install "$device" build/derived/Build/Products/Debug-iphonesimulator/TyrebiterPictures.app
 
 stopped=0

@@ -45,7 +45,7 @@ type Checked = { listings: number; first: { id: number; title: string; was: stri
     .ss-post.major{border-left-color:#B4123E}
     .ss-post.maint{border-left-color:var(--sky)}
     .ss-form{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
-    .ss-form .field{min-width:180px}
+    .ss-form .field{min-width:min(180px,100%)}.ss-form .input{min-width:0}
     .ss-parts{display:flex;gap:6px 16px;flex-wrap:wrap}
     .ss-parts label{display:flex;gap:6px;align-items:center}
     .ss-ups{margin:0;padding-left:18px;display:grid;gap:6px}

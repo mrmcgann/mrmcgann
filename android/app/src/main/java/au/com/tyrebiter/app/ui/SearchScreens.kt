@@ -1,7 +1,6 @@
 package au.com.tyrebiter.app.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -123,7 +122,7 @@ fun SearchScreen(api: TyrebiterApi, shared: Shared, nav: Nav) {
                 focusedContainerColor = C.card, unfocusedContainerColor = C.card,
                 focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, cursorColor = C.blue,
             ),
-            modifier = Modifier.padding(horizontal = Shape.gutter).fillMaxWidth().border(1.dp, C.line, RoundedCornerShape(28.dp)).focusRequester(focus),
+            modifier = Modifier.padding(horizontal = Shape.gutter).fillMaxWidth().fieldEdge(shape = RoundedCornerShape(28.dp)).called(shared.words.search["placeholder"]).focusRequester(focus),
         )
         if (suggestions.isNotEmpty()) {
             LazyColumn(contentPadding = PaddingValues(vertical = 8.dp)) {
@@ -748,7 +747,7 @@ fun SelectBox(label: String, options: List<FilterOption>, selected: String, modi
     val current = options.firstOrNull { it.value == selected }?.label ?: selected
     Box(modifier) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 56.dp).background(C.soft, RoundedCornerShape(Shape.field))
+            Modifier.fillMaxWidth().heightIn(min = 56.dp).background(C.soft, RoundedCornerShape(Shape.field)).fieldEdge(options.isNotEmpty())
                 // nothing to choose from (a model before its make): nothing to open
                 .clickable(enabled = options.isNotEmpty(), role = Role.DropdownList) { open = true }
                 .semantics { contentDescription = "$label, $current" }

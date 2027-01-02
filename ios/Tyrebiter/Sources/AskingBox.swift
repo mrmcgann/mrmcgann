@@ -215,6 +215,7 @@ struct AskingBox: View {
                 .padding(8)
                 .scrollContentBackground(.hidden)
                 .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .fieldEdge()
                 .overlay(alignment: .topLeading) {
                     if text.isEmpty && kind == "general" { Text(onApplication ? ways["poaHint"] : w["emailHint"]).font(Txt.body).foregroundStyle(Palette.muted).padding(16).allowsHitTesting(false) }
                 }
@@ -304,6 +305,7 @@ struct AskingBox: View {
             .padding(.horizontal, 8)
             .frame(minHeight: 52)
             .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .fieldEdge()
             .accessibilityIdentifier("enquiry-day")
             Text(e["time"]).font(Txt.label).foregroundStyle(Palette.ink)
             Picker(e["time"], selection: $time) {
@@ -315,6 +317,7 @@ struct AskingBox: View {
             .padding(.horizontal, 8)
             .frame(minHeight: 52)
             .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .fieldEdge()
             .accessibilityIdentifier("enquiry-time")
             Text(e["zone"].replacingOccurrences(of: "{city}", with: app.shared.zone(forms?.state).name))
                 .font(Txt.small).foregroundStyle(Palette.muted)

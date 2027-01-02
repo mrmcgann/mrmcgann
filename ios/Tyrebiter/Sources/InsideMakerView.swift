@@ -140,7 +140,7 @@ struct InsideMakerView: View {
         Text(i["preview"]).font(Txt.body).foregroundStyle(Palette.ink)
         PillButton(title: i["startHere"], kind: .soft, wide: true) {
             model.startHere(app.shared.words.insides)
-            UIAccessibility.post(notification: .announcement, argument: i["startSet"])
+            aloud(i["startSet"])
         }
         .disabled(sending)
         if model.set { Text(i["startSet"]).font(Txt.muted).foregroundStyle(Palette.muted) }

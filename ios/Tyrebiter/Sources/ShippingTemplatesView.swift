@@ -65,10 +65,6 @@ struct ShippingTemplatesView: View {
                 } close: { editing = nil }
             }
         }
-        .onChange(of: said) { _, now in
-            // done, and the page has changed: VoiceOver says so
-            if let now, !now.isEmpty { UIAccessibility.post(notification: .announcement, argument: now) }
-        }
     }
 
     @ViewBuilder
@@ -89,7 +85,7 @@ struct ShippingTemplatesView: View {
             Text(w.on(t.listings)).font(Txt.label).foregroundStyle(Palette.muted)
             TemplateReads(template: t, zone: zone)
             if asking == t.id {
-                Text(w.removeAsk(t.listings)).font(Txt.strong).foregroundStyle(Palette.ink)
+                Asked(w.removeAsk(t.listings))
                 if let error { NoticeBox(text: error) }
                 PillButton(title: busy ? w["removing"] : w["removeYes"], kind: .danger, wide: true) { Task { await delete(t, w) } }.disabled(busy)
                 PillButton(title: w["keep"], kind: .white, wide: true) { asking = nil; error = nil }.disabled(busy)

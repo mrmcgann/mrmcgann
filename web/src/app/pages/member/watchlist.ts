@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ViewEncapsulation, afterNextRender, computed, inject, signal } from '@angular/core';
 import { isLeading, livePick, type LiveDoc } from '@/lib/livePrices';
 import { Location, NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -64,6 +64,9 @@ const endsMs = (i: WatchItem) => (i.ends_at ? new Date(i.ends_at).getTime() : 0)
   selector: 'tb-watchlist-page',
   imports: [RouterLink, NgTemplateOutlet, AccountNav, CarArt, Countdown, Modal, BidAmount, BidConfirm, RemindPicker, WatchNote, AdSlot, Photo],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // (for what's inside it too: its parts are components of their own)
+  encapsulation: ViewEncapsulation.None,
+  styleUrl: './watchlist.css',
   template: `
     <div class="wrap">
       <div class="acctgrid">
@@ -141,7 +144,7 @@ const endsMs = (i: WatchItem) => (i.ends_at ? new Date(i.ends_at).getTime() : 0)
                     </a>
                     <div class="wl-main">
                       <span class="muted" style="font-size:13px;font-weight:600">Listing #{{ i.id }}@if (place(i)) {, {{ place(i) }}}</span>
-                      <a [routerLink]="['/lot', i.id]" class="wl-title">{{ i.title }}</a>
+                      <h2 class="wl-title"><a [routerLink]="['/lot', i.id]">{{ i.title }}</a></h2>
                       @if (spec(i)) { <span class="muted" style="font-size:14px">{{ spec(i) }}</span> }
                       <div class="wl-chips"><ng-container *ngTemplateOutlet="chips; context: { $implicit: i }" /></div>
                       @if (i.watched) { <tb-watch-note [lotId]="i.id" [initial]="i.note || ''" (saved)="setNote(i, $event)" /> }
@@ -170,7 +173,7 @@ const endsMs = (i: WatchItem) => (i.ends_at ? new Date(i.ends_at).getTime() : 0)
                       </div>
                       <div class="wl-act-row">
                         <label class="wl-cmp"><input type="checkbox" [checked]="compare().includes(i.id)" [disabled]="!compare().includes(i.id) && compare().length >= 3" (change)="toggleCompare(i.id)" /> Compare</label>
-                        @if (i.watched) { <button class="linkbtn" style="color:var(--muted);font-weight:600;font-size:14px" (click)="remove(i)" [attr.aria-label]="'Remove ' + i.title + ' from watchlist'" [attr.data-testid]="'wl-remove-' + i.id">Remove</button> }
+                        @if (i.watched) { <button class="linkbtn" style="color:var(--muted);font-weight:600;font-size:14px;min-height:28px" (click)="remove(i)" [attr.aria-label]="'Remove ' + i.title + ' from watchlist'" [attr.data-testid]="'wl-remove-' + i.id">Remove</button> }
                       </div>
                     </div>
                   </article>
@@ -188,7 +191,7 @@ const endsMs = (i: WatchItem) => (i.ends_at ? new Date(i.ends_at).getTime() : 0)
                       @if (i.cover_url) { <img class="lotimg" [tbPhoto]="i.cover_url" photoSizes="auto, 120px" alt="" loading="lazy" /> } @else { <tb-car-art [type]="i.vehicle_type" /> }
                     </a>
                     <div style="display:flex;flex-direction:column;gap:4px;min-width:0">
-                      <a [routerLink]="['/lot', i.id]" class="wl-title" style="font-size:18px">{{ i.title }}</a>
+                      <h2 class="wl-title" style="font-size:18px"><a [routerLink]="['/lot', i.id]">{{ i.title }}</a></h2>
                       <span class="muted" style="font-size:14px">{{ result(i, s.k) }}@if (i.ends_at) {. Ended {{ dateTime(i.ends_at) }}}</span>
                       @if (fixedLine(i); as fl) { <a [routerLink]="['/lot', i.id]" fragment="bid" style="font-size:14px;font-weight:700" [attr.data-testid]="'wl-fixed-' + i.id">{{ fl }}</a> }
                     </div>
@@ -202,7 +205,7 @@ const endsMs = (i: WatchItem) => (i.ends_at ? new Date(i.ends_at).getTime() : 0)
                       } @else {
                         <a class="btn btn-white" style="height:42px;font-size:14px" [routerLink]="['/lot', i.id]">View</a>
                       }
-                      @if (i.watched) { <button class="linkbtn" style="color:var(--muted);font-weight:600;font-size:14px" (click)="remove(i)" [attr.aria-label]="'Remove ' + i.title + ' from watchlist'">Remove</button> }
+                      @if (i.watched) { <button class="linkbtn" style="color:var(--muted);font-weight:600;font-size:14px;min-height:28px" (click)="remove(i)" [attr.aria-label]="'Remove ' + i.title + ' from watchlist'">Remove</button> }
                     </span>
                   </article>
                 }
@@ -234,7 +237,7 @@ const endsMs = (i: WatchItem) => (i.ends_at ? new Date(i.ends_at).getTime() : 0)
                 @for (s of data()!.searches; track s.id; let n = $index) {
                   <div [class]="'bg-' + colours[n % colours.length]">
                     <!-- how many went live since they last opened it (migration 153); opened, the new ones come first, marked -->
-                    <span style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><b style="font-size:19px;letter-spacing:-0.02em;min-width:0;overflow-wrap:anywhere">{{ s.label }}</b>
+                    <span style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><h2 class="boxh" style="font-size:19px;letter-spacing:-0.02em;min-width:0;overflow-wrap:anywhere">{{ s.label }}</h2>
                       @if (newCount(s.new_count); as c) { <b class="new-tag" [attr.data-testid]="'search-new-' + s.id">{{ c }}</b> }</span>
                     @if (s.new_count === 0) { <span style="font-weight:500" [attr.data-testid]="'search-none-' + s.id">{{ savedWords.none }}</span> }
                     <span style="font-weight:500">We'll alert you to new matches.</span>
@@ -259,7 +262,7 @@ const endsMs = (i: WatchItem) => (i.ends_at ? new Date(i.ends_at).getTime() : 0)
               <div class="ss">
                 @for (s of data()!.sellers; track s.name; let n = $index) {
                   <div [class]="'bg-' + colours[(n + 2) % colours.length]">
-                    <b style="font-size:19px;letter-spacing:-0.02em;word-break:break-word">{{ s.name }}</b>
+                    <h2 class="boxh" style="font-size:19px;letter-spacing:-0.02em;word-break:break-word">{{ s.name }}</h2>
                     <span style="font-weight:500">{{ summaryLine(s.summary) }}</span>
                     <span style="font-weight:500">{{ s.live ? s.live + ' listed now' : 'Nothing listed right now' }}</span>
                     <span style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px">
@@ -304,7 +307,7 @@ const endsMs = (i: WatchItem) => (i.ends_at ? new Date(i.ends_at).getTime() : 0)
 
     <ng-template #chips let-i>
       @let s = status(i);
-      <span class="tag" [style.background]="s.tone" [style.color]="s.k === 'outbid' ? '#FFFFFF' : null" [attr.data-testid]="'wl-status-' + i.id">{{ s.t }}</span>
+      <span class="tag" [style.background]="s.tone" [attr.data-testid]="'wl-status-' + i.id">{{ s.t }}</span>
       @if (i.status === 'live' && i.method !== 'classified' && i.method !== 'buynow') {
         @let r = reserve(i);
         <span class="tag" [style.background]="r.tone">{{ r.t }}</span>

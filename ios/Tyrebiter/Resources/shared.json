@@ -2077,6 +2077,9 @@
         "noFeesBuy": "No buyer fees. You pay the seller directly, and their details are on your purchase page.",
         "noFeesAsking": "No buyer fees. You pay the seller directly, the way you agree with them.",
         "gstInc": "The seller is registered for GST: the price includes it, and they give you a tax invoice.",
+        "price": "Price and bidding",
+        "priceAsking": "Price, and contacting the seller",
+        "priceBuy": "Price and Buy Now",
         "located": "Seller located in",
         "view": "view",
         "views": "views",
@@ -8004,6 +8007,7 @@
       "words": {
         "title": "Refine",
         "refineSearch": "Refine search",
+        "results": "Results",
         "category": "Category",
         "everything": "Everything",
         "type": "Type",
@@ -10216,6 +10220,69 @@
         "off": "Searching with a photo isn’t available right now. Search by typing instead.",
         "failed": "We couldn’t look at your photo just now. Try again, or search by typing."
       }
+    },
+    "scam": {
+      "head": "Careful: this reads like a known scam.",
+      "report": "Report it",
+      "fine": "It's fine",
+      "reported": "Thanks for telling us. Our team will look at it. Don't send them anything.",
+      "saidFine": "You said this one's fine, so we won't say it about them again.",
+      "why": "Only you can see this. It goes by the words alone, so it can be wrong.",
+      "advice": "Read our safe buying advice ›",
+      "signs": [
+        {
+          "key": "payid",
+          "line": "PayID is free, and it never needs an upgrade or a business account. Nobody has to send anything extra for you to be paid. If the money isn't in your own bank's app, it hasn't been sent."
+        },
+        {
+          "key": "code",
+          "line": "Never tell anybody a code that's been sent to you: it opens one of your own accounts. Nobody needs it to check you're real."
+        },
+        {
+          "key": "link",
+          "line": "You never need a link, a QR code or your card number to be paid. Don't open it."
+        },
+        {
+          "key": "us",
+          "line": "Tyrebiter never holds the money for a sale, and we never write to you as a buyer or a seller. Anything from us is in your notifications."
+        },
+        {
+          "key": "overpaid",
+          "line": "Paying too much and wanting some of it back, or passed on, is a trick: their payment turns out not to be real. Ask your bank before you send any of it on."
+        },
+        {
+          "key": "courier",
+          "line": "A courier doesn't bring the money, and you never pay one so that you can be paid."
+        },
+        {
+          "key": "paidmail",
+          "line": "An email or a screenshot doesn't show that you've been paid: they're easily made up. Look in your own bank's app before you hand anything over."
+        },
+        {
+          "key": "giftcard",
+          "line": "Money sent by gift card, crypto, Western Union or an overseas cheque can't be got back. Keep to the ways to pay that are on the listing."
+        },
+        {
+          "key": "details",
+          "line": "Never send anybody your card number, your bank log-in or a photo of your licence or passport. Your PayID, or a BSB and account number, is all anyone needs to pay you."
+        },
+        {
+          "key": "held",
+          "line": "Nobody here holds the money until you're happy, and made-up services that say they do are a common trick. Pay the seller yourself, once you've seen what you're buying."
+        },
+        {
+          "key": "deposit",
+          "line": "Don't pay anything for it until you've seen it, or somebody you trust has. A good seller will wait."
+        },
+        {
+          "key": "unseen",
+          "line": "Somebody who'll buy it without seeing it, and sends an agent or a courier for it, is how many scams begin. Keep hold of it until the money's in your own bank's app."
+        },
+        {
+          "key": "elsewhere",
+          "line": "Scammers ask you to carry on in WhatsApp, Telegram or by email, where we can't help. Keep to Tyrebiter's messages until you've met."
+        }
+      ]
     },
     "chat": {
       "limits": {

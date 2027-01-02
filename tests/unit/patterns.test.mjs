@@ -16,10 +16,12 @@ const m99 = fs.readFileSync(new URL('../../supabase/migrations/20261231000099_pa
 const list = (re) => (m99.match(re)?.[1] || '').match(/'([a-z_]+)'/g)?.map((x) => x.slice(1, -1)) || [];
 
 // ----- the database's numbers and kinds -----
+// (the kinds as they are since migration 186, which adds one)
+const kinds = (fs.readFileSync(new URL('../../supabase/migrations/20270102000186_scam_warnings.sql', import.meta.url), 'utf8').match(/check \(kind in \(('linked_bidder'[^)]+)\)\)/)?.[1] || '').match(/'([a-z_]+)'/g)?.map((x) => x.slice(1, -1)) || [];
 const limits = JSON.parse(m99.match(/select '(\{"days[^']+\})'::jsonb/)[1]);
 ok('limits: as pattern_limits() has them', JSON.stringify(limits) === JSON.stringify(PATTERN_LIMITS), JSON.stringify(limits));
-ok('kinds: the patterns the database finds', JSON.stringify(list(/kind text not null check \(kind in \(('linked_bidder'[^)]+)\)\)/)) === JSON.stringify(PATTERN_KIND_KEYS)
-  && PATTERN_KIND_KEYS.every((k) => PATTERN_KINDS[k]?.label && PATTERN_KINDS[k].look.length > 40), JSON.stringify(list(/kind text not null check \(kind in \(('linked_bidder'[^)]+)\)\)/)));
+ok('kinds: the patterns the database finds', JSON.stringify(kinds) === JSON.stringify(PATTERN_KIND_KEYS)
+  && PATTERN_KIND_KEYS.every((k) => PATTERN_KINDS[k]?.label && PATTERN_KINDS[k].look.length > 40), JSON.stringify(kinds));
 ok('links: what members can share, and a business\'s team', JSON.stringify([...list(/kind text not null check \(kind in \(('person'[^)]+)\)\)/), 'team'].sort())
   === JSON.stringify(Object.keys(LINK_KINDS).sort()), JSON.stringify(list(/kind text not null check \(kind in \(('person'[^)]+)\)\)/)));
 const riskKeys = [...m99.matchAll(/jsonb_build_object\('key', '([a-z]+)'/g)].map((x) => x[1]);

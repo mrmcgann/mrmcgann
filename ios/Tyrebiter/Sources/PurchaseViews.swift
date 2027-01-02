@@ -398,6 +398,7 @@ struct FeedbackBox: View {
                 .padding(8)
                 .scrollContentBackground(.hidden)
                 .filled(Palette.card, radius: 14)
+                .fieldEdge()
                 .onChange(of: comment) { _, now in if now.count > max { comment = String(now.prefix(max)) } }
                 .accessibilityLabel("A few words about the trade")
             Text("\(max - comment.count) characters left. Anyone can read it on \(other == "the seller" ? "their" : "the buyer's") profile. You can change it for \(words?.changeDays ?? 30) days.")
@@ -430,6 +431,7 @@ struct FeedbackBox: View {
                             .font(Txt.body)
                             .padding(.horizontal, 14).frame(minHeight: 46)
                             .filled(Palette.card, radius: 12)
+                            .fieldEdge(radius: 12)
                             .onChange(of: reply) { _, now in if now.count > max { reply = String(now.prefix(max)) } }
                         PillButton(title: "Reply", kind: .white, height: 46) { Task { await sendReply(t.id) } }
                             .disabled(busy)
@@ -447,6 +449,7 @@ struct FeedbackBox: View {
                                 .padding(8)
                                 .scrollContentBackground(.hidden)
                                 .filled(Palette.card, radius: 14)
+                                .fieldEdge()
                                 .onChange(of: report) { _, now in if now.count > 1000 { report = String(now.prefix(1000)) } }
                                 .accessibilityLabel("Which rule it breaks, and why")
                             PillButton(title: "Send the report", kind: .white) { Task { await sendReport(t.id) } }

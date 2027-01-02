@@ -71,7 +71,7 @@ const nameOr = (p: Who | null | undefined, id: string) => (p ? `${p.first_name |
           @if (recordError(); as e) { <span class="errmsg" style="width:100%" role="alert">{{ e }}</span> }
         </form>
         @if (d.totals.topups_waiting.length) {
-          <table class="table" data-testid="topups-waiting"><thead><tr>@for (c of w.waitingColumns; track c) { <th>{{ c }}</th> }</tr></thead>
+          <table class="table" data-testid="topups-waiting"><thead><tr>@for (c of w.waitingColumns; track c) { <th>{{ c }}@if (!c) {<span class="sr-only">What you can do</span>}</th> }</tr></thead>
             <tbody>@for (x of d.totals.topups_waiting; track x.id) {
               <tr><td><b>{{ x.reference }}</b></td><td>{{ who(d, x.user_id) }}</td><td>{{ money(x.total, true) }}</td><td>{{ method(x.method) }}</td><td>{{ when(x.at) }}</td></tr>
             }</tbody></table>
@@ -87,7 +87,7 @@ const nameOr = (p: Who | null | undefined, id: string) => (p ? `${p.first_name |
           <span><tb-staff-action action="door" [payload]="{ door: 'cashouts', open: false }" [label]="shut.press" tone="bad" [confirmText]="shut.ask" [field]="{ name: 'why', placeholder: shut.why }" testid="cashouts-stop" (done)="after($event)" /></span>
         }
         @if (open.length) {
-          <table class="table"><thead><tr>@for (c of w.withdrawalColumns; track $index) { <th>{{ c }}</th> }</tr></thead>
+          <table class="table"><thead><tr>@for (c of w.withdrawalColumns; track $index) { <th>{{ c }}@if (!c) {<span class="sr-only">What you can do</span>}</th> }</tr></thead>
             <tbody>@for (x of open; track x.id) {
               <tr [attr.data-testid]="'withdrawal-' + x.id">
                 <td><b>{{ who(d, x.user_id) }}</b>@if (x.risk) { <br /><tb-risk-chip [risk]="x.risk" testid="withdrawal-member-risk" /> }</td>
@@ -129,7 +129,7 @@ const nameOr = (p: Who | null | undefined, id: string) => (p ? `${p.first_name |
 
       <div class="admin-card" style="display:flex;flex-direction:column;gap:12px;overflow-x:auto">
         <h2 style="font-size:22px;font-weight:800">{{ w.recent }}</h2>
-        <table class="table" data-testid="balance-recent"><thead><tr>@for (c of w.recentColumns; track c) { <th>{{ c }}</th> }</tr></thead>
+        <table class="table" data-testid="balance-recent"><thead><tr>@for (c of w.recentColumns; track c) { <th>{{ c }}@if (!c) {<span class="sr-only">What you can do</span>}</th> }</tr></thead>
           <tbody>@for (e of d.recent; track e.id) {
             <tr>
               <td><span style="white-space:nowrap">{{ when(e.created_at) }}</span></td>

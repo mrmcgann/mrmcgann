@@ -99,7 +99,7 @@ describe('SearchPage', () => {
     expect(Array.from((el.querySelector('#sort') as HTMLSelectElement).options).map((o) => o.textContent?.trim()).slice(0, 3)).toEqual(['Sort: Featured first', 'Sort: Lowest price', 'Sort: Highest price']);
     (el.querySelectorAll('.rf-chip')[2] as HTMLButtonElement).click();
     f.detectChanges();
-    expect(el.querySelector('.rf-pop')?.getAttribute('aria-label')).toBe('Make');
+    expect(el.querySelector('#' + el.querySelector('.rf-pop')?.getAttribute('aria-labelledby'))?.textContent).toBe('Make');
     expect(el.querySelector('[data-testid="view-results"]')?.textContent?.trim()).toBe('View 3 results');
   });
 

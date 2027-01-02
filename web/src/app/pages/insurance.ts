@@ -54,7 +54,7 @@ import { LeadForm } from '../shared/lead-form';
               @for (p of list; track p.id) {
                 <article class="partner">
                   <div class="ph-head">
-                    <span style="display:flex;flex-direction:column;gap:2px"><b style="font-size:20px">{{ p.name }}</b><span class="muted" style="font-size:13px">{{ about(p) }}</span></span>
+                    <span style="display:flex;flex-direction:column;gap:2px"><h3 class="boxh" style="font-size:20px">{{ p.name }}</h3><span class="muted" style="font-size:13px">{{ about(p) }}</span></span>
                     @if (p.sponsored) { <span class="tag" style="background:var(--panel)">{{ w.sponsored }}</span> }
                   </div>
                   <div class="feat">@for (f of features; track f[0]) { <div><span>{{ f[1] }}</span><b>{{ shown(p.features?.[f[0]], f[0]) }}</b></div> }</div>

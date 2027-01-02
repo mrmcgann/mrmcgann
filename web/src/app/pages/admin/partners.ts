@@ -176,7 +176,7 @@ export class PartnerEditor {
       @if (saved()) { <div class="notice ok" role="status" data-testid="partners-notice">{{ w.saved }}</div> }
       <div class="admin-card" style="overflow-x:auto">
         @if (!d.partners.length) { <p class="muted" style="margin:0">{{ w.none }}</p> } @else {
-          <table class="table" data-testid="partners-table"><thead><tr>@for (c of w.columns; track $index) { <th>{{ c }}</th> }</tr></thead>
+          <table class="table" data-testid="partners-table"><thead><tr>@for (c of w.columns; track $index) { <th>{{ c }}@if (!c) {<span class="sr-only">What you can do</span>}</th> }</tr></thead>
             <tbody>@for (p of d.partners; track p.id) {
               <tr [attr.data-testid]="'partner-' + p.slug">
                 <td><b>{{ p.name }}</b>@if (p.sample) { <span class="status-pill" style="margin-left:6px">{{ w.sample }}</span> }<br /><span class="muted">{{ kindLine(p) }}</span></td>

@@ -425,6 +425,10 @@ export const LOT_WORDS = {
   noFeesAsking: "No buyer fees. You pay the seller directly, the way you agree with them.",
   gstInc: "The seller is registered for GST: the price includes it, and they give you a tax invoice.",
   // the page's headings and links, the reference site's (the audit's wording table, 19 December 2026)
+  // (the box with the price and what to do about it, for a screen reader: whoever can see it knows what it is)
+  price: "Price and bidding",
+  priceAsking: "Price, and contacting the seller",
+  priceBuy: "Price and Buy Now",
   located: "Seller located in",
   view: "view",
   views: "views",

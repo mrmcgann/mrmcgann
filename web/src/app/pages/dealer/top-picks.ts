@@ -29,7 +29,8 @@ import { Photo } from '../../shared/photo';
     .tp-acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;flex:none}
     .tp-small{height:40px;padding:0 14px;font-size:14px;flex:none}
     .tp-picked{font-weight:700;font-size:14px;flex:none}
-    @media (max-width:600px){.tp-acts{justify-content:flex-start;padding-left:40px}}
+    @media (max-width:600px){.tp-acts{justify-content:flex-start;padding-left:40px;flex:1 1 100%}}
+    @media (max-width:400px){.tp-acts{padding-left:0}}
   `,
   template: `
     <div style="display:flex;flex-direction:column;gap:8px">

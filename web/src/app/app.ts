@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, afterNextRender, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DOCUMENT, afterNextRender, inject } from '@angular/core';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { SiteHeader } from './layout/site-header';
@@ -45,10 +45,18 @@ export class App {
     const counters = inject(Counters);
     const steady = inject(Steady);
     const router = inject(Router);
+    const doc = inject(DOCUMENT);
     afterNextRender(() => {
       steady.start(router.events.pipe(filter((e) => e instanceof NavigationEnd)));
       session.start();
       counters.start();
+      // and another page says so to somebody who can't see it change (loaded after this one's drawn: nothing's needed of it before)
+      void import('./core/arrive').then((m) => m.arrive(router, doc));
+      void import('./core/keep-place').then((m) => m.keepPlace(doc));
+      void import('./core/wide').then((m) => m.wide(doc));
+      void import('./core/first-wrong').then((m) => m.firstWrong(doc));
+      void import('./core/say').then((m) => m.say(doc));
+      void import('./core/which').then((m) => m.which(doc));
     });
   }
 }

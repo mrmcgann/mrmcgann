@@ -1,17 +1,30 @@
 package au.com.tyrebiter.app.ui
 
+import android.app.UiModeManager
+import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.LocalRippleConfiguration
+import androidx.compose.material3.LocalRippleThemeConfiguration
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RippleConfiguration
+import androidx.compose.material3.RippleDefaults
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -37,10 +50,16 @@ val Fraunces = FontFamily(Font(R.font.fraunces_semibold_italic, FontWeight.SemiB
 class Drawn(val look: Look) {
     val type = Type(look)
 }
-private val DrawnLight = Drawn(LightLook)
-private val DrawnDark = Drawn(DarkLook)
-private val DrawnRaised = Drawn(RaisedLook)
-val LocalDrawn = staticCompositionLocalOf { DrawnLight }
+
+/** The three it can be: by day (and on a bright box at night), by night, and a dialog's at night. */
+@Immutable
+private class Looks(val light: Drawn, val dark: Drawn, val raised: Drawn)
+private val Ordinary = Looks(Drawn(LightLook), Drawn(DarkLook), Drawn(RaisedLook))
+
+/** The same, for somebody who's asked their device for more contrast. */
+private val Strong = Looks(Drawn(LightLook.strong()), Drawn(DarkLook.strong()), Drawn(RaisedLook.strong()))
+private val LocalLooks = staticCompositionLocalOf { Ordinary }
+val LocalDrawn = staticCompositionLocalOf { Ordinary.light }
 
 /** Whether the phone is dark, whatever's being drawn. */
 private val LocalNight = staticCompositionLocalOf { false }
@@ -56,6 +75,7 @@ object C {
     val panel: Color @Composable @ReadOnlyComposable get() = look.panel
     val panel2: Color @Composable @ReadOnlyComposable get() = look.panel2
     val line: Color @Composable @ReadOnlyComposable get() = look.line
+    val edge: Color @Composable @ReadOnlyComposable get() = look.edge
     val ink: Color @Composable @ReadOnlyComposable get() = look.ink
     val ink2: Color @Composable @ReadOnlyComposable get() = look.ink2
     val muted: Color @Composable @ReadOnlyComposable get() = look.muted
@@ -131,7 +151,7 @@ fun onBackdrop(key: String?): Color = if (backdrop(key) in Flavour.deep) Color.W
  */
 @Composable
 fun OnBright(bright: Boolean = true, content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalDrawn provides (if (bright) DrawnLight else LocalDrawn.current), content = content)
+    CompositionLocalProvider(LocalDrawn provides (if (bright) LocalLooks.current.light else LocalDrawn.current), content = content)
 }
 
 /** Whether what's drawn is on a box with a colour of its own ([Filled]: a grey, a bright flavour, a tint), not the page or a white card. */
@@ -144,7 +164,7 @@ val LocalOnBox = compositionLocalOf { false }
 @Composable
 fun Raised(content: @Composable () -> Unit) {
     CompositionLocalProvider(
-        LocalDrawn provides (if (LocalNight.current) DrawnRaised else DrawnLight), LocalOnBox provides false, LocalGutter provides Layouts.gutter, content = content,
+        LocalDrawn provides LocalLooks.current.run { if (LocalNight.current) raised else light }, LocalOnBox provides false, LocalGutter provides Layouts.gutter, content = content,
     )
 }
 
@@ -193,20 +213,41 @@ object T {
     val price: TextStyle @Composable @ReadOnlyComposable get() = type.price
 }
 
-/** The app in the phone's own look: light, or dark while the phone is set to it, changing with it. */
+/** Whether they've asked their device for more contrast (Android 14 and later: Settings, Display, Colour contrast), as they change it. */
 @Composable
-fun TyrebiterTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    val drawn = if (dark) DrawnDark else DrawnLight
+private fun moreContrast(): Boolean {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE || LocalInspectionMode.current) return false
+    val context = LocalContext.current
+    val ui = remember(context) { context.getSystemService(UiModeManager::class.java) }
+    var contrast by remember(ui) { mutableFloatStateOf(ui.contrast) }
+    DisposableEffect(ui) {
+        val changed = UiModeManager.ContrastChangeListener { contrast = it }
+        ui.addContrastChangeListener(context.mainExecutor, changed)
+        onDispose { ui.removeContrastChangeListener(changed) }
+    }
+    return contrast >= 0.5f
+}
+
+/** The app in the phone's own look: light, or dark while the phone is set to it, changing with it; with more contrast for somebody who's asked for it. */
+@Composable
+fun TyrebiterTheme(dark: Boolean = isSystemInDarkTheme(), strong: Boolean = moreContrast(), content: @Composable () -> Unit) {
+    val looks = if (strong) Strong else Ordinary
+    val drawn = if (dark) looks.dark else looks.light
     val l = drawn.look
     val t = drawn.type
     // Material's own parts (menus, dialogs, bars, pickers) in the same greys, never its tinted ones
     val scheme = if (dark) darkColorScheme() else lightColorScheme()
-    CompositionLocalProvider(LocalDrawn provides drawn, LocalNight provides dark) {
+    // where the keyboard is (a Chromebook's, or one that's been paired): two rings, so one of them shows on whatever it's on
+    val ring = RippleConfiguration(RippleConfiguration.Focus.InsetRing(outerStrokeColor = l.blue, innerStrokeColor = l.bg))
+    CompositionLocalProvider(
+        LocalLooks provides looks, LocalDrawn provides drawn, LocalNight provides dark,
+        LocalRippleThemeConfiguration provides RippleDefaults.InsetFocusRingThemeConfiguration, LocalRippleConfiguration provides ring,
+    ) {
         MaterialTheme(
             colorScheme = scheme.copy(
                 primary = l.blue, onPrimary = l.onInk, secondary = l.ink, onSecondary = l.onInk,
                 background = l.bg, onBackground = l.ink, surface = l.bg, onSurface = l.ink,
-                surfaceVariant = l.panel, onSurfaceVariant = l.ink2, outline = l.line, outlineVariant = l.line, error = l.badInk, onError = l.onInk,
+                surfaceVariant = l.panel, onSurfaceVariant = l.ink2, outline = l.edge, outlineVariant = l.line, error = l.badInk, onError = l.onInk,
                 surfaceContainerLowest = l.bg, surfaceContainerLow = l.bg, surfaceContainer = if (dark) l.panel else l.bg,
                 surfaceContainerHigh = if (dark) l.panel2 else l.bg, surfaceContainerHighest = l.panel2, secondaryContainer = l.panel2, onSecondaryContainer = l.ink,
             ),

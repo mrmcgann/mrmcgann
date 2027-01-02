@@ -284,11 +284,11 @@ private fun WatchlistPart(data: Watchlist, shared: Shared, nav: Nav, actions: Wa
     Text(board.summary, style = T.muted)
     if (tab == "all" && board.outbid.isNotEmpty()) {
         Filled(C.berry, Modifier.fillMaxWidth()) {
-            Text(MemberWords.outbidOn(board.outbid.size), style = T.title.copy(color = Color.White))
+            Text(MemberWords.outbidOn(board.outbid.size), style = T.title)
             board.outbid.take(3).forEach { i ->
                 Column(Modifier.fillMaxWidth().clickable(role = Role.Button) { nav.go(Route.Listing(i.id)) }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(i.lot.title, style = T.strong.copy(color = Color.White), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("Now ${Words.money(i.lot.currentBid)} · ${Bidding(shared.words.buy.bidding).yours(i.side.myMax ?: 0.0, i.side.myAuto)} · ${rememberCountdown(i.lot.endsAt)}", style = T.small.copy(color = Color.White.copy(alpha = 0.9f)))
+                    Text(i.lot.title, style = T.strong, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("Now ${Words.money(i.lot.currentBid)} · ${Bidding(shared.words.buy.bidding).yours(i.side.myMax ?: 0.0, i.side.myAuto)} · ${rememberCountdown(i.lot.endsAt)}", style = T.small.copy(color = C.ink))
                 }
             }
         }
@@ -485,7 +485,7 @@ fun NoteDialog(item: WatchItem, shared: Shared, close: () -> Unit, saved: (Strin
                     focusedContainerColor = C.soft, unfocusedContainerColor = C.soft,
                     focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, cursorColor = C.blue,
                 ),
-                modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Your note" },
+                modifier = Modifier.fillMaxWidth().fieldEdge().called("Your note"),
             )
             Text(words.watch.noteHint["idle"].orEmpty(), style = T.small)
             error?.let { Notice(it) }

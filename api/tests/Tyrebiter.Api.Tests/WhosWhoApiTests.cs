@@ -80,7 +80,8 @@ public sealed class WhosWhoApiTests(ApiFactory api)
         Assert.Equal("That name is kept for Tyrebiter.", await Error(await wes.PostAsJsonAsync(At("/api/stores"), Saved("Tyrebiter Support"))));
         Assert.Equal(HttpStatusCode.OK, (await wes.PostAsJsonAsync(At("/api/stores"), Saved("WESTSIDE Utes"))).StatusCode);
 
-        var staffId = await MemberAsync($"namer-{tag}@example.com", "Namer" + tag);
+        var named = "Namer" + Made.Letters(tag);
+        var staffId = await MemberAsync($"namer-{tag}@example.com", named);
         await api.Database.RunAsync("update profiles set role = 'admin' where id = $1", staffId);
         try
         {
@@ -97,8 +98,8 @@ public sealed class WhosWhoApiTests(ApiFactory api)
         finally
         {
             await api.Database.RunAsync("update profiles set role = 'buyer' where id = $1", staffId);
-            await api.Database.RunAsync("delete from outbox where kind = 'health' and title in ('New admin: Namer' || $1 || ' Who', 'Admin removed: Namer' || $1 || ' Who')", tag);
-            await api.Database.RunAsync("delete from notifications where kind = 'health' and title in ('New admin: Namer' || $1 || ' Who', 'Admin removed: Namer' || $1 || ' Who')", tag);
+            await api.Database.RunAsync("delete from outbox where kind = 'health' and title in ('New admin: ' || $1 || ' Who', 'Admin removed: ' || $1 || ' Who')", named);
+            await api.Database.RunAsync("delete from notifications where kind = 'health' and title in ('New admin: ' || $1 || ' Who', 'Admin removed: ' || $1 || ' Who')", named);
         }
     }
 }

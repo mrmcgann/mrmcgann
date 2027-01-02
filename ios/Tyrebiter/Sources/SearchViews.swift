@@ -801,6 +801,7 @@ struct SelectBox: View {
             .padding(.horizontal, 16)
             .frame(maxWidth: .infinity, minHeight: 52)
             .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .fieldEdge()
         }
         .accessibilityLabel(label)
         .accessibilityValue(options.first { $0.value == selected }?.label ?? selected)

@@ -53,6 +53,7 @@ import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.Steady
 import au.com.tyrebiter.app.data.TyrebiterApi
 import au.com.tyrebiter.app.data.Words
+import au.com.tyrebiter.app.data.answerWarning
 import au.com.tyrebiter.app.data.appConfig
 import au.com.tyrebiter.app.push.Push
 import kotlinx.coroutines.CancellationException
@@ -256,11 +257,14 @@ fun TyrebiterApp(
 
     // their own screens, and logging in over the top: never in the app switcher's picture, nor shown to somebody on the phone without asking
     KeepPrivate(auth != null || stack.last().isPrivate, shared)
+    // a message that reads like a known scam, wherever one's shown
+    val warnings = remember(api, shared, member) { Warnings(shared.words.scam, { id, report -> api.answerWarning(id, report) }, member::words) }
 
     CompositionLocalProvider(
         LocalMember provides member, LocalAppConfig provides config, LocalComparing provides comparing, LocalDeliverTo provides deliverTo,
         LocalAds provides ads, LocalPhotoNotes provides photoNotes, LocalBacks provides backs,
         LocalNow provides ours, LocalPrices provides prices, LocalCardPrices provides cards,
+        LocalWarnings provides warnings,
     ) {
         Box(Modifier.fillMaxSize()) {
             AppFrame(
@@ -357,7 +361,7 @@ fun TabBar(current: Tab, unread: Int = 0, onSelect: (Tab) -> Unit) {
                 onClick = { onSelect(t) },
                 icon = {
                     if (t == Tab.Notifications && unread > 0) {
-                        BadgedBox(badge = { Badge(containerColor = C.berry) { Text(Words.count(unread), style = T.small.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = androidx.compose.ui.graphics.Color.White)) } }) {
+                        BadgedBox(badge = { Badge(containerColor = C.berry) { Text(Words.count(unread), style = T.small.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = C.on(C.berry))) } }) {
                             Glyph(t.icon, color = if (on) C.ink else C.muted)
                         }
                     } else {

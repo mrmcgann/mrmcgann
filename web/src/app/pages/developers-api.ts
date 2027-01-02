@@ -18,7 +18,7 @@ import { Site } from '../core/site';
     .dv{max-width:980px;padding-block:clamp(40px,6vw,72px);display:flex;flex-direction:column;gap:36px}
     .dv-part{display:flex;flex-direction:column;gap:12px;min-width:0}
     .dv-part h2{font-size:26px;font-weight:800;letter-spacing:-0.02em;margin:0}
-    .dv-part p{font-size:17px;line-height:1.65;color:var(--ink2);margin:0;max-width:72ch}
+    .dv-part p{overflow-wrap:anywhere;font-size:17px;line-height:1.65;color:var(--ink2);margin:0;max-width:72ch}
     .dv-ex{display:flex;flex-direction:column;gap:6px;min-width:0}
     .dv-ex b{font-size:14px}
     .dv-pre{margin:0;padding:14px 16px;border-radius:14px;background:var(--panel);overflow-x:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.55;white-space:pre}

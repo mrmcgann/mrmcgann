@@ -121,6 +121,6 @@ struct StoreMapView: View {
     /// Closer or further out, said aloud for anyone who can't see the map change.
     private func go(_ step: Int, _ w: MapWords) {
         chosen = step
-        if w.steps.indices.contains(step) { UIAccessibility.post(notification: .announcement, argument: w.steps[step]) }
+        if w.steps.indices.contains(step) { aloud(w.steps[step]) }
     }
 }

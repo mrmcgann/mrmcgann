@@ -64,7 +64,7 @@ const fill = (s: string, blanks: Record<string, string>) => s.replace(/\{(\w+)\}
               <span style="display:flex;flex-direction:column;gap:3px"><b style="font-size:20px;letter-spacing:-0.02em" data-testid="report-for">{{ forListing(l.lot.title) }}</b><a class="blue" [routerLink]="['/lot', l.lot.id]" style="font-weight:700;font-size:15px">{{ w.listing }}</a></span>
             } @else {
               @if (noId()) { <div class="notice" data-testid="report-none">{{ w.noneForListing }}</div> }
-              <b style="font-size:20px">{{ w.lookup }}</b>
+              <h2 class="boxh" style="font-size:20px">{{ w.lookup }}</h2>
               <div class="chips" role="group" [attr.aria-label]="w.lookup">
                 <button type="button" [attr.aria-pressed]="by() === 'plate'" (click)="by.set('plate')" data-testid="report-by-plate">{{ w.byPlate }}</button>
                 <button type="button" [attr.aria-pressed]="by() === 'vin'" (click)="by.set('vin')" data-testid="report-by-vin">{{ w.byVin }}</button>

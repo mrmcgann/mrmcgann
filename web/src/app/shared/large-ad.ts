@@ -77,7 +77,7 @@ const send = (body: string) => {
   template: `
     @if (pick(); as b) {
       <div [class]="'ad-first' + (screen() ? ' ad-only-' + screen() : '')">
-        <aside #box class="ad ad-large" data-spot="large" [attr.aria-label]="label()">
+        <div #box role="group" class="ad ad-large" data-spot="large" [attr.aria-label]="label()">
           <div class="ad-fig">
             <div class="ad-head">
               <span class="ad-tag">{{ label() }}</span>
@@ -124,7 +124,7 @@ const send = (body: string) => {
               </a>
             }
           </div>
-        </aside>
+        </div>
         <div class="ad-first-else"><tb-ad-slot spot="search" [ctx]="ctx()" /></div>
       </div>
       @if (about()) {

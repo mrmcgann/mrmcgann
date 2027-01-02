@@ -205,7 +205,7 @@ private fun SideTab(t: Tab, on: Boolean, unread: Int, named: Boolean, pick: () -
     val ink = if (on) C.ink else C.muted
     val icon = @Composable {
         if (unread > 0) {
-            BadgedBox(badge = { Badge(containerColor = C.berry) { Text(Words.count(unread), style = T.small.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White)) } }) {
+            BadgedBox(badge = { Badge(containerColor = C.berry) { Text(Words.count(unread), style = T.small.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = C.on(C.berry))) } }) {
                 Glyph(t.icon, color = ink)
             }
         } else {

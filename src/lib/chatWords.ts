@@ -6,6 +6,7 @@
 // are its limits and words, word for word (tests/unit/chat.test.mjs holds them to the migration), shared with the API
 // (shared.json "chat") and both apps (shared.json words.chat, app.json's chat cases). Pure.
 
+import type { MessageWarning } from "./scamWords.ts";
 import { whenOn } from "./when.ts";
 
 /** chat_limits() in the database, word for word (its keys in snake_case there), and how often a chat that's open asks
@@ -249,7 +250,9 @@ export const CHAT_SAID = {
 };
 
 /** A chat as /api/chats/{id} gives it (chat_doc()). */
-export interface ChatMessage { id: number; from: "buyer" | "team" | "note"; name: string | null; body: string; kind: "text" | "shared" | "ended"; at: string; mine: boolean }
+export interface ChatMessage { id: number; from: "buyer" | "team" | "note"; name: string | null; body: string; kind: "text" | "shared" | "ended"; at: string; mine: boolean;
+  /** it reads like a known scam (migration 186): only ever on a message written to whoever's reading */
+  warning?: MessageWarning | null }
 export interface ChatDoc {
   id: number; role: "buyer" | "team"; status: "open" | "closed"; started_at: string; last_at: string; last_by: "buyer" | "team";
   closed_at: string | null; closed_by: ChatEnder | null; shared: boolean;

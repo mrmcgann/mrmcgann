@@ -215,6 +215,7 @@ struct ChatView: View {
                         .frame(maxWidth: .infinity)
                 } else {
                     bubble(who: w.map { ChatLines.from(m, store: store.name, words: $0) } ?? "", when: ChatLines.when(m.at, zone: zone), body: m.body, mine: m.mine)
+                    if let warning = m.warning { ScamWarningView(warning: warning) }
                     if m.id == seen {
                         Text(w?.word("seen") ?? "").font(Txt.small).foregroundStyle(Palette.muted).frame(maxWidth: .infinity, alignment: .trailing)
                     }
@@ -253,7 +254,7 @@ struct ChatView: View {
                 .font(Txt.body)
                 .padding(12)
                 .filled(Palette.bg, radius: 14)
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.line))
+                .fieldEdge(typing: writing)
                 .focused($writing)
                 // on a keyboard, Return sends it, and Shift and Return starts a new line
                 .onKeyPress(keys: [.return]) { key in
@@ -290,15 +291,15 @@ struct ChatView: View {
         return VStack(alignment: .leading, spacing: 10) {
             switch a {
             case .share:
-                Text(w?.word("shareAsk", ["store": store.name]) ?? "").font(Txt.body).foregroundStyle(Palette.ink)
+                Asked(w?.word("shareAsk", ["store": store.name]) ?? "", font: Txt.body)
                 PillButton(title: w?.word("shareYes") ?? "", kind: .dark, wide: true) { Task { await model.act(member) { try await app.api.shareChat($0, after: $1) } } }
                 PillButton(title: w?.word("notNow") ?? "", kind: .white, wide: true) { model.asking = nil }
             case .end:
-                Text(w?.word("endAsk") ?? "").font(Txt.body).foregroundStyle(Palette.ink)
+                Asked(w?.word("endAsk") ?? "", font: Txt.body)
                 PillButton(title: w?.word("endYes") ?? "", kind: .dark, wide: true) { Task { await model.act(member) { try await app.api.closeChat($0, after: $1) } } }
                 PillButton(title: w?.word("keep") ?? "", kind: .white, wide: true) { model.asking = nil }
             case .report:
-                Text(w?.word("reportLede") ?? "").font(Txt.body).foregroundStyle(Palette.ink)
+                Asked(w?.word("reportLede") ?? "", font: Txt.body)
                 ForEach(w?.reasons ?? [], id: \.key) { r in
                     Button { model.reason = r.key } label: {
                         HStack(spacing: 10) {
@@ -311,6 +312,7 @@ struct ChatView: View {
                 TextField(w?.word("reportNote") ?? "", text: $model.note, axis: .vertical)
                     .lineLimit(2...5).font(Txt.body).padding(12)
                     .filled(Palette.card, radius: 14)
+                    .fieldEdge()
                 PillButton(title: w?.word("reportSend") ?? "", kind: .dark, wide: true) {
                     Task { await model.act(member, said: w?.word("reported")) { try await app.api.reportChat($0, reason: model.reason, note: model.note, after: $1) } }
                 }

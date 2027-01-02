@@ -69,7 +69,7 @@ const day = (iso: string) => new Date(iso).toLocaleDateString('en-AU', { day: 'n
                 <span class="authbadge" [class.on]="authed()" data-testid="auth-badge">{{ authed() ? '★ Authenticated since ' + day(b.authenticated_at!) : 'Not authenticated yet' }}</span>
               </div>
               <div class="dep-facts">
-                <b style="font-size:17px">{{ authed() ? "You're authenticated." : 'Get authenticated to' }}</b>
+                <h2 class="boxh" style="font-size:17px">{{ authed() ? "You're authenticated." : 'Get authenticated to' }}</h2>
                 <ul class="authlist">@for (u of unlocks; track u) { <li>{{ u }}</li> }</ul>
                 @if (!authed()) { <span class="muted" style="font-size:14px">{{ authLine() }} {{ free }}</span> }
               </div>

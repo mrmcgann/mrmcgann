@@ -61,7 +61,7 @@ import { Session } from '../../core/session';
       @let t = team()!;
       @if (said(); as s) { <p class="notice ok" role="status" style="margin:0" data-testid="tm-said">{{ s }}</p> }
       @if (t.manage) {
-        <form class="admin-card tm-card" (submit)="invite($event)" novalidate role="region" aria-labelledby="tm-invite-h" data-testid="tm-invite">
+        <form class="admin-card tm-card" (submit)="invite($event)" novalidate aria-labelledby="tm-invite-h" data-testid="tm-invite">
           <h3 id="tm-invite-h">{{ w.invite }}</h3>
           <label class="field" style="max-width:460px"><span>{{ w.email }}</span>
             <input class="input" type="email" inputmode="email" autocomplete="off" [value]="email()" (input)="email.set($any($event.target).value)" data-testid="tm-email" />

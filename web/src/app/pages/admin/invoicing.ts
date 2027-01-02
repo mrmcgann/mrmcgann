@@ -148,7 +148,7 @@ export interface StaffBillingAccount {
         @else {
           <div style="overflow-x:auto">
             <table class="table" data-testid="invoicing-list">
-              <thead><tr>@for (c of w.columns; track $index) { <th>{{ c }}</th> }</tr></thead>
+              <thead><tr>@for (c of w.columns; track $index) { <th>{{ c }}@if (!c) {<span class="sr-only">What you can do</span>}</th> }</tr></thead>
               <tbody>
                 @for (r of rows; track r.id) {
                   <tr [attr.data-testid]="'invoicing-row-' + r.id">

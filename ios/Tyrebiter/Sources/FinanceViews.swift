@@ -62,6 +62,7 @@ private struct GroupedMoneyField: View {
             .padding(.horizontal, 16)
             .frame(minHeight: 52)
             .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .fieldEdge()
         }
     }
 }

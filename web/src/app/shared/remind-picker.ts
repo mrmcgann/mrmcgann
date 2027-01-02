@@ -21,7 +21,7 @@ import { Api } from '../core/api';
       </label>
       @if (state() === 'changed') { <button type="button" class="linkbtn" (click)="always()" [attr.data-testid]="'remind-always-' + lotId()">{{ words.always }}</button> }
       @if (state() === 'always') { <span class="hint" style="margin:0">{{ words.alwaysSaved }}</span> }
-      @if (state() === 'error') { <span class="hint" style="margin:0;color:var(--berry)">{{ words.failed }}</span> }
+      @if (state() === 'error') { <span class="hint" style="margin:0;color:var(--berry-ink)">{{ words.failed }}</span> }
     </span>
   `,
 })

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, ViewEncapsulation, afterNextRender, computed, effect, inject, signal, untracked } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs';
@@ -20,6 +20,9 @@ import { privatePage } from '../../core/page';
   selector: 'tb-admin',
   imports: [RouterLink, RouterOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // (for what's inside it too: its parts are components of their own)
+  encapsulation: ViewEncapsulation.None,
+  styleUrl: './admin.css',
   template: `
     @switch (state()) {
       @case ('ok') {

@@ -25,6 +25,8 @@ export const MEMBER_ROUTES: Routes = [
   // dispute reports (migration 96): the buyer files one about a purchase; both of them see it and add to it
   { path: 'invoices/:id/dispute', loadComponent: () => import('./dispute-new').then((m) => m.DisputeNewPage) },
   { path: 'disputes/:id', loadComponent: () => import('./dispute').then((m) => m.DisputePage) },
+  // a message that reads like a known scam, from the email that carried it (migration 186)
+  { path: 'warning/:id', loadComponent: () => import('./warning').then((m) => m.WarningPage) },
   { path: 'store', loadComponent: () => import('./store').then((m) => m.YourStorePage) },
   { path: 'creator', loadComponent: () => import('../building').then((m) => m.BuildingPage), data: { name: 'Your creator link' } },
 ];

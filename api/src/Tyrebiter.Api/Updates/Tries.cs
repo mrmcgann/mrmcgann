@@ -81,7 +81,10 @@ public sealed partial class Tries(HttpClient http, UpdateOptions options, string
             }
             if (before is null ? is_.Status is 0 or >= 500 : is_.Status != was.Status) wrong.Add($"{path}: {Said(is_.Status)}{(before is null ? "" : $", where the version before says {Said(was.Status)}")}");
             else if (before is not null && Gone(Read(was.Body), Read(is_.Body)) is { Count: > 0 } gone)
-                wrong.Add($"{path}: it doesn't say {string.Join(", ", gone.Take(4))} any more, which pages and apps in people's hands still go by");
+            {
+                if (await StillGoneAsync(gone, next, before, path, ct) is { Count: > 0 } still)
+                    wrong.Add($"{path}: it doesn't say {string.Join(", ", still.Take(4))} any more, which pages and apps in people's hands still go by");
+            }
             else if (before is not null && is_.Ms > 1_000 && is_.Ms > 4 * was.Ms + 500)
             {
                 // once might be anything
@@ -93,6 +96,22 @@ public sealed partial class Tries(HttpClient http, UpdateOptions options, string
         return wrong;
     }
 
+    /// <summary>
+    /// What's gone however often both are asked. What's for sale changes between one question and the next, and each of the two keeps its
+    /// answers a little while, so something that's missing once may only be a listing that's changed.
+    /// </summary>
+    private async Task<List<string>> StillGoneAsync(List<string> gone, string next, string before, string path, CancellationToken ct)
+    {
+        foreach (var wait in (int[])[2, 5, 10, 20])
+        {
+            await Task.Delay(options.Pace.Poll * wait, ct);
+            var (was, now) = (await GetAsync(before, path, ct), await GetAsync(next, path, ct));
+            gone = [.. gone.Intersect(Gone(Read(was.Body), Read(now.Body)))];
+            if (gone.Count == 0) break;
+        }
+        return gone;
+    }
+
     private static JsonNode? Read(string body)
     {
         try { return JsonNode.Parse(body); }
@@ -100,8 +119,9 @@ public sealed partial class Tries(HttpClient http, UpdateOptions options, string
     }
 
     /// <summary>
-    /// What one answer says that the other doesn't, by its name: "lots[].price". Only the names: what they say changes by the minute. A list's
-    /// things are looked at together, as any one of them can leave something out.
+    /// What one answer says that the other doesn't, by its name: "lots[].price". Only the names: what they say changes by the minute. Things in
+    /// a list that go by a number are held to themselves, when they're in both; the rest of a list is looked at together, as any one of them
+    /// can leave something out.
     /// </summary>
     public static List<string> Gone(JsonNode? was, JsonNode? now)
     {
@@ -128,7 +148,7 @@ public sealed partial class Tries(HttpClient http, UpdateOptions options, string
                 var here = at.Length > 0 ? $"{at}.{name}" : name;
                 if (!b.ContainsKey(name))
                 {
-                    if (listed || !Counted(a)) gone.Add(here);
+                    if ((listed || !Counted(a)) && !gone.Contains(here)) gone.Add(here);
                 }
                 else Compare(value, b[name], here, gone, deep + 1);
             }
@@ -140,7 +160,12 @@ public sealed partial class Tries(HttpClient http, UpdateOptions options, string
                 gone.Add($"{(at.Length > 0 ? at : "it")} as a list");
                 return;
             }
-            if (x.Count > 0 && y.Count > 0) Compare(Together(x), Together(y), $"{at}[]", gone, deep + 1, listed: true);
+            if (x.Count == 0 || y.Count == 0) return;
+            if (Numbered(x) is not { } before || Numbered(y) is not { } after) Compare(Together(x), Together(y), $"{at}[]", gone, deep + 1, listed: true);
+            else if (before.Keys.Where(after.ContainsKey).ToList() is { Count: > 0 } both)
+                foreach (var id in both) Compare(before[id], after[id], $"{at}[]", gone, deep + 1, listed: true);
+            // (none of the same things: one listing has a store, or a subtitle, and the next hasn't, so only what every one of a few said counts)
+            else if (x.Count >= Few) Compare(Every(x), Together(y), $"{at}[]", gone, deep + 1, listed: true);
         }
         else if (was.GetValueKind() != now.GetValueKind() && !(was.GetValueKind() is JsonValueKind.True or JsonValueKind.False && now.GetValueKind() is JsonValueKind.True or JsonValueKind.False))
             gone.Add($"{at} as {Kind(was)}");
@@ -150,6 +175,28 @@ public sealed partial class Tries(HttpClient http, UpdateOptions options, string
 
     /// <summary>How many of each there are (cars 12, boats 3): what's in it is data, so one that's gone isn't something taken away.</summary>
     private static bool Counted(JsonObject x) => x.Count > 0 && x.All((p) => p.Value?.GetValueKind() == JsonValueKind.Number);
+
+    /// <summary>How many it takes to say what every one of them has.</summary>
+    private const int Few = 5;
+
+    /// <summary>A list's things by the number each goes by: null when they don't go by one (or two go by the same).</summary>
+    private static Dictionary<string, JsonNode>? Numbered(JsonArray all)
+    {
+        var by = new Dictionary<string, JsonNode>(StringComparer.Ordinal);
+        foreach (var x in all)
+            if (x is not JsonObject o || o["id"] is not JsonValue id || !by.TryAdd(id.ToJsonString(), o)) return null;
+        return by;
+    }
+
+    /// <summary>What every one of them says.</summary>
+    private static JsonObject Every(JsonArray all)
+    {
+        var things = all.OfType<JsonObject>().ToList();
+        var one = new JsonObject();
+        foreach (var (name, value) in things[0])
+            if (value is not null && things.All((x) => x[name] is not null)) one[name] = value.DeepClone();
+        return one;
+    }
 
     /// <summary>Everything any of the first of them says.</summary>
     private static JsonNode? Together(JsonArray all)

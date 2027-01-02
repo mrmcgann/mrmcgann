@@ -194,17 +194,17 @@ export interface BidAnswer extends BidDone { mask?: string | null; live?: LiveDo
     </div>
 
     <div class="soft">
-      <b style="font-size:17px;margin-bottom:8px">Bid history</b>
-      <div class="hist" data-testid="bid-history">
-        @if (!hist().rows.length) { <span class="muted">{{ words.noBids }}</span> }
+      <h3 class="boxh" style="margin-bottom:8px">Bid history</h3>
+      @if (!hist().rows.length) { <span class="muted">{{ words.noBids }}</span> }
+      <ul role="list" class="hist" data-testid="bid-history">
         @for (h of hist().rows; track $index) {
-          <div>
+          <li>
             <span><span class="blurname" aria-hidden="true">{{ h.bidder_mask || h.bidder_tag }}</span><span class="sr-only">Bidder (name hidden)</span>@if (h.is_auto) {<span class="muted" style="font-size:13px"> · auto</span>}</span>
             <b>{{ money(h.amount) }}</b>
             <span class="muted" style="text-align:right">{{ time(h.created_at) }}</span>
-          </div>
+          </li>
         }
-      </div>
+      </ul>
       <span class="hint">{{ words.history }}</span>
     </div>
 

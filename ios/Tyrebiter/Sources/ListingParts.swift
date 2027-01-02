@@ -40,6 +40,7 @@ struct QuestionBox: View {
                     .padding(8)
                     .scrollContentBackground(.hidden)
                     .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .fieldEdge()
                     .overlay(alignment: .topLeading) {
                         if text.isEmpty {
                             Text(w["placeholder"]).font(Txt.body).foregroundStyle(Palette.muted).padding(16).allowsHitTesting(false)
@@ -203,6 +204,7 @@ struct ReportSheet: View {
             .padding(.horizontal, 8)
             .frame(minHeight: 52)
             .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .fieldEdge()
             Text("Details").font(Txt.label).foregroundStyle(Palette.ink)
             TextEditor(text: $details)
                 .font(Txt.body)
@@ -210,6 +212,7 @@ struct ReportSheet: View {
                 .padding(8)
                 .scrollContentBackground(.hidden)
                 .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .fieldEdge()
                 .accessibilityLabel("Details")
             if let error { NoticeBox(text: error) }
             PillButton(title: busy ? "Sending…" : "Send report", wide: true) { Task { await send(kinds) } }

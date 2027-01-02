@@ -19,20 +19,21 @@ public static class Invoices
     private static void Top(Paper p, string reference, string? issued, IEnumerable<string?> left, IEnumerable<string?> right,
         string title = "Tax invoice", string number = "Invoice", string? issuedLabel = null)
     {
-        p.Text(title, 50, 26, bold: true);
+        p.Text(title, 50, 26, bold: true, heading: 1);
         p.Line(26);
         p.Text($"{number} {reference}", 50, 11, bold: true);
         p.Text($"Issued {issuedLabel ?? Paper.Day(issued)}", 0, 10, right: 545);
         p.Line(24);
-        p.Text("Billed to", 50, 9, colour: Paper.Muted);
-        p.Text("Service", 300, 9, colour: Paper.Muted);
+        int who = p.Part(), what = p.Part(); // (beside each other on the page, and read out one after the other)
+        p.Text("Billed to", 50, 9, colour: Paper.Muted, part: who);
+        p.Text("Service", 300, 9, colour: Paper.Muted, part: what);
         p.Line(14);
         var l = Paper.ColumnLines(left, 240);
         var r = Paper.ColumnLines(right, 245);
         for (var k = 0; k < Math.Max(l.Count, r.Count); k++)
         {
-            if (k < l.Count) p.Text(l[k], 50, 10);
-            if (k < r.Count) p.Text(r[k], 300, 10);
+            if (k < l.Count) p.Text(l[k], 50, 10, part: who);
+            if (k < r.Count) p.Text(r[k], 300, 10, part: what);
             p.Line(14);
         }
         p.Line(14);
@@ -144,11 +145,12 @@ public static class Invoices
         ArgumentNullException.ThrowIfNull(b);
         var p = new Paper();
         p.Letterhead(b);
-        p.Text(VehicleReport.Title, 50, 24, bold: true);
+        p.Text(VehicleReport.Title, 50, 24, bold: true, heading: 1);
         p.Line(24);
+        var about = p.Part();
         foreach (var l in Paper.ColumnLines([what], 340, 12))
         {
-            p.Text(l, 50, 12);
+            p.Text(l, 50, 12, part: about);
             p.Line(16);
         }
         p.Text($"Report {reference}  ·  Read on {Paper.Day(at)}", 50, 9, colour: Paper.Muted);
@@ -157,10 +159,11 @@ public static class Invoices
         foreach (var s in VehicleReport.Sections(content, at, said))
         {
             p.Room(70);
-            p.Text(s.Title, 50, 11, bold: true, colour: s.Look == "bad" ? Paper.Bad : s.Look == "note" ? Paper.Note : Paper.Ink);
+            p.Text(s.Title, 50, 11, bold: true, colour: s.Look == "bad" ? Paper.Bad : s.Look == "note" ? Paper.Note : Paper.Ink, part: p.Part(), heading: 2);
+            var says = p.Part();
             foreach (var l in Paper.ColumnLines([s.Says], 345, 10))
             {
-                p.Text(l, 200, 10);
+                p.Text(l, 200, 10, part: says);
                 p.Line(14);
             }
             foreach (var x in s.Rows)
@@ -168,10 +171,11 @@ public static class Invoices
                 List<string> lines = Paper.ColumnLines([x.Value], 345, 9), labels = Paper.ColumnLines([x.Label], 135, 9);
                 var most = Math.Max(lines.Count, labels.Count);
                 p.Room((most * 12) + 2);
+                int label = p.Part(), value = p.Part();
                 for (var k = 0; k < most; k++)
                 {
-                    if (k < labels.Count) p.Text(labels[k], 62, 9, colour: Paper.Muted);
-                    if (k < lines.Count) p.Text(lines[k], 200, 9);
+                    if (k < labels.Count) p.Text(labels[k], 62, 9, colour: Paper.Muted, part: label);
+                    if (k < lines.Count) p.Text(lines[k], 200, 9, part: value);
                     p.Line(12);
                 }
             }
@@ -180,9 +184,10 @@ public static class Invoices
                 var lines = Paper.ColumnLines([n], 345, 9);
                 p.Room((lines.Count * 12) + 2);
                 p.Line(2);
+                var note = p.Part();
                 foreach (var l in lines)
                 {
-                    p.Text(l, 200, 9, colour: Paper.Muted);
+                    p.Text(l, 200, 9, colour: Paper.Muted, part: note);
                     p.Line(12);
                 }
             }
@@ -274,10 +279,11 @@ public static class Invoices
     private static void ItemRow(Paper p, string label, string value)
     {
         var lines = Paper.ColumnLines([label], 400);
+        int what = p.Part(), much = p.Part();
         for (var k = 0; k < lines.Count; k++)
         {
-            p.Text(lines[k], 50, 10);
-            if (k == 0) p.Text(value, 0, 10, right: 545);
+            p.Text(lines[k], 50, 10, part: what);
+            if (k == 0) p.Text(value, 0, 10, right: 545, part: much);
             p.Line(k == lines.Count - 1 ? 16 : 13);
         }
     }

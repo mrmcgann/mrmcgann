@@ -24,14 +24,14 @@ export type SaleFeedbackView = { role: 'buyer' | 'seller' | null; open_until: st
   template: `
     @let v = view();
     <div class="soft" style="display:flex;flex-direction:column;gap:14px" data-testid="feedback-box">
-      <b style="font-size:18px">Feedback</b>
+      <h3 class="boxh" style="font-size:18px">Feedback</h3>
       @if (!v.has_name && !v.mine && open()) {
         <tb-member-name-form label="First, choose your member name (it goes with your feedback)" (changed)="changed.emit()" />
       }
       @if (v.mine && !editing()) {
         <div style="display:flex;flex-direction:column;gap:6px" data-testid="feedback-mine">
           <span class="muted">Your feedback for {{ other() }}:</span>
-          <span><span class="tag" [style.background]="ratings[v.mine.rating].colour" [style.color]="v.mine.rating === 'negative' ? '#FFFFFF' : 'var(--ink)'">{{ ratings[v.mine.rating].label }}</span> {{ v.mine.comment }}</span>
+          <span><span class="tag" [style.background]="ratings[v.mine.rating].colour">{{ ratings[v.mine.rating].label }}</span> {{ v.mine.comment }}</span>
           @if (v.mine.removed_at) {
             <span class="muted">We took it down: {{ v.mine.removed_reason }}</span>
           } @else if (canChange()) {
@@ -64,12 +64,12 @@ export type SaleFeedbackView = { role: 'buyer' | 'seller' | null; open_until: st
           @if (t.removed_at) {
             <span class="muted">We took it down: {{ t.removed_reason }}</span>
           } @else {
-            <span><span class="tag" [style.background]="ratings[t.rating].colour" [style.color]="t.rating === 'negative' ? '#FFFFFF' : 'var(--ink)'">{{ ratings[t.rating].label }}</span> {{ t.comment }}</span>
+            <span><span class="tag" [style.background]="ratings[t.rating].colour">{{ ratings[t.rating].label }}</span> {{ t.comment }}</span>
             @if (t.reply) {
               <span class="muted">Your reply: {{ t.reply }}</span>
             } @else {
               <form (submit)="sendReply($event, t.id)" style="display:flex;gap:8px;flex-wrap:wrap">
-                <input class="input" style="flex:1 1 240px;min-width:0" [attr.maxlength]="max" [value]="reply()" (input)="reply.set($any($event.target).value)" placeholder="Reply (once, and anyone can read it)" data-testid="feedback-reply" />
+                <input class="input" style="flex:1 1 240px;min-width:0" [attr.maxlength]="max" [value]="reply()" (input)="reply.set($any($event.target).value)" aria-label="Reply (once, and anyone can read it)" placeholder="Reply (once, and anyone can read it)" data-testid="feedback-reply" />
                 <button class="btn btn-soft" [disabled]="busy()">Reply</button>
               </form>
             }
@@ -80,7 +80,7 @@ export type SaleFeedbackView = { role: 'buyer' | 'seller' | null; open_until: st
                 <summary class="blue" style="cursor:pointer;font-size:14px;font-weight:700">Report it to our team</summary>
                 <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
                   <span class="hint" style="margin:0">{{ notRemoved }} {{ promise }}</span>
-                  <textarea class="input" rows="3" maxlength="1000" [value]="report()" (input)="report.set($any($event.target).value)" placeholder="Which rule it breaks, and why" data-testid="feedback-report"></textarea>
+                  <textarea class="input" rows="3" maxlength="1000" [value]="report()" (input)="report.set($any($event.target).value)" aria-label="Which rule it breaks, and why" placeholder="Which rule it breaks, and why" data-testid="feedback-report"></textarea>
                   <button type="button" class="btn btn-soft" [disabled]="busy()" (click)="sendReport(t.id)">Send the report</button>
                 </div>
               </details>

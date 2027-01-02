@@ -73,6 +73,11 @@ export function directorySitemap(rows: SitemapRows, siteUrl: string): SitemapEnt
     .map((p): SitemapEntry => ({ url: `${siteUrl}${p}`, changeFrequency: "daily", priority: p === "/dealers" ? 0.6 : 0.5 }));
 }
 
+/** The new website's own pages that the first one hasn't got and that are always there. */
+export function newSitemap(siteUrl: string): SitemapEntry[] {
+  return ["/accessibility"].map((p): SitemapEntry => ({ url: `${siteUrl}${p}`, changeFrequency: "monthly", priority: 0.3 }));
+}
+
 /** The new website's pages beside a vehicle (migrations 160 and 161), while each is on (GET /api/app/config's vehicle and
  *  value): buying a history report, booking an inspection, finding a mechanic, and Value my car once it can price enough.
  *  Off, each is left out. */

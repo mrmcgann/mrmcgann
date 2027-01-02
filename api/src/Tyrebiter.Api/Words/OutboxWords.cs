@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Reflection;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
@@ -94,6 +95,19 @@ public static partial class OutboxWords
     private static string Esc(string s) => s.Replace("&", "&amp;", StringComparison.Ordinal).Replace("<", "&lt;", StringComparison.Ordinal)
         .Replace(">", "&gt;", StringComparison.Ordinal).Replace("\"", "&quot;", StringComparison.Ordinal);
 
+    /// <summary>SCAM_WORDS.head: how a message's warning starts (migration 186).</summary>
+    public const string ScamHead = "Careful: this reads like a known scam.";
+
+    /// <summary>withWarningLink(): the warning's a paragraph of its own, right after what was written; an email that isn't on any page of ours (one
+    /// to a seller) says where to tell us as well (meta.warning, the warning's own number).</summary>
+    public static string WithWarningLink(Business b, string body, JsonObject? meta)
+    {
+        var id = meta?["warning"] is JsonValue v && v.GetValueKind() == System.Text.Json.JsonValueKind.Number && v.TryGetValue<long>(out var n) ? n : 0;
+        if (id is < 1 or > 9007199254740991) return body;
+        return string.Join("\n\n", body.Split("\n\n").SelectMany((p) => p.StartsWith(ScamHead, StringComparison.Ordinal)
+            ? new[] { p, $"If it is one, or it isn't, tell us: {b.SiteUrl}/account/warning/{id.ToString(CultureInfo.InvariantCulture)}" } : [p]));
+    }
+
     /// <summary>The site's address escaped for a regular expression, as the website escapes it.</summary>
     private static string RegexEscape(string s) => string.Concat(s.Select((c) => ".*+?^${}()|[]\\".Contains(c, StringComparison.Ordinal) ? "\\" + c : c.ToString()));
 
@@ -103,7 +117,9 @@ public static partial class OutboxWords
     {
         var site = JsRegex.Create($"({RegexEscape(b.SiteUrl)}/[^\\s<]*)");
         string Linkify(string t) => site.Replace(t, "<a href=\"$1\" style=\"color:#2F5BFF\">$1</a>");
-        string Paras(string t) => string.Concat(Paragraphs().Split(Esc(t)).Select((p) => $"<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">{Linkify(p)}</p>"));
+        string Paras(string t) => string.Concat(Paragraphs().Split(Esc(t)).Select((p) => p.StartsWith(ScamHead, StringComparison.Ordinal)
+            ? $"<p style=\"margin:0 0 14px;padding:14px 16px;border-radius:14px;background:#FFE9A8;font-size:16px;line-height:1.55;color:#1D1D1F\"><b>{ScamHead}</b>{p[ScamHead.Length..]}</p>"
+            : $"<p style=\"margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F\">{Linkify(p)}</p>"));
         var paras = Paras(body);
         if (cards is { Count: > 0 })
         {
@@ -114,7 +130,7 @@ public static partial class OutboxWords
         var button = !string.IsNullOrEmpty(link)
             ? $"<p style=\"margin:22px 0 6px\"><a href=\"{Esc(link)}\" style=\"display:inline-block;background:#2F5BFF;color:#FFFFFF;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:999px\">{Esc(linkLabel ?? "Open Tyrebiter")}</a></p>"
             : "";
-        return "<!doctype html><html><body style=\"margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif\">\n"
+        return $"<!doctype html><html lang=\"en-AU\"><head><meta charset=\"utf-8\"><title>{Esc(title)}</title></head>" + "<body style=\"margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif\">\n"
             + "<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:32px 16px\">\n"
             + "<table role=\"presentation\" width=\"100%\" style=\"max-width:560px;background:#FFFFFF;border-radius:20px\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"padding:32px 28px\">\n"
             + "<div style=\"font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px\">Tyrebiter<span style=\"color:#2F5BFF\">.</span></div>\n"
@@ -207,7 +223,7 @@ public static partial class OutboxWords
         var url = Url(b, r);
         var token = Optional.Contains(r.Kind) && !string.IsNullOrEmpty(r.UserId) ? sign($"u:{r.UserId}") : null;
         var manage = token is null ? null : $"{b.SiteUrl}/u/{token}";
-        var body = string.Join("\n\n", new[] { r.Body, EmailExtra(r.Meta), SafeLine(r) }.Where((x) => !string.IsNullOrEmpty(x)));
+        var body = string.Join("\n\n", new[] { WithWarningLink(b, r.Body, r.Meta), EmailExtra(r.Meta), SafeLine(r) }.Where((x) => !string.IsNullOrEmpty(x)));
         // the cards (Listings you might like by email) go after the first paragraph: in the text, each title (after its mark),
         // line and page
         var cards = MailCards(r.Meta);

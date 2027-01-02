@@ -251,12 +251,14 @@ struct SellerQuestionsBox: View {
             Text([showListing ? q.title : nil, Words.questionsAsked(Words.askedDay(q.at))].compactMap { $0 }.joined(separator: " · "))
                 .font(Txt.small).foregroundStyle(Palette.muted)
             Text(q.question).font(Txt.strong).foregroundStyle(Palette.ink)
+            if let warning = q.warning { ScamWarningView(warning: warning) }
             TextEditor(text: Binding(get: { text[q.id] ?? "" }, set: { text[q.id] = String($0.prefix(2000)) }))
                 .font(Txt.body)
                 .scrollContentBackground(.hidden)
                 .padding(8)
                 .frame(minHeight: 90)
                 .filled(Palette.card, radius: 14)
+                .fieldEdge()
                 .overlay(alignment: .topLeading) {
                     if typed.isEmpty {
                         Text(w["placeholder"]).font(Txt.body).foregroundStyle(Palette.muted).padding(.horizontal, 13).padding(.vertical, 16).allowsHitTesting(false)

@@ -7,6 +7,7 @@ enum Palette {
     static let panel = Color(hex: 0x1D1D20)
     static let panel2 = Color(hex: 0x2A2A2E)
     static let line = Color(hex: 0x38383E)
+    static let edge = Color(hex: 0x85858C)
     static let ink = Color(hex: 0xF5F5F7)
     static let ink2 = Color(hex: 0xD2D2D7)
     static let muted = Color(hex: 0xA1A1A6)

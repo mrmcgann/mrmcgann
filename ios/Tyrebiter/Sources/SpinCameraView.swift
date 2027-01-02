@@ -690,7 +690,7 @@ struct SpinOverlay: View {
     }
 
     private func say(_ text: String?) {
-        if let text, !text.isEmpty { UIAccessibility.post(notification: .announcement, argument: text) }
+        if let text, !text.isEmpty { aloud(text) }
     }
 
     private var ring: some View { ShutterRing(taker: taker, failed: failed, start: a["start"], stop: a["stop"], go: go) }
@@ -835,7 +835,7 @@ struct SpinLook: View {
         PillButton(title: p["first"], kind: .soft, wide: true) {
             first = frame
             set = true
-            UIAccessibility.post(notification: .announcement, argument: p["firstSet"])
+            aloud(p["firstSet"])
         }
         .disabled(busy)
         if set && frame == first { Text(p["firstSet"]).font(Txt.muted).foregroundStyle(Palette.muted) }

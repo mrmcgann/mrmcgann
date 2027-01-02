@@ -149,7 +149,7 @@ private struct LotPage: View {
         if open {
             Left(ends: bid.box.endsAt).font(Txt.strong).foregroundStyle(Palette.urgent)
             if !lot.isAsking, !lot.isBuyOnly, let tag = wrist.bidding.tag(side) {
-                Text(tag).font(Txt.label).foregroundStyle(side.leading ? Palette.brightInk : .white).padding(.horizontal, 10).padding(.vertical, 5)
+                Text(tag).font(Txt.label).foregroundStyle(Palette.brightInk).padding(.horizontal, 10).padding(.vertical, 5)
                     .background(side.leading ? Palette.mint : Palette.berry, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .privacySensitive()
             }

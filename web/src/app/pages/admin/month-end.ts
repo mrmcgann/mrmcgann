@@ -67,8 +67,8 @@ export class ReportTableView {
     .files a{display:flex;align-items:center;min-height:44px;font-weight:700}
     .log{list-style:none;margin:0;padding:0;display:grid;gap:10px;font-size:15px;line-height:1.5}
     details>summary{cursor:pointer;font-size:22px;font-weight:800;min-height:44px;display:flex;align-items:center}
-    details>summary::before{content:"+";display:inline-block;width:24px;font-weight:700}
-    details[open]>summary::before{content:"–"}
+    details>summary::before{content:"+";content:"+" / "";display:inline-block;width:24px;font-weight:700}
+    details[open]>summary::before{content:"–";content:"–" / ""}
   `,
   template: `
     <h1 class="d2">{{ w.heading }}</h1>
@@ -76,9 +76,9 @@ export class ReportTableView {
     <tb-staff-state [loading]="!page.data()" [failed]="page.failed()" (again)="page.load()" />
     @if (page.data(); as d) {
       <nav class="pill-row" [attr.aria-label]="w.title" data-testid="month-nav">
-        @if (d.first && d.month > d.first) { <a class="pill pill-soft" [routerLink]="[]" [queryParams]="{ m: step(d.month, -1) }" [attr.aria-label]="w.earlier" data-testid="month-earlier">‹ {{ month(step(d.month, -1)) }}</a> }
+        @if (d.first && d.month > d.first) { <a class="pill pill-soft" [routerLink]="[]" [queryParams]="{ m: step(d.month, -1) }" [attr.aria-label]="month(step(d.month, -1)) + ', ' + w.earlier" data-testid="month-earlier"><span aria-hidden="true">‹</span> {{ month(step(d.month, -1)) }}</a> }
         <span class="pill" style="background:var(--ink);color:#FFFFFF" aria-current="page">{{ month(d.month) }}</span>
-        @if (d.month < d.last) { <a class="pill pill-soft" [routerLink]="[]" [queryParams]="{ m: step(d.month, 1) }" [attr.aria-label]="w.later" data-testid="month-later">{{ month(step(d.month, 1)) }} ›</a> }
+        @if (d.month < d.last) { <a class="pill pill-soft" [routerLink]="[]" [queryParams]="{ m: step(d.month, 1) }" [attr.aria-label]="month(step(d.month, 1)) + ', ' + w.later" data-testid="month-later">{{ month(step(d.month, 1)) }} <span aria-hidden="true">›</span></a> }
       </nav>
       @if (said(); as s) { <div class="notice ok" role="status" data-testid="month-said">{{ s }}</div> }
 

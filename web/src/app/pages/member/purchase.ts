@@ -10,10 +10,12 @@ import { errorText } from '../../core/errors';
 import { FeedbackBox, type SaleFeedbackView } from '../../shared/feedback-box';
 import { DeliveryDraft, DeliveryPick, DeliveryTotal } from '../../shared/delivery-pick';
 import { SaleCourier } from '../../shared/sale-courier';
+import { ScamWarning } from '../../shared/scam-warning';
 import { BackgroundCheck } from '../../shared/background-check';
 import { ARRANGE_WORDS, CANCEL_WORDS, DELIVERY_WORDS, cancelLine, cancelledLine, refundLine, sendByLine, shipToLine, shippingCell, trackingLine, type CombineWith, type DeliveryChoice, type ShipTo } from '@/lib/shipping';
 import { DISPUTE_WORDS, disputeLine } from '@/lib/disputes';
 import type { CourierBooking, CourierCan } from '@/lib/courier';
+import type { MessageWarning } from '@/lib/scamWords';
 import { BACKGROUND, BACKGROUND_SALE, type SaleBackground } from '@/lib/background';
 import { FELL_THROUGH_BUYER, FELL_THROUGH_LIMITS, fellThroughBuyerLines, fellThroughCancelledLine, fellThroughNoteProblem, type FellThroughView } from '@/lib/fellThrough';
 import { moneyAuto } from '@/lib/format';
@@ -59,6 +61,8 @@ type Purchase = {
   problem?: FellThroughView | null;
   /** a vehicle's background check, with its whole VIN (migration 157: sale_background()); null for anything else */
   background?: SaleBackground | null;
+  /** the seller's note about the shipping reads like a known scam (migration 186) */
+  note_warning?: MessageWarning | null;
 };
 
 /**
@@ -68,7 +72,7 @@ type Purchase = {
  */
 @Component({
   selector: 'tb-purchase-page',
-  imports: [RouterLink, FeedbackBox, DeliveryPick, DeliveryTotal, BackgroundCheck, SaleCourier],
+  imports: [RouterLink, FeedbackBox, DeliveryPick, DeliveryTotal, BackgroundCheck, SaleCourier, ScamWarning],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="wrap" style="max-width:820px">
@@ -77,9 +81,9 @@ type Purchase = {
         @let c = d.contacts;
         <section style="display:flex;flex-direction:column;gap:24px">
           <a class="more" style="font-size:16px" routerLink="/account" fragment="invoices">‹ {{ w.back }}</a>
-          <h1 class="d2" style="font-size:clamp(36px,5vw,60px)">{{ d.lot.title }}.</h1>
+          <h1 class="d2" style="font-size:clamp(36px,5vw,60px)"><span class="sr-only">Your purchase: </span>{{ d.lot.title }}.</h1>
           <div class="soft white" style="border:1px solid var(--line);padding:28px;gap:8px" data-testid="purchase-record">
-            <b style="font-size:20px">{{ w.record(p.ref) }}</b>
+            <h2 class="boxh" style="font-size:20px">{{ w.record(p.ref) }}</h2>
             <span data-testid="purchase-bought">{{ (p.quantity || 1) > 1 && p.unit_price != null ? w.boughtSome(who(), p.quantity!, p.unit_price, p.price) : w.bought(who(), p.price) }}</span>
             <span class="hint">{{ w.gst(d.lot.gst_status === 'inc') }} Listing #{{ p.lot_id }}. <a class="blue" [routerLink]="['/lot', p.lot_id]">See the listing</a>.</span>
           </div>
@@ -87,7 +91,7 @@ type Purchase = {
           <!-- the seller says it isn't going ahead (migration 142, the reference site's way): what they say, and the buyer's answer -->
           @if (fellThrough(); as ft) {
             <div class="soft" [style.background]="ft.ask ? 'var(--sun)' : null" style="gap:10px" role="status" data-testid="purchase-fell-through">
-              <b style="font-size:20px">{{ ft.title }}</b>
+              <h2 class="boxh" style="font-size:20px">{{ ft.title }}</h2>
               @for (l of ft.lines; track $index) { <span [attr.data-testid]="'fell-through-line-' + $index">{{ l }}</span> }
               @if (ft.ask) {
                 @switch (answering()) {
@@ -124,11 +128,12 @@ type Purchase = {
           <!-- how they're getting it (migration 90): chosen as they bought, or chosen here once -->
           @if (c && p.status !== 'cancelled' && (c.delivery || (awaiting() && c.choices?.length))) {
             <div class="soft" style="gap:10px" data-testid="purchase-delivery">
-              <b>{{ dw.heading }}</b>
+              <h2 class="boxh">{{ dw.heading }}</h2>
               @if (c.delivery; as dl) {
                 <span data-testid="delivery-chosen">{{ dl.label }}</span>
                 @if (dl.kind === 'combine' && dl.with) { <span class="muted" data-testid="delivery-combined">{{ dw.combineWith(dl.with_title || '', dl.with, '') }}</span> }
                 @if (cell(); as sc) { <span><span class="muted">{{ dw.shipping }}: </span><b data-testid="delivery-shipping">{{ sc }}</b></span> }
+                @if (data()?.note_warning; as note) { <tb-scam-warning [warning]="note" /> }
                 @if (c.ship_to) { <span class="hint" style="margin:0"><span class="muted">{{ dw.sendTo }}: </span>{{ line(c.ship_to) }}</span> }
                 <!-- the day it's to be sent by, and once it's sent, how (migration 93) -->
                 @if (c.courier && c.courier.status !== 'cancelled' && c.courier.status !== 'failed') {
@@ -180,13 +185,13 @@ type Purchase = {
           @if (awaiting() && d.background; as bg) {
             @if (bg.stolen) {
               <div class="notice bad" style="display:flex;flex-direction:column;gap:6px;margin:0" role="alert" data-testid="purchase-stolen">
-                <b style="font-size:20px">{{ bgw.stolenYes }}</b>
+                <h2 class="boxh" style="font-size:20px">{{ bgw.stolenYes }}</h2>
                 <span>{{ bs.stolen }}</span>
                 <a class="blue" routerLink="/contact" style="font-weight:700">{{ bs.contact }} ›</a>
               </div>
             }
             <div class="soft" style="gap:14px" data-testid="purchase-background">
-              <b style="font-size:20px">{{ bg.stolen ? bgw.title : bs.title }}</b>
+              <h2 class="boxh" style="font-size:20px">{{ bg.stolen ? bgw.title : bs.title }}</h2>
               @if (!bg.stolen) { <span>{{ bs.lead }}</span> }
               @if (bg.vin) { <span><span class="muted">{{ bs.vin }}: </span><b style="overflow-wrap:anywhere" data-testid="purchase-vin">{{ bg.vin }}</b></span> }
               @else if (!bg.stolen) { <span data-testid="purchase-no-vin">{{ bs.noVin }}</span> }
@@ -197,7 +202,7 @@ type Purchase = {
 
           @if (awaiting() && !d.background?.stolen && (c?.pay || c?.arrange)) {
             <div class="soft" style="background:var(--sun);gap:14px" data-testid="pay-seller">
-              <b style="font-size:22px;letter-spacing:-0.02em">{{ w.pay(who(), c?.total ?? p.price, p.due_at) }}</b>
+              <h2 class="boxh" style="font-size:22px;letter-spacing:-0.02em">{{ w.pay(who(), c?.total ?? p.price, p.due_at) }}</h2>
               <!-- into the seller's account, or (migration 150) the way the two of them agree -->
               @if (c?.pay; as pay) {
               <!-- the account's changed since they bought it: ring the seller first (migration 181) -->
@@ -270,7 +275,7 @@ type Purchase = {
           }
         </section>
       } @else if (missing()) {
-        <div class="empty" style="margin:80px 0"><b>We couldn't find that purchase.</b><a class="btn btn-blue" routerLink="/account" fragment="invoices">{{ w.back }}</a></div>
+        <div class="empty" style="margin:80px 0"><h1 class="boxh">We couldn't find that purchase.</h1><a class="btn btn-blue" routerLink="/account" fragment="invoices">{{ w.back }}</a></div>
       } @else {
         <div class="card" style="min-height:420px;background:var(--panel);border-radius:32px;margin:80px 0" aria-busy="true"></div>
       }

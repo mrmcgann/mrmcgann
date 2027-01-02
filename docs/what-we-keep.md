@@ -119,6 +119,7 @@ without the database, has neither.
 | Our team's notes about a member | `member_notes` | Until the account's deleted; 2 years after, if we closed it (`member_notes_prune()`) |
 | What's found under Linked accounts, and the risk score | `member_patterns` `member_risks` | 2 years after somebody's said it's fine; the score with the account (`patterns_prune()` `risk_on_profile_gone()`) |
 | What the automatic checks found | `screen_checks` `screen_samples` | 12 months (`screen_prune()`) |
+| Which messages read like a known scam, and what whoever they were written to said about it: never the words | `message_warnings` | 12 months, or either account's deleted (`message_warnings_prune()` `message_warnings_forget()`) |
 | What's waiting on our team, and who's on it | `queue_claims` `queue_waits` | 25 months, and never whose it was (`queue_waits_prune()`) |
 
 ## Our own team

@@ -70,7 +70,7 @@ export const ONCALL_PAGE = {
   rotaTitle: "The rota",
   rotaLead: "Add shifts a week or two ahead. One person is on call at a time, with a backup if you like. Times are Brisbane time.",
   noShifts: "Nobody's on the rota.",
-  columns: ["", "Who", "From", "Until", ""],
+  columns: ["On call as", "Who", "From", "Until", ""],
   nowTag: "On now",
   overTag: "Ended",
   end: "End it now",

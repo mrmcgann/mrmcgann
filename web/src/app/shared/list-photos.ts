@@ -26,7 +26,7 @@ export type ListPhoto = { id: string; path: string; sort: number };
   host: { style: 'display:contents' },
   template: `
     <div class="li-sec">
-      <h2 class="d3">{{ w.photos }}</h2>
+      <h2 class="d3"><span class="sr-only">{{ where() }}</span>{{ w.photos }}</h2>
       <p class="muted" style="margin:0">{{ w.photosLine(max(), one(), parts()) }}</p>
       <div class="li-photos" data-testid="li-photos">
         @for (ph of photos(); track ph.id; let i = $index; let last = $last) {
@@ -34,9 +34,9 @@ export type ListPhoto = { id: string; path: string; sort: number };
             <img [tbPhoto]="site.photo(ph.path)" photoSizes="(max-width: 640px) 50vw, 240px" [alt]="'Photo ' + (i + 1)" />
             @if (i === 0) { <span class="li-cover">{{ w.cover }}</span> }
             <span class="li-photo-acts">
-              <button type="button" (click)="move(i, -1)" [disabled]="i === 0" aria-label="Move earlier">‹</button>
-              <button type="button" (click)="move(i, 1)" [disabled]="last" aria-label="Move later">›</button>
-              <button type="button" (click)="remove(ph)" aria-label="Remove" [attr.data-testid]="'li-photo-remove-' + i">✕</button>
+              <button type="button" (click)="move(i, -1)" [disabled]="i === 0" [attr.aria-label]="'Move photo ' + (i + 1) + ' earlier'">‹</button>
+              <button type="button" (click)="move(i, 1)" [disabled]="last" [attr.aria-label]="'Move photo ' + (i + 1) + ' later'">›</button>
+              <button type="button" (click)="remove(ph)" [attr.aria-label]="'Remove photo ' + (i + 1)" [attr.data-testid]="'li-photo-remove-' + i">✕</button>
             </span>
           </figure>
         }
@@ -48,6 +48,7 @@ export type ListPhoto = { id: string; path: string; sort: number };
       </div>
       <input #file type="file" accept="image/*" multiple hidden (change)="add($any($event.target).files)" data-testid="li-photo-input" />
       @if (err()) { <div class="notice bad" role="alert">{{ err() }}</div> }
+      <span class="sr-only" role="status" data-testid="li-photo-said">{{ said() }}</span>
       <span class="hint">{{ w.photosPrivacy }}</span>
     </div>
     <div class="li-sec" data-testid="li-video">
@@ -84,6 +85,10 @@ export class ListPhotos {
   readonly lotId = input.required<number>();
   readonly initial = input<ListPhoto[]>([]);
   readonly max = input(10);
+  /** what's just been done to the photos, for somebody who can't see them change */
+  readonly said = signal('');
+  /** which step this is, for somebody who can't see them */
+  readonly where = input('');
   readonly category = input('');
   /** its YouTube video's id, and whether this seller has a store on show (a part's video is a store's) */
   readonly video = input<string | null | undefined>(null);
@@ -154,6 +159,7 @@ export class ListPhotos {
         body.append('file', blob, 'photo.jpg');
         const d = await firstValueFrom(this.api.post<{ photo: ListPhoto }>('/api/listings/photos', body));
         this.photos.update((x) => [...x, d.photo]);
+        this.said.set(`Photo ${this.photos().length} added.`);
       } catch (x) {
         this.err.set(x instanceof Error && !('status' in x) ? x.message || this.w.photoUnreadable : errorText(x, this.w.photoFailed));
         break;
@@ -169,7 +175,9 @@ export class ListPhotos {
   async remove(ph: ListPhoto) {
     try {
       await firstValueFrom(this.api.request('DELETE', '/api/listings/photos', { lotId: this.lotId(), id: ph.id }));
+      const n = this.photos().indexOf(ph) + 1;
       this.photos.update((x) => x.filter((y) => y.id !== ph.id));
+      this.said.set(`Photo ${n} removed. ${this.photos().length ? `${this.photos().length} left` : 'None left'}.`);
     } catch (x) {
       this.err.set(errorText(x));
     }
@@ -181,6 +189,7 @@ export class ListPhotos {
     if (j < 0 || j >= next.length) return;
     [next[i], next[j]] = [next[j], next[i]];
     this.photos.set(next);
+    this.said.set(`Photo ${i + 1} is photo ${j + 1} now${j ? '' : ', the cover'}.`);
     await firstValueFrom(this.api.request('PUT', '/api/listings/photos', { lotId: this.lotId(), order: next.map((x) => x.id) })).catch(() => undefined);
   }
 }

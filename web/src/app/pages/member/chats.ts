@@ -38,7 +38,7 @@ interface MyChats { unread: number; chats: ChatLine[] }
     .mc-row.unread .mc-last{color:var(--ink);font-weight:700}
     .mc-side{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
     .mc-when{font-size:12px;color:var(--muted);white-space:nowrap}
-    .mc-n{min-width:22px;height:22px;padding:0 7px;border-radius:11px;background:var(--blue);color:#FFFFFF;font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
+    .mc-n{min-width:22px;height:22px;padding:0 7px;border-radius:11px;background:var(--blue-fill);color:#FFFFFF;font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
     .mc-ended{font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:var(--panel2);color:var(--ink2)}
     .mc-pane{padding:20px;border-radius:24px;background:var(--panel);position:sticky;top:96px;min-width:0}
     .mc-back{display:none;font-weight:700;margin-bottom:12px}

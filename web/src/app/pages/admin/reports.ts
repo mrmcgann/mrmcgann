@@ -31,7 +31,7 @@ export interface StaffReport {
       @if (rows.length || !only()) {
       <div class="admin-card" style="overflow-x:auto">
         @if (!rows.length) { <p class="muted" style="margin:0">{{ w.none }}</p> } @else {
-          <table class="table" data-testid="reports-table"><thead><tr>@for (c of w.columns; track $index) { <th>{{ c }}</th> }</tr></thead>
+          <table class="table" data-testid="reports-table"><thead><tr>@for (c of w.columns; track $index) { <th>{{ c }}@if (!c) {<span class="sr-only">What you can do</span>}</th> }</tr></thead>
             <tbody>@for (r of rows; track r.id) {
               <tr [attr.data-testid]="'report-' + r.id">
                 <td><b>{{ r.type }}</b>@if (r.details) {<br />{{ r.details }}}<br /><span class="muted">{{ when(r.created_at) }}</span></td>

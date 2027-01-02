@@ -364,7 +364,7 @@ const SHOWN = 30;
         @if (h.imports.length) {
           <div class="dl-table-wrap">
             <table class="table su-table su-history">
-              <thead><tr>@for (c of w.historyHead; track c; let i = $index) { <th [class.n]="i > 1">{{ c }}</th> }<th></th></tr></thead>
+              <thead><tr>@for (c of w.historyHead; track c; let i = $index) { <th [class.n]="i > 1">{{ c }}</th> }<th><span class="sr-only">What you can do</span></th></tr></thead>
               <tbody>
                 @for (i of h.imports; track i.id) {
                   <tr>

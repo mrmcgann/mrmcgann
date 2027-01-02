@@ -19,13 +19,13 @@ import { Tick } from './tick';
         <ol style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;position:relative" data-testid="join-steps">
           @for (s of steps(); track s[0]; let i = $index) {
             <li style="display:flex;gap:14px;align-items:center;padding:12px 16px;border-radius:18px"
-                [style.background]="s[0] === step() ? '#FFFFFF' : 'rgba(255,255,255,.12)'" [style.color]="s[0] === step() ? '#1D1D1F' : '#FFFFFF'"
+                [style.background]="s[0] === step() ? '#FFFFFF' : 'rgba(11,22,80,.22)'" [style.color]="s[0] === step() ? '#1D1D1F' : '#FFFFFF'"
                 [attr.aria-current]="s[0] === step() ? 'step' : null">
-              <span style="width:32px;height:32px;border-radius:16px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-weight:800;color:#1D1D1F"
-                    [style.background]="done().includes(s[0]) ? 'var(--mint)' : s[0] === step() ? 'var(--sun)' : 'rgba(255,255,255,.2)'">
+              <span style="width:32px;height:32px;border-radius:16px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-weight:800"
+                    [style.color]="done().includes(s[0]) || s[0] === step() ? '#1D1D1F' : '#FFFFFF'" [style.background]="done().includes(s[0]) ? 'var(--mint)' : s[0] === step() ? 'var(--sun)' : 'rgba(11,22,80,.3)'">
                 @if (done().includes(s[0])) { <tb-tick /> } @else { {{ i + 1 }} }
               </span>
-              <span style="display:flex;flex-direction:column"><b>{{ s[1] }}</b><span style="font-size:13px;opacity:.85">{{ s[2] }}</span></span>
+              <span style="display:flex;flex-direction:column"><b>{{ s[1] }}</b><span style="font-size:13px">{{ s[2] }}</span></span>
             </li>
           }
         </ol>

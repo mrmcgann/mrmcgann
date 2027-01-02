@@ -57,9 +57,69 @@ public sealed partial class PaperApiTests(ApiFactory api)
             using var plain = new MemoryStream();
             z.CopyTo(plain);
             foreach (Match t in Shown().Matches(Encoding.ASCII.GetString(plain.ToArray())))
-                texts.Add(new string([.. Convert.FromHexString(t.Groups[1].Value).Select((b) => b switch { 0x96 => (char)0x2013, 0x97 => (char)0x2014, _ => (char)b })]));
+                texts.Add(Words(t.Groups[1].Value));
         }
         return texts;
+    }
+
+    // (each is drawn with a space after it, so that two beside each other aren't read as one word)
+    private static string Words(string hex)
+    {
+        Assert.EndsWith("20", hex, StringComparison.Ordinal);
+        return new string([.. Convert.FromHexString(hex[..^2]).Select((b) => b switch { 0x96 => (char)0x2013, 0x97 => (char)0x2014, _ => (char)b })]);
+    }
+
+    [GeneratedRegex(@"/P <</MCID (\d+)>> BDC\nBT\n[^<]*<([0-9A-F]*)> Tj\nET\nEMC\n")]
+    private static partial Regex Piece();
+
+    [GeneratedRegex(@"/Pg (\d+) 0 R /MCID (\d+)")]
+    private static partial Regex PieceOf();
+
+    [GeneratedRegex(@"(\d+) 0 R")]
+    private static partial Regex Reference();
+
+    /// <summary>
+    /// What somebody's screen reader reads out of one, in order: "H1 Tax invoice", "P Invoice LF-00001 Issued 1 January 2027"… It follows what the PDF says each
+    /// piece is, and fails when one of them is nobody's, or two things'.
+    /// </summary>
+    internal static List<string> PdfReadOut(byte[] pdf)
+    {
+        var raw = Encoding.Latin1.GetString(pdf);
+        int At(int n) => raw.IndexOf($"\n{n} 0 obj\n", StringComparison.Ordinal) + $"\n{n} 0 obj\n".Length;
+        string Body(int n) => raw[At(n)..raw.IndexOf("\nendobj", At(n), StringComparison.Ordinal)];
+        int To(string body, string key) => int.Parse(Regex.Match(body, $@"{Regex.Escape(key)} (\d+) 0 R").Groups[1].Value, CultureInfo.InvariantCulture);
+        IEnumerable<int> List(string body, string key) => Reference().Matches(Regex.Match(body, $@"{Regex.Escape(key)} \[([^\]]*)\]").Groups[1].Value).Select((m) => int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture));
+        var catalogue = Body(1);
+        foreach (var said in (string[])["/Lang (en-AU)", "/MarkInfo << /Marked true >>", "/DisplayDocTitle true"]) Assert.Contains(said, catalogue, StringComparison.Ordinal);
+
+        // each page's pieces
+        var pieces = new Dictionary<(int Page, int Piece), string>();
+        foreach (var page in List(Body(2), "/Kids"))
+        {
+            var drawing = raw.IndexOf($"\n{To(Body(page), "/Contents")} 0 obj\n", StringComparison.Ordinal);
+            var head = StreamHead().Match(raw, drawing);
+            using var z = new ZLibStream(new MemoryStream(pdf, head.Index + head.Length, int.Parse(head.Groups[1].Value, CultureInfo.InvariantCulture)), CompressionMode.Decompress);
+            using var plain = new MemoryStream();
+            z.CopyTo(plain);
+            foreach (Match m in Piece().Matches(Encoding.ASCII.GetString(plain.ToArray()))) pieces.Add((page, int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture)), Words(m.Groups[2].Value));
+        }
+
+        // and the headings and paragraphs they make
+        int top = To(catalogue, "/StructTreeRoot"), document = To(Body(top), "/K");
+        Assert.Contains("/S /Document", Body(document), StringComparison.Ordinal);
+        var read = new List<string>();
+        foreach (var part in List(Body(document), "/K"))
+        {
+            var body = Body(part);
+            read.Add(Regex.Match(body, @"/S /(\w+)").Groups[1].Value + " " + string.Join(' ', PieceOf().Matches(body).Select((m) =>
+            {
+                var at = (int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture), int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture));
+                Assert.True(pieces.Remove(at, out var words), $"{at} is in two things");
+                return words!;
+            })));
+        }
+        Assert.True(pieces.Count == 0, $"never read out: {string.Join(" | ", pieces.Values)}");
+        return read;
     }
 
     private static async Task<string?> ErrorOf(HttpResponseMessage r) => (string?)JsonNode.Parse(await r.Content.ReadAsStringAsync())?["error"];
@@ -98,7 +158,14 @@ public sealed partial class PaperApiTests(ApiFactory api)
         var reference = $"LF-{fee:D5}";
         Assert.Equal($"inline; filename=\"Tyrebiter-{reference}.pdf\"", paid.Content.Headers.ContentDisposition?.ToString());
         Assert.True(paid.Headers.CacheControl is { Private: true, NoStore: true });
-        var texts = PdfTexts(await paid.Content.ReadAsByteArrayAsync());
+        var file = await paid.Content.ReadAsByteArrayAsync();
+        var texts = PdfTexts(file);
+        // read out in order: who it's billed to, then what for, though they're beside each other on the page; and what each line comes to with its words
+        var read = PdfReadOut(file);
+        Assert.StartsWith("P Tyrebiter ", read[0], StringComparison.Ordinal);
+        Assert.Equal(["H1 Tax invoice", $"P Invoice {reference} Issued 1 January 2027", $"P Billed to Pat Paper paper.seller", $"P Service Listing on Tyrebiter Paper Test Tinnie Listing #{lot}, Cleveland, QLD",
+            "P Listing: Standard + Highlight $12.95", "P Total (AUD, includes GST) $12.95", "P GST included $1.18", "P Status PAID 1 January 2027"],
+            read.Skip(3).Take(8).Select((x) => x.Split(".seller.")[0] + (x.Contains(".seller.", StringComparison.Ordinal) ? ".seller" : "")));
         foreach (var said in new[] { "Tax invoice", $"Invoice {reference}", "Issued 1 January 2027", "Pat Paper", "Listing on Tyrebiter", "Paper Test Tinnie",
             $"Listing #{lot}, Cleveland, QLD", "Listing: Standard + Highlight", "$12.95", "$1.18", "PAID 1 January 2027" })
             Assert.Contains(said, texts);

@@ -264,6 +264,8 @@ export function errorWords(message: string | undefined): { text: string; unexpec
     "autopay",
     // live chat (migration 137): starting one, writing in it, sharing details, reporting it, and a business's settings
     "live_chat",
+    // a message that reads like a scam (migration 186)
+    "message_warning",
     // a business's online shop (migration 139): connecting it, its settings, its products and disconnecting it
     "online_shop",
     // API applications (migration 140): registering one, changing it, its secret, deleting it, and stopping one allowed

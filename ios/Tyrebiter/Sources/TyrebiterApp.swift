@@ -1,5 +1,6 @@
 import SwiftUI
 import TyrebiterKit
+import UIKit
 
 /// Tyrebiter for iPhone and iPad: native, in Swift with SwiftUI (the way the reference site builds its iOS app).
 @main
@@ -21,6 +22,7 @@ struct TyrebiterApp: App {
         // why it stopped the last time, if it did, before anything else of this time's
         CrashWatch.shared.start(app.api)
         PrivateScreens.shared.watch()
+        Txt.heavier = UIAccessibility.isBoldTextEnabled
         let member = MemberSession(api: app.api)
         app.fresh.content = { over in AnyView(FreshStage(over: over).environment(app).environment(member).tint(Palette.blue)) }
         _app = State(initialValue: app)
@@ -52,6 +54,9 @@ struct TyrebiterApp: App {
                     delegate.connect(member: member, nav: nav)
                     await member.start()
                     await Push.refresh()
+                }
+                .onReceive(NotificationCenter.default.publisher(for: UIAccessibility.boldTextStatusDidChangeNotification)) { _ in
+                    Txt.heavier = UIAccessibility.isBoldTextEnabled
                 }
                 // the cards' prices follow what's on the screen only while somebody's looking
                 .onChange(of: phase, initial: true) { app.cards.active = phase == .active }

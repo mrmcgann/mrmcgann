@@ -1,0 +1,104 @@
+# Everybody can use it: a robot goes round every page of the website in a real browser as somebody would who can't see it, can't use a mouse, needs it big or
+# can't have it moving, and does what people come here for with a keyboard alone (tests/access/README.md). Whatever it finds fails the change.
+name: Everybody can use it
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/access.yml
+      - src/lib/**
+      - tests/access/**
+      - "!tests/access/README.md"
+      - tests/attacks/browser.mjs
+      - tests/attacks/people.mjs
+      - tests/attacks/stage.mjs
+      - tests/attacks/world.mjs
+      - tests/updates/db.sh
+      - web/**
+      - "!web/README.md"
+  pull_request:
+    paths:
+      - .github/workflows/access.yml
+      - src/lib/**
+      - tests/access/**
+      - "!tests/access/README.md"
+      - tests/attacks/browser.mjs
+      - tests/attacks/people.mjs
+      - tests/attacks/stage.mjs
+      - tests/attacks/world.mjs
+      - tests/updates/db.sh
+      - web/**
+      - "!web/README.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: access-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  access:
+    name: Everybody can use it, ${{ matrix.part }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1 of 3, 2 of 3, 3 of 3, with a keyboard alone]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      UPDATES_WORK: /tmp/updates
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            web/package-lock.json
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          dotnet-version: 10.0.x
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm ci --ignore-scripts --no-audit --no-fund && npx ng build
+        working-directory: web
+      - run: dotnet build src/Tyrebiter.Api
+        working-directory: api
+      - name: A made-up Tyrebiter for them
+        run: bash tests/updates/db.sh
+      - name: Go round
+        env:
+          PART: ${{ matrix.part }}
+        run: |
+          set -o pipefail
+          case "$PART" in
+            "with a keyboard alone") what=--journeys ;;
+            *) what="--part=${PART/ of //}" ;;
+          esac
+          node --experimental-strip-types --no-warnings tests/access/robot.mjs "$what" 2>&1 | tee "$RUNNER_TEMP/said.txt"
+      - name: What it found
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: access, ${{ matrix.part }}
+          path: |
+            ${{ runner.temp }}/said.txt
+            web/dist/access/found.json
+          retention-days: 14

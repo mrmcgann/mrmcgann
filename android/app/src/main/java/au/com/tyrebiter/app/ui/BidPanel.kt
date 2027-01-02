@@ -42,12 +42,10 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
@@ -509,7 +507,7 @@ fun BidPanel(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifi
                 else -> Tag("Reserve not met", C.sun)
             }
             if (!model.ended) {
-                words.tag(side)?.let { if (side.leading) Tag(it, C.mint) else Tag(it, C.berry, ink = Color.White) }
+                words.tag(side)?.let { if (side.leading) Tag(it, C.mint) else Tag(it, C.berry) }
             }
         }
         if (lot.hasReserve && !v.reserveMet && !model.ended) Text(buy.reserveNote, style = T.small)
@@ -522,7 +520,7 @@ fun BidPanel(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifi
                     LitUp(model.moves) {
                         Text(Words.money(model.box.shownPrice), style = T.d2.copy(fontSize = 34.sp))
                         // and for who can't see it move
-                        Box(Modifier.matchParentSize().semantics { liveRegion = LiveRegionMode.Polite; contentDescription = model.said })
+                        Aloud(model.said)
                     }
                 }
             }
@@ -565,7 +563,7 @@ fun BidPanel(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifi
             if (model.myMax != null) {
                 if (model.withdrawing) {
                     Filled(C.panel, Modifier.fillMaxWidth(), round = Shape.field, pad = PaddingValues(14.dp)) {
-                        Text(buy.bid["withdrawAsk"], style = T.muted.copy(color = C.ink))
+                        Asked(buy.bid["withdrawAsk"], style = T.muted.copy(color = C.ink))
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             PillButton("Withdraw it", ::withdraw, kind = ButtonKind.Danger, enabled = !model.busy, height = 42.dp)
                             PillButton("Keep it", { model.withdrawing = false }, kind = ButtonKind.White, height = 42.dp)
@@ -767,7 +765,7 @@ fun rememberCountdownTo(end: Instant?): String {
 @Composable
 fun MoneyField(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, hint: String? = null) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(label, style = T.label)
+        FieldLabel(label)
         TextField(
             value = value, onValueChange = onChange, singleLine = true,
             prefix = { Text("$", style = T.h.copy(fontSize = 20.sp, color = C.muted)) },
@@ -778,7 +776,7 @@ fun MoneyField(label: String, value: String, onChange: (String) -> Unit, modifie
                 focusedContainerColor = C.soft, unfocusedContainerColor = C.soft,
                 focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, cursorColor = C.blue,
             ),
-            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).semantics { contentDescription = label },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).fieldEdge().called(label),
         )
         if (!hint.isNullOrEmpty()) Text(hint, style = T.small)
     }

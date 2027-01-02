@@ -573,7 +573,7 @@ fun SpinLook(
         if (pictures.count > 0 && !pictures.ready) Text(shared.words.spin("loading", mapOf("pct" to pictures.part.toString())), style = T.small)
         if (timed) CheckRow(p["otherWay"], reverse) { reverse = !reverse }
         PillButton(p["first"], { first = frame; set = true }, Modifier.fillMaxWidth(), kind = ButtonKind.Soft, enabled = !busy)
-        if (set && frame == first) Text(p["firstSet"], style = T.muted, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        if (set && frame == first) Said(p["firstSet"], T.muted)
         if (blur != null) {
             CheckRow(w.blur["tick"], blurred) { blurred = !blurred }
             Text(w.blur["how"], style = T.small)

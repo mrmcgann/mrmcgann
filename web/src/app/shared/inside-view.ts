@@ -61,7 +61,7 @@ interface Gl {
     .iv-box{position:relative;border-radius:inherit}
     .iv.editing{cursor:crosshair}
     .iv-dots{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:inherit}
-    .iv-dot{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;padding:0;border:3px solid #FFFFFF;border-radius:50%;background:var(--blue);color:#FFFFFF;font:800 13px/24px inherit;
+    .iv-dot{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;padding:0;border:3px solid #FFFFFF;border-radius:50%;background:var(--blue-fill);color:#FFFFFF;font:800 13px/24px inherit;
       text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.4);pointer-events:auto;cursor:pointer}
     .iv-dot.damage{background:var(--urgent)}
     .iv-dot.draft{background:#FFFFFF;color:var(--ink);border-color:var(--ink);pointer-events:none}

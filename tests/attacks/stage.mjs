@@ -34,7 +34,8 @@ const PASSWORD = 'the-old-blue-hilux-1994';
 export const BREACHED = ['Password123!', 'tyrebiter2026', 'qwertyuiop1', 'iloveyou2024', 'letmein-please', 'football1234'];
 
 export class Stage {
-  static async make(log = () => undefined) {
+  /** @param more for a stage that isn't the live site (tests/access): what kind it is, settings of its own for the API and the website, and where both are told the API is */
+  static async make(log = () => undefined, more = {}) {
     await free(DOOR, EDGE, API, LIVE, WEB, OUT);
     const s = new Stage();
     s.say = log;
@@ -47,9 +48,10 @@ export class Stage {
     await c.end();
     s.certs = certificates(`${WORK}/certs`, ['localhost', ...HOSTS]);
     s.world = await new World({ certs: s.certs, breached: BREACHED }).start(OUT);
+    const kind = more.kind ?? 'Production';
     const line = (user) => `Host=${PG.host};Port=${PG.port};Username=${user};Database=${DB}`;
     const out = { HTTPS_PROXY: `http://127.0.0.1:${OUT}`, HTTP_PROXY: `http://127.0.0.1:${OUT}`, https_proxy: '', http_proxy: '', ALL_PROXY: '', NO_PROXY: '127.0.0.1,localhost', no_proxy: '127.0.0.1,localhost', SSL_CERT_FILE: s.certs.maker, SSL_CERT_DIR: `${WORK}/certs/none` };
-    const env = (more) => ({ ...process.env, ...out, ASPNETCORE_ENVIRONMENT: 'Production', Logging__LogLevel__Default: 'Warning', DOTNET_gcServer: '0', DOTNET_TieredPGO: '0', RELEASE: 'a'.repeat(40), ...more });
+    const env = (more) => ({ ...process.env, ...out, ASPNETCORE_ENVIRONMENT: kind, Logging__LogLevel__Default: 'Warning', DOTNET_gcServer: '0', DOTNET_TieredPGO: '0', RELEASE: 'a'.repeat(40), ...more });
     execFileSync('dotnet', [DLL, 'migrate'], { cwd: path.dirname(DLL), env: env({ ConnectionStrings__Database: line(PG.user) }), stdio: 'ignore' });
     s.db = new pg.Client({ ...PG, database: DB });
     await s.db.connect();
@@ -63,12 +65,22 @@ export class Stage {
       Auth__Provider: 'own', Auth__SigningKey: signing, Auth__FactorKey: s.secrets.factor, Vault__Key: s.secrets.vault, Links__Secret: s.secrets.links, Watch__Secret: s.secrets.watch, Alarms__Secret: s.secrets.alarms, Shops__TokenKey: s.secrets.shops,
       Resend__ApiKey: 'a-stand-in', Email__From: 'Tyrebiter <hello@localhost>', Twilio__AccountSid: 'ACrehearsal', Twilio__AuthToken: 'a-stand-in', Twilio__VerifySid: 'VArehearsal', Twilio__MessagingServiceSid: 'MGrehearsal',
       Supabase__Url: 'https://photos.rehearsal.test', Supabase__ServiceKey: 'a-stand-in', Early__On: 'true', Early__Address: AT,
+      ...more.api,
     });
+    // (what people see, and what stands in front of it: started again by themselves once the website's been built again)
+    const shown = {
+      web: () => run('web', 'node', [`${ROOT}/web/dist/web/server/server.mjs`], { env: { ...process.env, PORT: WEB, API_ORIGIN: `http://127.0.0.1:${more.apiAt ?? API}`, PUBLIC_ORIGIN: AT, EDGE_SECRET: s.secrets.edge, WEB_PROCESSES: '1', RELEASE: 'a'.repeat(40), NODE_ENV: 'production' } }),
+      edge: () => run('edge', 'node', [`${ROOT}/tests/breaks/edge.mjs`], { env: { ...process.env, EDGE, PROTO: 'https', API: `127.0.0.1:${more.apiAt ?? API}`, LIVE: `127.0.0.1:${LIVE}`, WEB: `127.0.0.1:${WEB}`, EDGE_SECRET: s.secrets.edge } }),
+    };
     s.parts = {
       api: run('api', 'dotnet', [DLL, '--urls', `http://127.0.0.1:${API}`], { cwd: path.dirname(DLL), env: api }),
       live: run('live', 'dotnet', [DLL, '--urls', `http://127.0.0.1:${LIVE}`], { cwd: path.dirname(DLL), env: env({ ConnectionStrings__Database: line('tyrebiter_api'), Server__Only: 'live', Edge__Secret: s.secrets.edge }) }),
-      web: run('web', 'node', [`${ROOT}/web/dist/web/server/server.mjs`], { env: { ...process.env, PORT: WEB, API_ORIGIN: `http://127.0.0.1:${API}`, PUBLIC_ORIGIN: AT, EDGE_SECRET: s.secrets.edge, WEB_PROCESSES: '1', RELEASE: 'a'.repeat(40), NODE_ENV: 'production' } }),
-      edge: run('edge', 'node', [`${ROOT}/tests/breaks/edge.mjs`], { env: { ...process.env, EDGE, PROTO: 'https', API: `127.0.0.1:${API}`, LIVE: `127.0.0.1:${LIVE}`, WEB: `127.0.0.1:${WEB}`, EDGE_SECRET: s.secrets.edge } }),
+      web: shown.web(), edge: shown.edge(),
+    };
+    s.shownAgain = async () => {
+      for (const k of ['edge', 'web']) await new Promise((done) => { const p = s.parts[k]; if (p.exitCode !== null) return done(); p.once('exit', done); p.kill('SIGKILL'); });
+      for (const k of ['web', 'edge']) s.parts[k] = shown[k]();
+      for (let i = 0; i < 100 && !(await fetch(`http://127.0.0.1:${WEB}/healthz`).then((r) => r.ok, () => false)); i++) await sleep(200);
     };
     s.door();
     for (let i = 0; i < 400 && !(await Promise.all([`:${API}/healthz/ready`, `:${LIVE}/healthz`, `:${WEB}/healthz`].map((a) => fetch(`http://127.0.0.1${a}`).then((r) => r.ok, () => false)))).every(Boolean); i++) {
@@ -82,10 +94,11 @@ export class Stage {
     return s;
   }
 
-  /** https, and where somebody's from: what the real edge says about them, never what they say themselves. (`change`: somebody who's got between us and everyone.) */
+  /** https, and where somebody's from: what the real edge says about them, never what they say themselves. (`change`: somebody who's got between us and everyone; `serve`: what this stage answers itself.) */
   door() {
     const line = new http.Agent({ keepAlive: true, maxSockets: 512 });
     this.front = https.createServer({ key: this.certs.key, cert: this.certs.cert }, (req, res) => {
+      if (this.serve?.(req, res)) return;
       const headers = { ...req.headers, 'fastly-client-ip': req.headers['x-from'] ?? '198.51.100.7', 'x-seen-from': (req.headers['x-country'] ?? 'AU').replace(/^AU$/, 'AU/QLD') };
       delete headers['x-from'];
       delete headers['x-country'];
@@ -142,7 +155,7 @@ export class Stage {
     const typed = `0${m.mobile.slice(3)}`, need = (r, what) => { if (r.status !== 200) throw new Error(`${name} couldn't ${what}: ${r.status} ${r.text.slice(0, 200)}`); };
     need(await m.v.post('/api/profile', { first_name: name, last_name: m.surname, dob: `19${60 + any(40)}-0${1 + any(9)}-1${any(10)}`, mobile: typed, street: m.street, suburb: 'Toowoomba', state: 'QLD', postcode: '4350' }), 'give their details');
     need(await m.v.post('/api/verify/send'), 'have a code sent');
-    need(await m.v.post('/api/verify/check', { code: this.world.mobileCode(typed) }), 'check their mobile');
+    need(await m.v.post('/api/verify/check', { code: this.world.mobileCode(typed) ?? '123456' }), 'check their mobile');
     need(await m.v.post('/api/member-name', { name: `${name.toLowerCase()}_${m.mark.slice(-5)}` }), 'choose a name');
     if (money) await this.money(m, money);
     for (const [k, v] of Object.entries(more)) await this.db.query(`update profiles set ${k} = $2 where id = $1`, [m.id, v]);

@@ -487,6 +487,8 @@ data class SharedWords(
     val suggest: SuggestWords = SuggestWords(),
     /** Live chat (migration 137): the buyer's words, why someone can't start one, reporting one, and how often it asks. */
     val chat: ChatWords = ChatWords(),
+    /** A message that reads like a known scam (migration 186): what's said under it to whoever it was written to. */
+    val scam: ScamWords = ScamWords(),
     /** Help writing a listing (register section 92): "Write it for me" and the price guide in List an item. */
     val listHelp: ListHelpWords = ListHelpWords(),
     /** Hotspots on 360° spins (migration 144): each kind's name and colour, and the viewer's words. */

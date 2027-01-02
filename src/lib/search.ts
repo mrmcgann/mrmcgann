@@ -580,6 +580,8 @@ export const filterYears = (year = new Date().getFullYear()): [string, string][]
 export const NO_FUEL_CATEGORIES = ["trailers", "caravans", "horse-floats"];
 export const FILTER_WORDS = {
   title: "Refine", refineSearch: "Refine search",
+  /** the heading over the listings found, for a screen reader to go straight to */
+  results: "Results",
   category: "Category", everything: "Everything", anyType: (one: string) => `Any ${one} type`,
   type: "Type", bodyStyle: "Body style", style: "Style",
   makeModel: "Make", anyMake: "Any make", anyModel: "Any model",

@@ -33,11 +33,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
@@ -109,7 +107,7 @@ fun CompareTick(id: Long, title: String, shared: Shared, modifier: Modifier = Mo
             if (on) Glyph(Ico.Check, size = 16.dp, color = C.onInk)
             Text(w.tick, style = T.label.copy(color = if (on) C.onInk else C.ink))
         }
-        if (full) Text(w.full, style = T.small.copy(color = C.badInk), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        if (full) Said(w.full, T.small.copy(color = C.badInk))
     }
 }
 

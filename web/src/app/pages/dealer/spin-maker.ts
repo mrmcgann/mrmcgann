@@ -39,7 +39,7 @@ type Step = 'choose' | 'reading' | 'trim' | 'taking' | 'preview' | 'saving';
     .sm-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
     .sm-view{max-width:760px;border-radius:18px;overflow:hidden}
     .sm-bar{height:8px;border-radius:4px;background:var(--panel2);overflow:hidden;max-width:480px}
-    .sm-bar i{display:block;height:100%;background:var(--blue)}
+    .sm-bar i{display:block;height:100%;background:var(--blue-fill)}
     @media (max-width:640px){.sm-ways,.sm-ends{grid-template-columns:minmax(0,1fr)}}
   `,
   template: `

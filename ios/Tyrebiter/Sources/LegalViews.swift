@@ -259,7 +259,7 @@ struct HelpView: View {
                         .padding(.horizontal, 18)
                         .frame(minHeight: 56)
                         .background(Palette.card, in: Capsule())
-                        .overlay(Capsule().stroke(Palette.line, lineWidth: 1))
+                        .fieldEdge(radius: 28)
                         .accessibilityLabel(w?["searchLabel"] ?? "")
                     }
                     if !found.words.isEmpty {

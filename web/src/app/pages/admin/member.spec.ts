@@ -6,6 +6,7 @@ import { type Observable, of, throwError } from 'rxjs';
 import { MEMBER_PAGE, PATTERN_KINDS } from '@/lib/patternWords';
 import { RISK_PAGE } from '@/lib/riskWords';
 import { NOTES_WORDS, type MemberNote } from '@/lib/noteWords';
+import { SCAM_STAFF, scamSignsLine } from '@/lib/scamWords';
 import { LOOKS, LOST_EMAIL } from '@/lib/staffRoles';
 import { Api } from '../../core/api';
 import { AdminMemberPage, type StaffCardBlock, type StaffCardPayment, type StaffMemberHistory } from './member';
@@ -406,5 +407,32 @@ describe('Price tests on a member (migration 145)', () => {
     } finally {
       staffRoles.splice(0, 1, 'owner');
     }
+  });
+});
+
+describe('messages of theirs that read like a known scam (migration 186)', () => {
+  const to = { id: SAL, name: 'Sal Seller' };
+  it('says what each reads like, to whom and about what, and shows its words only when there is reason to', async () => {
+    const r = await open([history({ warnings: [
+      { id: 7, source: 'chat', at: '2027-01-02T03:00:00Z', signs: ['payid', 'courier'], lot: 10901, title: 'Holden VE bonnet', to, state: 'reported', shown: true, words: 'Upgrade your PayID\nfirst.' },
+      { id: 6, source: 'email', at: '2027-01-01T03:00:00Z', signs: ['elsewhere'], lot: null, title: null, to: { id: SAL, name: null }, state: null, shown: false, words: null },
+      { id: 5, source: 'dispute', at: '2026-12-01T03:00:00Z', signs: ['code'], lot: null, title: null, to, state: 'fine', shown: true, words: null },
+    ] })]);
+    const box = r.q('admin-member-warnings')!;
+    expect(box.querySelector('h2')!.textContent).toBe(SCAM_STAFF.title);
+    const first = r.q('warning-7', box)!;
+    expect(first.textContent).toContain(scamSignsLine(['payid', 'courier']));
+    expect(first.textContent).toContain(SCAM_STAFF.state['reported']);
+    expect(first.querySelector('blockquote')!.textContent).toBe('Upgrade your PayID\nfirst.');
+    expect(first.querySelector('a[href="/admin/listings/10901"]')!.textContent).toBe('Holden VE bonnet');
+    const second = r.q('warning-6', box)!;
+    expect(second.querySelector('blockquote')).toBeNull();
+    expect(second.textContent).toContain(SCAM_STAFF.hidden);
+    expect(second.textContent).toContain(SCAM_STAFF.to('a member'));
+    expect(r.q('warning-5', box)!.textContent).toContain(SCAM_STAFF.lost);
+  });
+
+  it('nothing of it on anybody else', async () => {
+    expect((await open([history({ warnings: [] })])).q('admin-member-warnings')).toBeNull();
   });
 });

@@ -49,8 +49,8 @@ import { StaffState } from '../../shared/staff-state';
       <div style="display:flex;flex-direction:column;gap:10px;max-width:760px"><h1 class="d2">{{ w.heading }}</h1><p class="muted" style="margin:0">{{ w.lede }}</p></div>
       @if (page.data(); as d) {
         @if (choices().length) {
-          <label class="label" style="display:flex;gap:10px;align-items:center">{{ w.who }}
-            <select class="input" style="width:auto;max-width:320px" (change)="pick($any($event.target).value)" data-testid="customers-group">
+          <label class="label" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;min-width:0">{{ w.who }}
+            <select class="input" style="width:auto;max-width:min(320px,100%)" (change)="pick($any($event.target).value)" data-testid="customers-group">
               <option value="" [selected]="!d.dim">{{ w.everyone }}</option>
               @for (g of choices(); track g.label) { <optgroup [label]="g.label">@for (o of g.options; track o.dim) { <option [value]="o.dim" [selected]="o.dim === d.dim">{{ o.name }}</option> }</optgroup> }
             </select>

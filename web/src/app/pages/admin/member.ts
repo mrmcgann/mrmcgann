@@ -11,6 +11,7 @@ import { CASHOUT_WORDS, LINK_KINDS, MEMBER_PAGE, PATTERN_KINDS, patternLabel, pa
 import { RISK_PAGE, cardRating, cardRatingLook, riskReasonLine, type MemberRisk, type RiskReason } from '@/lib/riskWords';
 import { NOTES_WORDS, type MemberNote } from '@/lib/noteWords';
 import { cardLine, type SavedCard } from '@/lib/savedCards';
+import { SCAM_STAFF, scamSignsLine } from '@/lib/scamWords';
 import { AUTOPAY_STAFF, chargeLine, staffAutoPayLine, type StaffAutoPay } from '@/lib/autopay';
 import { Api } from '../../core/api';
 import { privatePage } from '../../core/page';
@@ -48,6 +49,8 @@ export interface StaffMemberHistory {
   cashouts: { id: number; amount: number; payout: number; status: string; at: string; paid_at: string | null; held_at: string | null; held_reason: string | null;
     account_name: string | null; account_end: string | null; risks: CashoutRisk[] }[];
   reports: { id: string; lot: number | null; title: string | null; type: string; status: string; at: string; by_them: boolean }[];
+  /** messages of theirs that read like a known scam (migration 186: admin_member_warnings()) */
+  warnings?: { id: number; source: string; at: string; signs: string[]; lot: number | null; title: string | null; to: { id: string; name: string | null }; state: 'fine' | 'reported' | null; shown: boolean; words: string | null }[];
   disputes: { id: number; lot: number; reason: string; status: string; outcome: string | null; as: 'buyer' | 'seller'; at: string }[];
   feedback: { positive: number; neutral: number; negative: number };
   audit: { action: string; outcome: string; at: string; by: string | null }[];
@@ -194,6 +197,25 @@ const BIDDING: string[] = ['linked_bidder', 'bid_circle', 'bid_shield'];
         } @empty { <p class="muted" style="margin:0">{{ w.noPatterns }}</p> }
       </div>
 
+      @if (d.warnings?.length) {
+        <!-- what they've written that reads like a known scam (migration 186): its words only once somebody's reported one, or there are enough to look at -->
+        <div class="admin-card" style="display:flex;flex-direction:column;gap:12px" data-testid="admin-member-warnings">
+          <h2 style="font-size:22px;font-weight:800">{{ scam.title }}</h2>
+          <p class="hint" style="margin:0">{{ scam.lead }}</p>
+          <ul role="list" style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px">
+            @for (x of d.warnings; track x.id) {
+              <li style="display:flex;flex-direction:column;gap:4px;min-width:0" [attr.data-testid]="'warning-' + x.id">
+                <b>{{ signs(x.signs) }}@if (scam.state[x.state ?? 'none']; as said) {<span class="tag" style="margin-left:8px;height:24px" [style.background]="x.state === 'reported' ? 'var(--sun)' : 'var(--panel)'">{{ said }}</span>}</b>
+                <span class="muted" style="font-size:14px">{{ scam.from[x.source] }} · <a class="blue" [routerLink]="['/admin/users', x.to.id]">{{ scam.to(x.to.name || 'a member') }}</a>@if (x.lot) { · <a class="blue" [routerLink]="['/admin/listings', x.lot]">{{ x.title }}</a>} · {{ when(x.at) }}</span>
+                @if (!x.shown) { <span class="hint" style="margin:0">{{ scam.hidden }}</span> }
+                @else if (x.words) { <blockquote style="margin:0;padding:12px 16px;border-radius:14px;background:var(--panel);white-space:pre-wrap;overflow-wrap:anywhere">{{ x.words }}</blockquote> }
+                @else { <span class="hint" style="margin:0">{{ scam.lost }}</span> }
+              </li>
+            }
+          </ul>
+        </div>
+      }
+
       <div class="admin-card" style="display:flex;flex-direction:column;gap:12px" data-testid="admin-member-links">
         <h2 style="font-size:22px;font-weight:800">{{ w.links }}</h2>
         <p class="hint" style="margin:0">{{ w.linksLead }}</p>
@@ -313,6 +335,8 @@ export class AdminMemberPage {
   private readonly params = toSignal(this.route.paramMap);
   private readonly query = toSignal(this.route.queryParamMap);
   readonly w = MEMBER_PAGE;
+  readonly scam = SCAM_STAFF;
+  readonly signs = scamSignsLine;
   readonly onApplication = PRICE_WAYS.poa;
   readonly m = MEMBERS_PAGE;
   readonly rw = RISK_PAGE;

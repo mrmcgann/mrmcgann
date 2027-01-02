@@ -253,7 +253,7 @@ struct JoinFlow: View {
             FieldBox(label: "Creator code (optional)", text: $creator, error: errors["creator"], kind: .email, placeholder: "If a creator gave you one")
             Toggle(isOn: $terms) { agreeText }
                 .toggleStyle(TickStyle())
-            if let e = errors["terms"] { Text(e).font(Txt.small).foregroundStyle(Palette.badInk) }
+            if let e = errors["terms"] { ProblemLine(text: e) }
             PillButton(title: busy ? "Creating…" : "Continue", wide: true, height: 58) { Task { await submitAccount() } }
                 .disabled(busy)
             ForEach(words.join?.perks ?? [], id: \.self) { perk in
@@ -537,7 +537,8 @@ struct TickStyle: ToggleStyle {
             }
         }
         .buttonStyle(PressStyle())
-        .accessibilityAddTraits(configuration.isOn ? .isSelected : [])
+        // (said as what it is: something that's on or off, not a button that happens to be picked)
+        .accessibilityRepresentation { Toggle(isOn: configuration.$isOn) { configuration.label }.toggleStyle(.switch) }
     }
 }
 
@@ -621,7 +622,8 @@ struct DetailsFields: View {
                     .frame(maxWidth: .infinity, minHeight: 52)
                     .padding(.horizontal, 6)
                     .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    if let e = errors["state"] { Text(e).font(Txt.small).foregroundStyle(Palette.badInk) }
+                    .fieldEdge(wrong: errors["state"] != nil)
+                    if let e = errors["state"] { ProblemLine(text: e) }
                 }
                 .frame(width: 104)
             }
@@ -647,10 +649,11 @@ struct DetailsFields: View {
                     Text("Choose your date of birth").font(Txt.body).foregroundStyle(Palette.blue)
                         .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading).padding(.horizontal, 16)
                         .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .fieldEdge(wrong: errors["dob"] != nil)
                 }
                 .buttonStyle(PressStyle())
             }
-            if let e = errors["dob"] { Text(e).font(Txt.small).foregroundStyle(Palette.badInk) }
+            if let e = errors["dob"] { ProblemLine(text: e) }
             Text(w[Birthday.renames(member.profile, details) ? "renamed" : "hint"]).font(Txt.small).foregroundStyle(Palette.muted)
         }
     }

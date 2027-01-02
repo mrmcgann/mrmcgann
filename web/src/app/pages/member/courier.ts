@@ -48,7 +48,7 @@ const SOON = 2_500, LATER = 15_000, FRESH = 60_000;
         <div class="co" data-testid="courier-page">
           <a class="blue" routerLink="/account/couriers" style="font-weight:700;align-self:flex-start">‹ {{ w.back }}</a>
           @if (missing()) {
-            <div class="empty" data-testid="courier-missing"><b>{{ w.notFound }}</b></div>
+            <div class="empty" data-testid="courier-missing"><h1 class="boxh">{{ w.notFound }}</h1></div>
           } @else if (doc(); as b) {
             <div style="display:flex;flex-direction:column;gap:4px">
               <h1 class="d3">{{ b.contents }}</h1>

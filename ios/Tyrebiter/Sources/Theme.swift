@@ -65,10 +65,14 @@ extension Color {
     }
 
     /// A colour that follows the look it's drawn in: light, dark, or dark in a sheet (`raised`: iOS lifts a sheet's greys a
-    /// step so it stands off the page it's over, and ours do the same). SwiftUI asks as it draws, maybe off the main
-    /// thread, so nothing here belongs to the main actor.
-    nonisolated static func look(light: Hex, dark: Hex, raised: Hex? = nil) -> Color {
+    /// step so it stands off the page it's over, and ours do the same). `strong`, by day and by night, is for somebody
+    /// who has Increase Contrast on. SwiftUI asks as it draws, maybe off the main thread, so nothing here belongs to the
+    /// main actor.
+    nonisolated static func look(light: Hex, dark: Hex, raised: Hex? = nil, strong: [Hex] = []) -> Color {
         Color(uiColor: UIColor { @Sendable traits in
+            if traits.accessibilityContrast == .high, strong.count == 2 {
+                return (traits.userInterfaceStyle == .dark ? strong[1] : strong[0]).colour
+            }
             guard traits.userInterfaceStyle == .dark else { return light.colour }
             return (traits.userInterfaceLevel == .elevated ? raised ?? dark : dark).colour
         })
@@ -158,8 +162,13 @@ struct NightEdge<S: InsettableShape>: ViewModifier {
 /// The text styles (the first app's T variants), in Plus Jakarta Sans and Fraunces, growing with the reader's text size.
 enum Txt {
     static func jakarta(_ weight: String, _ size: CGFloat, _ style: Font.TextStyle) -> Font {
-        .custom("PlusJakartaSans-\(weight)", size: size, relativeTo: style)
+        .custom("PlusJakartaSans-\(heavier ? heavy[weight] ?? weight : weight)", size: size, relativeTo: style)
     }
+
+    /// Whether they have Bold Text on (Settings, Accessibility, Display and Text Size): iOS makes its own typeface heavier and leaves
+    /// everybody else's alone, so ours does it here. Read as the app opens and as it's changed (`TyrebiterApp`).
+    nonisolated(unsafe) static var heavier = false
+    private static let heavy = ["Regular": "SemiBold", "Medium": "Bold", "SemiBold": "ExtraBold", "Bold": "ExtraBold"]
 
     static var d2: Font { jakarta("ExtraBold", 36, .largeTitle) }
     static var d3: Font { jakarta("ExtraBold", 28, .title) }

@@ -15,7 +15,7 @@ import { Staff } from '../core/staff';
   host: { style: 'display:contents' },
   template: `
     <span [attr.data-testid]="'shown-' + what()">{{ seen() ?? value() }}</span>@if (hidden()) {&nbsp;<button type="button" class="linkbtn" style="font-size:13px" [disabled]="busy()" (click)="show()"
-      [attr.aria-label]="w.aria[what()]" [attr.data-testid]="'show-' + what()">{{ w.show }}</button>}@if (err()) {&nbsp;<span class="errmsg" style="font-size:13px" role="alert">{{ err() }}</span>}
+      [attr.aria-label]="w.aria[what()] + (who() ? ': ' + who() : '')" [attr.data-testid]="'show-' + what()">{{ w.show }}</button>}@if (err()) {&nbsp;<span class="errmsg" style="font-size:13px" role="alert">{{ err() }}</span>}
   `,
 })
 export class Shown {
@@ -27,6 +27,8 @@ export class Shown {
   /** whose it is (none known: there's nothing to ask for) */
   readonly about = input<string | null | undefined>(null);
   readonly what = input.required<'email' | 'mobile' | 'address' | 'bank'>();
+  /** their name, where there's more than one person's on the page */
+  readonly who = input('');
   /** the staff page it's on, for the record of who looked ("listings/10432") */
   readonly page = input('users');
   readonly seen = signal<string | null>(null);

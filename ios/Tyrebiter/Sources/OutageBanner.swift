@@ -35,7 +35,7 @@ struct OutageBanner: View {
         .background((ours ? Palette.badBg : Palette.night).ignoresSafeArea(edges: .top))
         .accessibilityElement(children: .contain)
         .onChange(of: top.title ?? top.old, initial: true) { _, now in
-            if let now { UIAccessibility.post(notification: .announcement, argument: now) }
+            if let now { aloud(now) }
         }
     }
 

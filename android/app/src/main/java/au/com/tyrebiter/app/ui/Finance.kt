@@ -35,7 +35,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.LinkAnnotation
@@ -260,7 +259,7 @@ private fun ResultRow(label: String, value: String, last: Boolean = false) {
 @Composable
 private fun MoneyField(label: String, description: String, value: String, onChange: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(label, style = T.label)
+        FieldLabel(label)
         TextField(
             value = shownNumber(value), onValueChange = onChange, singleLine = true,
             prefix = { Text("$", style = T.strong.copy(color = C.muted)) },
@@ -270,7 +269,7 @@ private fun MoneyField(label: String, description: String, value: String, onChan
                 focusedContainerColor = C.soft, unfocusedContainerColor = C.soft, focusedIndicatorColor = Color.Transparent,
                 unfocusedIndicatorColor = Color.Transparent, cursorColor = C.blue, focusedTextColor = C.ink, unfocusedTextColor = C.ink,
             ),
-            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).semantics { contentDescription = description },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).fieldEdge().called(description),
         )
     }
 }

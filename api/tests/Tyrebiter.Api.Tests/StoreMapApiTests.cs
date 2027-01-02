@@ -260,7 +260,7 @@ public sealed class StoreMapApiTests(ApiFactory api) : IDisposable
         await api.Database.RunAsync("update stores set lat = -27.7551, lng = 153.2198 where slug = $1", slug);
         Assert.NotNull((await Json(await anon.GetAsync(At($"/api/stores/{slug}"))))["store"]!["map"]);
 
-        var staffId = await MemberAsync($"mapstaff-{tag}@example.com", "Mapstaff" + tag);
+        var staffId = await MemberAsync($"mapstaff-{tag}@example.com", "Mapstaff" + Made.Letters(tag));
         await api.Database.RunAsync("update profiles set role = 'admin' where id = $1", staffId);
         try
         {
@@ -279,8 +279,8 @@ public sealed class StoreMapApiTests(ApiFactory api) : IDisposable
         finally
         {
             await api.Database.RunAsync("update profiles set role = 'buyer' where id = $1", staffId);
-            await api.Database.RunAsync("delete from outbox where kind = 'health' and title in ('New admin: Mapstaff' || $1 || ' Mapper', 'Admin removed: Mapstaff' || $1 || ' Mapper')", tag);
-            await api.Database.RunAsync("delete from notifications where kind = 'health' and title in ('New admin: Mapstaff' || $1 || ' Mapper', 'Admin removed: Mapstaff' || $1 || ' Mapper')", tag);
+            await api.Database.RunAsync("delete from outbox where kind = 'health' and title in ('New admin: ' || $1 || ' Mapper', 'Admin removed: ' || $1 || ' Mapper')", "Mapstaff" + Made.Letters(tag));
+            await api.Database.RunAsync("delete from notifications where kind = 'health' and title in ('New admin: ' || $1 || ' Mapper', 'Admin removed: ' || $1 || ' Mapper')", "Mapstaff" + Made.Letters(tag));
         }
     }
 

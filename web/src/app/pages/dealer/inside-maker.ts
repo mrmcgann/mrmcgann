@@ -29,7 +29,7 @@ type Step = 'choose' | 'reading' | 'preview' | 'saving';
     .im-row label:focus-within{outline:3px solid var(--blue);outline-offset:2px}
     .im-view{max-width:760px;border-radius:18px;overflow:hidden}
     .im-bar{height:8px;border-radius:4px;background:var(--panel2);overflow:hidden;max-width:480px}
-    .im-bar i{display:block;height:100%;background:var(--blue)}
+    .im-bar i{display:block;height:100%;background:var(--blue-fill)}
   `,
   template: `
     <div class="admin-card dl-card im" role="region" [attr.aria-label]="w.makerTitle(listing().title)" data-testid="inside-maker">

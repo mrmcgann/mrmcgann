@@ -149,20 +149,23 @@ select 4`);
 {
   // (a job in halves is a check for each: its name, with each half's in it)
   const jobs = (f) => read(`.github/workflows/${f}`).split(/^jobs:\n/m)[1].split(/^(?=  [\w-]+:\n)/m).filter((j) => /^  [\w-]+:\n/.test(j)).flatMap((j) => {
-    const name = /^    name: (.*)$/m.exec(j)?.[1] ?? /^  ([\w-]+):/.exec(j)[1], halves = /^        (half|language): \[(.*)\]$/m.exec(j);
+    const name = /^    name: (.*)$/m.exec(j)?.[1] ?? /^  ([\w-]+):/.exec(j)[1], halves = /^        (half|language|part): \[(.*)\]$/m.exec(j);
     return halves ? halves[2].split(', ').map((h) => name.replace(`\${{ matrix.${halves[1]} }}`, h)) : [name];
   });
   const all = [...jobs('rebuild.yml'), ...jobs('ci.yml'), ...jobs('codeql.yml')];
   ok("ready: it waits for every check there is but the iPhone app's", CHECKS.slice().sort().join('|') === all.sort().join('|'), all.join(' | '));
   const y = read('.github/workflows/ship.yml');
-  const names = ['rebuild.yml', 'ci.yml', 'codeql.yml', 'rehearse.yml', 'rehearse-cities.yml', 'rehearse-warnings.yml', 'rehearse-attacks.yml'].map((f) => /^name: (.*)$/m.exec(read(`.github/workflows/${f}`))[1]);
+  const names = ['rebuild.yml', 'ci.yml', 'codeql.yml', 'rehearse.yml', 'rehearse-cities.yml', 'rehearse-warnings.yml', 'rehearse-attacks.yml', 'access.yml'].map((f) => /^name: (.*)$/m.exec(read(`.github/workflows/${f}`))[1]);
   ok('ready: asked as each of them finishes', y.includes(`workflows: [${names.map((n) => (n.includes(',') ? `"${n}"` : n)).join(', ')}]`), names.join());
-  ok('ready: and the rehearsals too, on what they are run on', ALSO.join('|') === [...jobs('rehearse.yml'), ...jobs('rehearse-cities.yml'), ...jobs('rehearse-warnings.yml'), ...jobs('rehearse-attacks.yml')].join('|') && ALSO.join('|') === names.slice(3).join('|')
+  ok('ready: and the rehearsals too, on what they are run on', ALSO.join('|') === [...jobs('rehearse.yml'), ...jobs('rehearse-cities.yml'), ...jobs('rehearse-warnings.yml'), ...jobs('rehearse-attacks.yml'), ...jobs('access.yml')].join('|')
     && !readyOf([...CHECKS.map((name, id) => ({ id, name, status: 'completed', conclusion: 'success' })), { id: 80, name: ALSO[0], status: 'in_progress' }]).go
     && /rehearsed didn't pass/.test(readyOf([...CHECKS.map((name, id) => ({ id, name, status: 'completed', conclusion: 'success' })), { id: 80, name: ALSO[0], status: 'completed', conclusion: 'failure' }]).why));
   // what puts a version up is what they're run on
   const rehearsed = read('.github/workflows/rehearse.yml').split('pull_request:').map((x) => [...x.split('workflow_dispatch:')[0].matchAll(/^      - ([^"\s]+)$/gm)].map((m) => m[1]));
   ok("rehearsals: run when anything they'd tell on changes, on a pull request as on main", rehearsed[0].join() === rehearsed[1].join() && rehearsed[0].every((p) => fs.existsSync(new URL(`../../${p.replace(/\/\*\*$/, '')}`, import.meta.url))) && rehearsed[0].length > 8, rehearsed[0].join());
+  // and the robot that goes round the website, when anything it'd see changes
+  const round = read('.github/workflows/access.yml').split('pull_request:').map((x) => [...x.split('workflow_dispatch:')[0].matchAll(/^      - ([^"\s]+)$/gm)].map((m) => m[1]));
+  ok('round the website: when anything it would see changes, on a pull request as on main', round[0].join() === round[1].join() && round[0].every((p) => fs.existsSync(new URL(`../../${p.replace(/\/\*\*$/, '')}`, import.meta.url))) && round[0].includes('web/**') && round[0].includes('src/lib/**'), round[0].join());
   ok('ready: and never by one of the others by itself', ['Rebuild', 'Tests', 'Code scanning'].every((n) => names.includes(n)) && /github\.event\.workflow_run\.event == 'push'/.test(y));
   const runs = (over = {}) => CHECKS.map((name, id) => ({ id, name, status: 'completed', conclusion: 'success', ...(over[name] ?? {}) }));
   ok('ready: when everything has passed', readyOf(runs()).go && readyOf([...runs(), { id: 99, name: 'iPhone app (Swift/SwiftUI)', status: 'queued' }]).go);

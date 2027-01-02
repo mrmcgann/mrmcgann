@@ -28,7 +28,7 @@ let boxes = 0;
  * $30,000), so the reading isn't shipped to every browser; a listing number goes straight to the listing. As someone
  * types, the API's suggestions drop down (GET /api/lots/search/suggest: categories, kinds, makes and models with the
  * number live, places, stores by name (migration 66), what the line reads as, and a keyword search), the first
- * website's search bar; empty, their recent searches and the categories. On a category's results ("Search within Cars")
+ * website's search bar; empty, their recent searches and the categories. The arrow keys go through whichever's there. On a category's results ("Search within Cars")
  * what's typed stays in that category. A plain form underneath, so it works before the page's script loads.
  */
 @Component({
@@ -37,11 +37,11 @@ let boxes = 0;
   host: { '(document:mousedown)': 'outside($event)' },
   template: `
     <div [class]="'searchbar sb-' + variant()">
-      <form role="search" class="sb-form" action="/auctions" method="get" (submit)="submit($event)">
+      <form role="search" [attr.aria-label]="placeholder() || 'Search Tyrebiter'" class="sb-form" action="/auctions" method="get" (submit)="submit($event)">
         <svg [attr.width]="variant() === 'hero' ? 22 : 18" [attr.height]="variant() === 'hero' ? 22 : 18" viewBox="0 0 24 24" fill="none" stroke="#6E6E73" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
         <input #box type="search" name="q" [value]="text()" (input)="typed($any($event.target).value)" (focus)="focused()" (keydown)="key($event)" enterkeyhint="search" autocomplete="off" spellcheck="false"
           [attr.placeholder]="placeholder() || 'Try “HiLux under 30k”, “tinny in QLD” or “bull bar”'" aria-label="Search cars, trucks, boats, parts and more" [attr.autofocus]="autofocus() ? '' : null"
-          role="combobox" [attr.aria-expanded]="open()" [attr.aria-controls]="listId" aria-autocomplete="list" [attr.aria-activedescendant]="active() >= 0 ? listId + '-o' + active() : null" />
+          role="combobox" [attr.aria-expanded]="showing()" [attr.aria-controls]="showing() ? listId : null" aria-autocomplete="list" [attr.aria-activedescendant]="active() >= 0 ? listId + '-o' + active() : null" />
         @if (text()) { <button type="button" class="sb-clear" aria-label="Clear search" (click)="clear()">×</button> }
         <button type="button" class="sb-cam" [attr.aria-label]="photoLabel" [attr.title]="photoLabel" (click)="photo()" data-testid="search-photo">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.6-2.4A1.5 1.5 0 0 1 9.9 5h4.2a1.5 1.5 0 0 1 1.3.6L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z" /><circle cx="12" cy="13" r="3.5" /></svg>
@@ -49,31 +49,39 @@ let boxes = 0;
         @if (within()) { <input type="hidden" name="cat" [value]="within()" /> }
         <button class="btn btn-blue sb-go">Search</button>
       </form>
-      @if (open() && (items().length || empty())) {
-        <div class="sb-pop" [id]="listId" role="listbox" aria-label="Suggestions" data-testid="search-suggestions">
+      @if (showing()) {
+        <div class="sb-pop" data-testid="search-suggestions">
           @if (understood()) { <div class="sb-understood">We’ll search for <b>{{ understood() }}</b></div> }
-          @for (s of items(); track s.kind + '|' + s.label; let i = $index) {
-            <a [id]="listId + '-o' + i" role="option" [attr.aria-selected]="i === active()" [href]="s.href" [class]="'sb-row' + (i === active() ? ' on' : '') + (s.kind === 'smart' ? ' smart' : '')"
-              (mouseenter)="active.set(i)" (click)="pick($event, s.href, s.label)" [attr.data-kind]="s.kind">
-              <span class="sb-ic" aria-hidden="true">{{ icon[s.kind] }}</span>
-              <span class="sb-txt"><b>{{ s.label }}</b>@if (s.sub) {<span>{{ s.sub }}</span>}</span>
-              @if (s.count != null) { <span class="sb-n">{{ s.count ? s.count.toLocaleString('en-AU') + ' live' : 'None live' }}</span> }
-            </a>
-          }
-          @if (empty()) {
-            @if (recent().length) { <div class="sb-h">Recent searches</div> }
-            @for (r of recent(); track r.href) {
-              <a [href]="r.href" role="option" aria-selected="false" class="sb-row" (click)="pick($event, r.href, r.label)">
-                <span class="sb-ic" aria-hidden="true">↺</span><span class="sb-txt"><b>{{ r.label }}</b></span>
+          <div [id]="listId" role="listbox" aria-label="Suggestions">
+            @for (s of items(); track s.kind + '|' + s.label; let i = $index) {
+              <a [id]="listId + '-o' + i" role="option" tabindex="-1" [attr.aria-selected]="i === active()" [href]="s.href" [class]="'sb-row' + (i === active() ? ' on' : '') + (s.kind === 'smart' ? ' smart' : '')"
+                (mouseenter)="active.set(i)" (click)="pick($event, s)" [attr.data-kind]="s.kind">
+                <span class="sb-ic" aria-hidden="true">{{ icon[s.kind] }}</span>
+                <span class="sb-txt"><b>{{ s.label }}</b>@if (s.sub) {<span>{{ s.sub }}</span>}</span>
+                @if (s.count != null) { <span class="sb-n">{{ s.count ? s.count.toLocaleString('en-AU') + ' live' : 'None live' }}</span> }
               </a>
             }
-            <div class="sb-h">Browse</div>
-            <div class="sb-cats">
-              @for (c of cats; track c.key) {
-                <a [href]="'/auctions?cat=' + c.key" class="sb-cat" (click)="pick($event, '/auctions?cat=' + c.key, c.label)"><b>{{ c.short }}</b><span>{{ catCount(c.key) }}</span></a>
+            @if (empty()) {
+              @if (recent().length) {
+                <div role="group" aria-label="Recent searches">
+                  <div class="sb-h" aria-hidden="true">Recent searches</div>
+                  @for (r of recent(); track r.href; let i = $index) {
+                    <a [id]="listId + '-o' + i" [href]="r.href" role="option" tabindex="-1" [attr.aria-selected]="i === active()" class="sb-row" [class.on]="i === active()" (click)="pick($event, r)">
+                      <span class="sb-ic" aria-hidden="true">↺</span><span class="sb-txt"><b>{{ r.label }}</b></span>
+                    </a>
+                  }
+                </div>
               }
-            </div>
-          }
+              <div role="group" aria-label="Browse">
+                <div class="sb-h" aria-hidden="true">Browse</div>
+                <div class="sb-cats" role="presentation">
+                  @for (c of cats; track c.href; let i = $index) {
+                    <a [id]="listId + '-o' + (recent().length + i)" [href]="c.href" role="option" tabindex="-1" [attr.aria-selected]="recent().length + i === active()" class="sb-cat" [class.on]="recent().length + i === active()" (click)="pick($event, c)"><b>{{ c.label }}</b><span>{{ catCount(c.key) }}</span></a>
+                  }
+                </div>
+              </div>
+            }
+          </div>
         </div>
       }
     </div>
@@ -95,10 +103,13 @@ export class SearchBox {
   readonly recent = signal<Recent[]>([]);
   readonly facets = signal<Facets | null>(null);
   readonly empty = computed(() => this.open() && !this.text().trim());
+  readonly showing = computed(() => this.empty() || this.open() && this.items().length > 0);
+  /** what the arrow keys go through: what's suggested, or with nothing typed their recent searches, then the categories */
+  private readonly rows = computed<Recent[]>(() => (this.empty() ? [...this.recent(), ...this.cats] : this.items()));
   /** what the API read the whole line as (its first line, when it understood filters in it) */
   readonly understood = computed(() => { const s = this.items()[0]; return s?.kind === 'smart' ? s.label : ''; });
   readonly icon = ICON;
-  readonly cats = DISCOVER_ORDER.map((k) => CATEGORIES.find((c) => c.key === k)).filter((c) => !!c);
+  readonly cats = DISCOVER_ORDER.map((k) => CATEGORIES.find((c) => c.key === k)).filter((c) => !!c).map((c) => ({ key: c.key as string, label: c.short, href: `/auctions?cat=${c.key}` }));
   readonly listId = `sb-${++boxes}`;
   /** "Search with a photo" (register section 82): its panel is loaded the first time it's pressed */
   readonly photoLabel = PHOTO_BUTTON;
@@ -141,7 +152,7 @@ export class SearchBox {
   }
 
   key(e: KeyboardEvent) {
-    const n = this.items().length;
+    const n = this.rows().length;
     if (e.key === 'ArrowDown') { e.preventDefault(); this.open.set(true); this.active.set(Math.min(this.active() + 1, n - 1)); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); this.active.set(Math.max(this.active() - 1, -1)); }
     // Escape closes the list; so does Tab, moving on as the reference site's search box does (the arrows go through the suggestions)
@@ -156,7 +167,7 @@ export class SearchBox {
 
   submit(e: Event) {
     e.preventDefault();
-    const s = this.active() >= 0 ? this.items()[this.active()] : undefined;
+    const s = this.rows()[this.active()];
     if (s) { this.go(s.href, s.label); return; }
     const t = this.text().trim();
     if (/^#?\d{5,7}$/.test(t)) { this.go(`/lot/${t.replace('#', '')}`, `Listing ${t}`); return; }
@@ -165,9 +176,9 @@ export class SearchBox {
     this.go(q ? `/auctions?${q}` : '/auctions', t || CATEGORIES.find((c) => c.key === cat)?.label || 'Everything');
   }
 
-  pick(e: Event, href: string, label: string) {
+  pick(e: Event, r: Recent) {
     e.preventDefault();
-    this.go(href, label);
+    this.go(r.href, r.label);
   }
 
   private go(href: string, label: string) {

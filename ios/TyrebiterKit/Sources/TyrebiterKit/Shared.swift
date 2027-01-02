@@ -512,6 +512,8 @@ public struct SharedWords: Decodable, Sendable, Hashable {
     public var suggest: SuggestWords?
     /// Live chat (migration 137): the buyer's words, why someone can't start one, reporting one, and how often it asks.
     public var chat: ChatWords?
+    /// A message that reads like a known scam (migration 186): what's said under it to whoever it was written to.
+    public var scam: ScamWords?
     /// Help writing a listing (register section 92): "Write it for me" and the price guide in List an item.
     public var listHelp: ListHelpWords?
     /// Hotspots on 360° spins (migration 144): each kind's name and colour, and the viewer's words.
@@ -548,7 +550,7 @@ public struct SharedWords: Decodable, Sendable, Hashable {
 
     enum CodingKeys: String, CodingKey {
         case pickup, pay, authFree, featured, header, allCategories, auth, authLabels, loginSecurity, accountChanges, statePlaces, passwordMin, emailPattern, join, account, notifications, alerts, remind, watch, balance, deleteAccount, states
-        case buy, feedback, sell, mine, search, update, stores, compare, legal, finance, spins, insides, status, steady, live, ads, recent, saved, video, cards, autopay, templates, invoicing, photo, suggest, chat, listHelp, spots, background, carRatings, condition, reading, showroom, services, beforeYouBuy, value, courier, map, spinMake, acts, siri, wrist
+        case buy, feedback, sell, mine, search, update, stores, compare, legal, finance, spins, insides, status, steady, live, ads, recent, saved, video, cards, autopay, templates, invoicing, photo, suggest, chat, scam, listHelp, spots, background, carRatings, condition, reading, showroom, services, beforeYouBuy, value, courier, map, spinMake, acts, siri, wrist
     }
 
     public init(from decoder: Decoder) throws {
@@ -601,6 +603,7 @@ public struct SharedWords: Decodable, Sendable, Hashable {
         photo = c.maybe(.photo)
         suggest = c.maybe(.suggest)
         chat = c.maybe(.chat)
+        scam = c.maybe(.scam)
         listHelp = c.maybe(.listHelp)
         spots = c.maybe(.spots)
         background = c.maybe(.background)

@@ -5,6 +5,7 @@
 // "listing" and "auction", never the agent model's.
 
 import { money } from "./format.ts";
+import { SCAM_LIMITS, scamSignsLine } from "./scamWords.ts";
 
 /** The numbers (pattern_limits() in migration 99, held by unit patterns). */
 export const PATTERN_LIMITS = {
@@ -28,8 +29,8 @@ export const PATTERN_LIMITS = {
   keepDays: 730,
 } as const;
 
-export type PatternKind = "linked_bidder" | "bid_circle" | "bid_shield" | "linked_closed" | "bank_changed";
-export const PATTERN_KIND_KEYS: PatternKind[] = ["linked_bidder", "bid_circle", "bid_shield", "linked_closed", "bank_changed"];
+export type PatternKind = "linked_bidder" | "bid_circle" | "bid_shield" | "linked_closed" | "bank_changed" | "scam_messages";
+export const PATTERN_KIND_KEYS: PatternKind[] = ["linked_bidder", "bid_circle", "bid_shield", "linked_closed", "bank_changed", "scam_messages"];
 
 export type LinkKind = "person" | "mobile" | "address" | "bank" | "card" | "device" | "business" | "team";
 /** What two members share (identity_keys' kinds, and a business's team), as a chip: never the details themselves. */
@@ -71,6 +72,12 @@ export const PATTERN_KINDS: Record<PatternKind, { label: string; other: string |
     other: null,
     look: "Changed while buyers may be paying. Check it was the seller: call the mobile on their account, not a number they give you. If it wasn't them, tell their buyers before they pay.",
   },
+  // migration 186 (src/lib/scamWords.ts): what they wrote is on their page, under "Messages that read like a scam"
+  scam_messages: {
+    label: "Messages that read like a scam",
+    other: null,
+    look: "Read what they wrote before you decide: it was found by its words alone. If it is a scam, close the account, and write to whoever they'd written to.",
+  },
 };
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -106,6 +113,10 @@ export function patternLine(kind: string, facts: unknown): string {
       return [linkLine(f.kinds), text(f.reason) ? `Closed for: ${text(f.reason)}` : null].filter(Boolean).join(" · ");
     case "bank_changed":
       return `Changed with ${plural(num(f.open), "sale")} waiting for payment and ${plural(num(f.live), "listing")} live`;
+    case "scam_messages": {
+      const people = num(f.people), reported = num(f.reported);
+      return [`Written to ${people === 1 ? "1 person" : `${people} people`} in ${SCAM_LIMITS.days} days`, reported ? `Reported by ${reported}` : null, scamSignsLine(f.signs)].filter(Boolean).join(" · ");
+    }
     default:
       return "";
   }

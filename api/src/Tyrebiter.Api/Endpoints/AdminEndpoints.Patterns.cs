@@ -46,7 +46,7 @@ public static partial class AdminEndpoints
         try
         {
             var o = (JsonObject)JsonNode.Parse(await db.ScalarAsync(who.Value,
-                "select (admin_member($1::uuid) || jsonb_build_object('risk', admin_member_risk($1::uuid), 'notes', admin_member_notes($1::uuid), 'cards', admin_member_cards($1::uuid), 'card_blocks', admin_member_card_blocks($1::uuid), 'saved', admin_member_saved_cards($1::uuid), 'autopay', admin_member_autopay($1::uuid), 'fee_refunds', admin_fees($1::uuid, null), 'price_tests', admin_member_price_tests($1::uuid)))::text",
+                "select (admin_member($1::uuid) || jsonb_build_object('risk', admin_member_risk($1::uuid), 'notes', admin_member_notes($1::uuid), 'cards', admin_member_cards($1::uuid), 'card_blocks', admin_member_card_blocks($1::uuid), 'saved', admin_member_saved_cards($1::uuid), 'autopay', admin_member_autopay($1::uuid), 'fee_refunds', admin_fees($1::uuid, null), 'price_tests', admin_member_price_tests($1::uuid), 'warnings', admin_member_warnings($1::uuid)))::text",
                 [id], ctx.RequestAborted) ?? "{}")!;
             // who's looked at them (the owners' and trust & safety's), and their account on its way to another email address
             o["looks"] = JsonNode.Parse(await db.ScalarAsync(who.Value, "select admin_staff_looks($1)::text", [id], ctx.RequestAborted) ?? "[]");

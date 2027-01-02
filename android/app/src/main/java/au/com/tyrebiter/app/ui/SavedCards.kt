@@ -25,10 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -188,8 +185,8 @@ private fun SavedCardRow(
             }
         }
         if (asking) {
-            Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(w.word("removeAsk", mapOf("card" to c.name)), style = T.strong)
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Asked(w.word("removeAsk", mapOf("card" to c.name)))
                 Text((if (autopay) w.word("removeAutoPay") + " " else "") + w.word("removeLead"), style = T.small)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     PillButton(if (busy) w.word("removing") else w.word("removeYes"), remove, kind = ButtonKind.Dark, enabled = !busy, height = 44.dp)

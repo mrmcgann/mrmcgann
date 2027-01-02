@@ -68,7 +68,6 @@ import au.com.tyrebiter.app.data.PlanPay
 import au.com.tyrebiter.app.data.Relisted
 import au.com.tyrebiter.app.data.Plans
 import au.com.tyrebiter.app.data.SellLines
-import au.com.tyrebiter.app.data.SellerBackground
 import au.com.tyrebiter.app.data.SellerOffer
 import au.com.tyrebiter.app.data.SellerQuestion
 import au.com.tyrebiter.app.data.SellerSale
@@ -400,6 +399,7 @@ fun SellerQuestionsBox(questions: List<SellerQuestion>, showListing: Boolean, sh
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(listOfNotNull(q.title.takeIf { showListing }, MineLines.asked(MineLines.askedDay(q.at))).joinToString(" · "), style = T.small)
                 Text(q.question, style = T.strong)
+                q.warning?.let { ScamWarning(it) }
                 WriteBox(typed, { text[q.id] = it.take(2000) }, w["placeholder"], placeholder = w["placeholder"])
                 errors[q.id]?.let { Notice(it) }
                 PillButton(if (busy == q.id) w["sending"] else w["answer"], {
@@ -614,7 +614,7 @@ fun MyListingContent(
                 PillButton(words[if (l.feePaid) "checkAndList" else "finish"], { nav.push(Route.ListItem(l.id)) }, Modifier.fillMaxWidth())
                 if (!l.feePaid) {
                     if (deleting) {
-                        Text(words["deleteAsk"], style = T.body)
+                        Asked(words["deleteAsk"], style = T.body)
                         PillButton(if (busy) words["deleting"] else words["deleteYes"], {
                             act(null, after = { nav.back() }) { actions.delete(l.id) }
                         }, Modifier.fillMaxWidth(), kind = ButtonKind.Danger, enabled = !busy)
@@ -649,7 +649,7 @@ fun MyListingContent(
                     val reason = ending
                     if (reason != null) {
                         NextBox(C.panel) {
-                            Text(if (reason == "sold") words["soldAsk"] else if (l.asking || l.buyOnly) words["takeDownAsk"] else words["takeDownAuction"], style = T.body)
+                            Asked(if (reason == "sold") words["soldAsk"] else if (l.asking || l.buyOnly) words["takeDownAsk"] else words["takeDownAuction"], style = T.body)
                             PillButton(if (busy) "…" else if (reason == "sold") words["soldIt"] else words["takeDown"], {
                                 act(MineLines.takenDown(reason == "sold"), after = { ending = null }) { actions.end(l.id, reason) }
                             }, Modifier.fillMaxWidth(), enabled = !busy)
@@ -805,7 +805,7 @@ private fun Decide(amount: Double, offer: SellerOffer?, asking: Decision?, busy:
     }
     if (asking != null && asking.offerId == offer?.id) {
         Filled(C.card, Modifier.fillMaxWidth(), round = 14.dp, pad = PaddingValues(12.dp), gap = 8.dp) {
-            Text(asking.text, style = T.body)
+            Asked(asking.text, style = T.body)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 PillButton(if (busy) "…" else w.decide["yes"], { yes(asking) }, enabled = !busy, height = 44.dp)
                 PillButton(w.decide["no"], { ask(null) }, kind = ButtonKind.White, height = 44.dp)
@@ -1165,7 +1165,7 @@ private fun ReserveBox(l: MyListing, shared: Shared, actions: MineActions) {
         PillButton(w["remove"], { ask = null to w["removeAsk"] }, Modifier.fillMaxWidth(), kind = ButtonKind.White)
         ask?.let { (to, text) ->
             Filled(C.card, Modifier.fillMaxWidth(), round = 14.dp, pad = PaddingValues(12.dp), gap = 8.dp) {
-                Text(text, style = T.body)
+                Asked(text, style = T.body)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     PillButton(if (busy) "…" else mine.decide["yes"], { change(to) }, enabled = !busy, height = 44.dp)
                     PillButton(mine.decide["no"], { ask = null }, kind = ButtonKind.White, height = 44.dp)

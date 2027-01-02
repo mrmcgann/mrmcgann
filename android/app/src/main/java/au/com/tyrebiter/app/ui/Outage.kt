@@ -22,11 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import au.com.tyrebiter.app.data.BuyLines
@@ -114,8 +110,8 @@ fun OutageBanner(top: ReachTop, press: String?, onPress: () -> Unit) {
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                top.title?.let { Text(it, style = T.strong.copy(color = ink), modifier = Modifier.semantics { heading() }) }
+            Column(Modifier.spoken(listOfNotNull(top.title, top.line, top.old).joinToString(" "), title = top.title != null), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                top.title?.let { Text(it, style = T.strong.copy(color = ink)) }
                 top.line?.let { Text(it, style = T.small.copy(color = ink)) }
                 top.old?.let { Text(it, style = T.small.copy(color = ink)) }
             }

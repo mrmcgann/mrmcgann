@@ -33,6 +33,7 @@ import { referralTarget, listingEstimate } from '../../src/lib/finance.ts';
 import { cleanCode, isCode, landingPath } from '../../src/lib/creators.ts';
 import { consentText } from '../../src/lib/partners.ts';
 import { mailCards, mailHtmlFor, mailFor, smsText } from '../../src/lib/outboxWords.ts';
+import { SCAM_WORDS, scamLines } from '../../src/lib/scamWords.ts';
 import { sizedPhoto } from '../../src/lib/photoSizes.ts';
 import { hostOf, classifySource, deviceOf, isBot, pageOf, cleanPath, ipKey, isAppAgent, regionOf, cleanQuery, browserOf, personClicked } from '../../src/lib/traffic.ts';
 import { scrub, scrubSql, scrubStack, routeOf, normalise, hash, fingerprint, isNoise } from '../../src/lib/errorTrack.ts';
@@ -634,6 +635,8 @@ const htmlCases = bodies.flatMap((body, i) => [
   { b: business, title: i % 2 ? 'You won the <Hilux> & "more"' : 'Plain title', body, link: i % 3 ? 'https://tyrebiter.com.au/lot/1?a=1&b="2"' : undefined, label: i % 4 ? undefined : 'View <it>', footer: i % 5 ? undefined : '<a href="x">Manage</a>' },
   { b: placeholderBusiness, title: 'Placeholders', body, link: 'https://test.example:8443/x', label: 'Open', footer: undefined },
 ]);
+// what scam_warning() says (migration 186)
+const scamWarning = (signs) => [SCAM_WORDS.head, ...scamLines(signs)].join(' ');
 const outboxRows = [['ending', 'u1', '/lot/12'], ['outbid', 'u2', null], ['won', 'u3', '/account/invoices/9'], ['account', 'u4', '/account'], ['question', null, '/lot/5'],
   ['marketing', 'u5', ''], ['price_drop', 'u6', '/lot/7?x=1'], ['lead', null, null], ['favourites', 'u7', '/members/abc']].map(([kind, user, link], i) => ({
   id: i + 1, user_id: user, channel: 'email', to_addr: 'member' + i + '@example.com', kind, title: 'Title ' + i + (i % 2 ? ' <&>' : ''), body: bodies[i % bodies.length], link, meta: null,
@@ -642,6 +645,13 @@ const outboxRows = [['ending', 'u1', '/lot/12'], ['outbid', 'u2', null], ['won',
   [' tom@x.au ', 'Tom.O\'Neil+cars@mail.example.com.au', 'not an email', 'a@b', 'x@y.z', 'Tom <tom@x.au>', 42, null].map((reply_to, i) => ({
     id: 100 + i, user_id: i % 2 ? 'u9' : null, channel: 'email', to_addr: 'seller@example.com', kind: i % 3 ? 'seller' : 'question', title: 'Message about your 2015 Mazda 3',
     body: bodies[0], link: '/lot/10599', meta: reply_to === null ? {} : { reply_to },
+  })),
+  // one that reads like a scam (migration 186): its warning in a box, and where to tell us about it, which only a good number gives
+  [[1, 0], ['12', 1], [9007199254740993, 2], [-3, 3], [4.5, 4], [undefined, 5], [88231, 6]].map(([warning, i]) => ({
+    id: 150 + i, user_id: 'u' + i, channel: 'email', to_addr: 'seller@example.com', kind: i % 2 ? 'question' : 'seller', title: 'Message about your 2015 Mazda <BT-50>',
+    body: 'Con (conlooks) sent you a message about your 2015 Mazda BT-50 (listing 10599):\n\nUpgrade your PayID & I\'ll pay <today>\n\n' + scamWarning(i % 2 ? ['payid'] : ['payid', 'code', 'elsewhere'])
+      + (i === 6 ? '\n\nCareful: this reads like a known scam, they say\n\n' : '\n\n') + 'Reply to this email to answer.',
+    link: '/lot/10599', meta: warning === undefined ? { reply_to: 'con@x.au' } : { reply_to: 'con@x.au', warning },
   })), [
   // after a sale (migration 64): only the email carries the other side's details (sale_contact_meta()), a reply goes to them
   ['Your buyer, to sort out the payment and the pick-up:\nTom Tester (Tester Haulage)\nMobile: 0477 000 013\nEmail: tom@x.au\nReply to this email and it goes straight to them.', 'tom@x.au', 'seller'],

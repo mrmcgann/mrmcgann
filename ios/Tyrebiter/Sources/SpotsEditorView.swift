@@ -123,7 +123,6 @@ final class SpotsModel {
         do {
             try await call()
             said = done
-            UIAccessibility.post(notification: .announcement, argument: done)
         } catch {
             self.error = member.words(error)
         }
@@ -301,7 +300,7 @@ struct SpotsEditorView: View {
                     }
                 }
                 if model.asking == h.id {
-                    Text(Words.fill(s["removeAsk"], ["label": h.label])).font(Txt.strong).foregroundStyle(Palette.ink)
+                    Asked(Words.fill(s["removeAsk"], ["label": h.label]))
                     HStack(spacing: 10) {
                         PillButton(title: s["removeYes"], kind: .danger, wide: true, height: 46) { Task { await model.remove(h, w, app.api, member) } }
                         PillButton(title: s["removeNo"], kind: .white, wide: true, height: 46) { model.asking = nil }
@@ -334,7 +333,7 @@ struct SpotsEditorView: View {
             let video = app.words.video
             Text(s[d.isOutside ? "placeOutside" : "placeInside"]).font(Txt.strong).foregroundStyle(Palette.ink)
             Text(model.placed(d, w)).font(Txt.muted).foregroundStyle(Palette.muted)
-                .onChange(of: model.placed(d, w)) { _, now in UIAccessibility.post(notification: .announcement, argument: now) }
+                .onChange(of: model.placed(d, w)) { _, now in aloud(now) }
             if d.isPlaced { link(s["placeAgain"]) { model.unplace() } }
             if d.isOutside, d.isPlaced { Text(s["follow"]).font(Txt.small).foregroundStyle(Palette.muted) }
             Text(s["kind"]).font(Txt.label).foregroundStyle(Palette.ink)

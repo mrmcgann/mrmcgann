@@ -743,6 +743,7 @@ doors.MapClockEndpoints();
 doors.MapWatchEndpoints();
 doors.MapAlarmEndpoints();
 doors.MapRecentEndpoints();
+doors.MapWarningEndpoints();
 doors.MapSavedSearchEndpoints();
 doors.MapSuggestEndpoints();
 doors.MapReadingEndpoints();

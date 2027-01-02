@@ -186,7 +186,7 @@ struct RecentlyViewedView: View {
     /// Asked on the screen, never in a pop-up: what happens, then yes or keep things as they are.
     private func ask(_ question: String?, yes: String?, no: String?, _ go: @escaping () async -> Void) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(question ?? "").font(Txt.strong).foregroundStyle(Palette.ink)
+            Asked(question ?? "")
             HStack(spacing: 10) {
                 PillButton(title: yes ?? "", kind: .dark, height: 44) { Task { await go() } }
                     .disabled(model.busy)

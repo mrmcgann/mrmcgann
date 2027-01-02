@@ -10,7 +10,7 @@ import type { Drawing } from '../core/steady';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="wrap" style="padding:96px 16px">
-      <div class="empty"><b>That page doesn't exist.</b><span class="muted">Search for what you're after instead.</span><a class="btn btn-blue" routerLink="/auctions">Search everything</a></div>
+      <div class="empty"><h1 class="boxh">That page doesn't exist.</h1><span class="muted">Search for what you're after instead.</span><a class="btn btn-blue" routerLink="/auctions">Search everything</a></div>
     </div>
   `,
 })

@@ -50,7 +50,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -173,7 +172,7 @@ private fun ReadingSearch(start: String, shared: Shared, nav: Nav, modifier: Mod
             focusedContainerColor = C.soft, unfocusedContainerColor = C.soft,
             focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, cursorColor = C.blue,
         ),
-        modifier = modifier.widthIn(max = Spread.Form.max).fillMaxWidth().enterSends(go).semantics { contentDescription = w["search"] }.testTag("reading-search"),
+        modifier = modifier.widthIn(max = Spread.Form.max).fillMaxWidth().enterSends(go).fieldEdge().called(w["search"]).testTag("reading-search"),
     )
 }
 

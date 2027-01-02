@@ -412,8 +412,8 @@ export const MONEY_PAGE = {
   lede: "Every dollar through Tyrebiter's books, posted twice as it moves: where it came from and where it went. Members' balances are kept member by member, our fees carry their GST, and each month goes to Xero as a journal a day.",
   /** "2026-12" as "December 2026" */
   month: gstMonthName,
-  earlier: "Earlier month",
-  later: "Later month",
+  earlier: "the month before",
+  later: "the month after",
   held: "Held for members",
   heldWhen: (ended: boolean) => (ended ? "at the end of the month" : "today"),
   fees: "Our fees",

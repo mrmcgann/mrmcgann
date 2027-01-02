@@ -49,6 +49,7 @@ export const routes: Routes = [
   { path: 'privacy', loadComponent: () => import('./pages/legal').then((m) => m.LegalDocPage), data: { doc: 'privacy' } },
   // the last public pages (phase 2, part 5)
   { path: 'contact', loadComponent: () => import('./pages/contact').then((m) => m.ContactPage) },
+  { path: 'accessibility', loadComponent: () => import('./pages/accessibility').then((m) => m.AccessibilityPage) },
   { path: 'advertise', loadComponent: () => import('./pages/advertise').then((m) => m.AdvertisePage) },
   { path: 'delete-account', loadComponent: () => import('./pages/delete-account').then((m) => m.DeleteAccountPage) },
   { path: 'security-policy', loadComponent: () => import('./pages/security-policy').then((m) => m.SecurityPolicyPage) },

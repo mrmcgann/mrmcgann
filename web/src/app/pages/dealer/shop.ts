@@ -109,7 +109,7 @@ const KINDS = PARTS_CATEGORIES.map((c) => ({
           @if (error(); as e) { <span class="errmsg" role="alert" data-testid="sh-error">{{ e }}</span> }
         </div>
 
-        <form class="admin-card sh-card" (submit)="saveSettings($event)" novalidate role="region" aria-labelledby="sh-set-h" data-testid="sh-settings">
+        <form class="admin-card sh-card" (submit)="saveSettings($event)" novalidate aria-labelledby="sh-set-h" data-testid="sh-settings">
           <h3 id="sh-set-h">{{ w.settingsTitle }}</h3>
           <div class="sh-grid">
             <label class="field"><span>{{ w.kind }}</span>
@@ -304,7 +304,7 @@ const KINDS = PARTS_CATEGORIES.map((c) => ({
         } @else if (!canConnect()) {
           <p class="notice" style="margin:0" data-testid="sh-settings-only">{{ w.settingsOnly }}</p>
         } @else {
-          <form class="admin-card sh-card" (submit)="connect($event)" novalidate role="region" aria-labelledby="sh-connect-h" data-testid="sh-connect">
+          <form class="admin-card sh-card" (submit)="connect($event)" novalidate aria-labelledby="sh-connect-h" data-testid="sh-connect">
             <h3 id="sh-connect-h">{{ w.connectTitle }}</h3>
             <p class="muted" style="margin:0">{{ w.connectLede }}</p>
             <fieldset class="sh-choice">

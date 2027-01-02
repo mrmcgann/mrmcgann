@@ -33,7 +33,7 @@ import type { LotMe } from './bid-panel';
     @if (offer(); as o) {
       @let v = lines();
       <div class="soft fo" [style.background]="v.open ? 'var(--sun)' : 'var(--panel)'" role="region" [attr.aria-label]="w.title" data-testid="fixed-offer">
-        <b style="font-size:17px">{{ w.title }}</b>
+        <h3 class="boxh" style="font-size:17px">{{ w.title }}</h3>
         <span style="font-weight:600" data-testid="fixed-offer-line">{{ v.line }}</span>
         <span class="muted" data-testid="fixed-offer-until">{{ v.until }}</span>
         @if (v.open) {

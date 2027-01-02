@@ -84,11 +84,9 @@ struct MemberProfileView: View {
                                 TagView(label: "\(r.label) \(count(m.summary, r.key))", colour: Palette.tone(r.tone), ink: Palette.onTone(r.tone))
                             }
                         }
-                        (Text("Feedback is left by the other person after a sale on Tyrebiter, and anyone can reply once. ")
-                            + Text("How feedback works").foregroundColor(Palette.blue))
+                        Text("Feedback is left by the other person after a sale on Tyrebiter, and anyone can reply once.")
                             .font(Txt.small).foregroundStyle(Palette.muted)
-                            .onTapGesture { nav.go(.help(anchor: "h-feedback")) }
-                            .accessibilityAddTraits(.isLink)
+                        Button("How feedback works") { nav.go(.help(anchor: "h-feedback")) }.font(Txt.label).foregroundStyle(Palette.blue)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(20)

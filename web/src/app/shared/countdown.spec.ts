@@ -15,12 +15,15 @@ describe('Countdown', () => {
     // 9:04:03 by us
     f.componentRef.setInput('endsAt', new Date(Date.UTC(2027, 5, 1, 9, 4, 3)).toISOString());
     f.detectChanges();
-    const text = () => { f.detectChanges(); return (f.nativeElement as HTMLElement).textContent; };
+    const at = f.nativeElement as HTMLElement;
+    const text = () => { f.detectChanges(); return (at.querySelector('[aria-hidden]') ?? at).textContent; };
     const pass = async (ms: number) => { await vi.advanceTimersByTimeAsync(ms); return text(); };
     // (part of a second left is a second left)
     const first = await pass(0);
     expect(first).toMatch(/0?3s$/);
     expect(await pass(700)).toBe(first);            // 9:04:00.95
+    // "0m 03s" is read out as letters, so it's said in whole words
+    expect(at.querySelector('.sr-only')!.textContent).toBe('0 minutes, 3 seconds');
     const second = await pass(100);                 // 9:04:01.05
     expect(second).toMatch(/0?2s$/);
     expect(await pass(1_900)).toMatch(/0?1s$/);     // 9:04:02.95: never none while it's open

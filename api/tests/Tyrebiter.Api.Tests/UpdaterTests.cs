@@ -658,7 +658,12 @@ public sealed class UpdaterTests(ApiFactory api) : IAsyncLifetime
     [InlineData("""{"a":1}""", """{"a":"1"}""", "a as a number")]
     [InlineData("""{"on":true}""", """{"on":false}""", "")]
     [InlineData("""{"lots":[{"id":1},{"id":2,"price":5}]}""", """{"lots":[{"id":3,"price":1}]}""", "")]
-    [InlineData("""{"lots":[{"id":1,"price":4}]}""", """{"lots":[{"id":3}]}""", "lots[].price")]
+    [InlineData("""{"lots":[{"id":1,"price":4},{"id":2}]}""", """{"lots":[{"id":1},{"id":3}]}""", "lots[].price")]
+    [InlineData("""{"lots":[{"id":1,"price":4,"by":{"name":"x"}},{"id":2,"price":4}]}""", """{"lots":[{"id":2},{"id":1,"by":{}}]}""", "lots[].price, lots[].by.name")]
+    // different listings: one has a store, or a subtitle, and the next hasn't; but what every one of a few said, something says
+    [InlineData("""{"lots":[{"id":1,"price":4,"store":{"name":"x"}}]}""", """{"lots":[{"id":3}]}""", "")]
+    [InlineData("""{"lots":[{"id":1,"price":4,"store":{"name":"x"}},{"id":2,"price":5},{"id":3,"price":1},{"id":4,"price":1},{"id":5,"price":9}]}""", """{"lots":[{"id":6},{"id":7}]}""", "lots[].price")]
+    [InlineData("""{"faq":[{"q":"a","a":"b"},{"q":"c"}]}""", """{"faq":[{"q":"a"}]}""", "faq[].a")]
     [InlineData("""{"lots":[{"id":1}]}""", """{"lots":[]}""", "")]
     [InlineData("""{"store":{"name":"x"}}""", """{"store":null}""", "")]
     [InlineData("""{"counts":{"cars":3,"boats":1}}""", """{"counts":{"cars":4}}""", "")]

@@ -37,9 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -208,10 +206,12 @@ private fun InsideLooked(
     val controls: @Composable () -> Unit = {
         Text(i["preview"], style = T.body)
         PillButton(i["startHere"], startHere, Modifier.fillMaxWidth(), kind = ButtonKind.Soft, enabled = sent == null)
-        if (set) Text(i["startSet"], style = T.muted, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        if (set) Said(i["startSet"], T.muted)
         error?.let { Notice(it) }
         if (sent != null) {
-            Text(MemberWords.fill(i["saving"], mapOf("pct" to minOf(99, (sent * 100).toInt()).toString())), style = T.strong, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            val pct = minOf(99, (sent * 100).toInt())
+            // said a quarter of the way at a time
+            Text(MemberWords.fill(i["saving"], mapOf("pct" to "$pct")), style = T.strong, modifier = Modifier.spoken(MemberWords.fill(i["saving"], mapOf("pct" to "${pct / 25 * 25}"))))
             LinearProgressIndicator(progress = { sent }, Modifier.fillMaxWidth(), color = C.blue, trackColor = C.panel2)
         } else {
             PillButton(i["save"], save, Modifier.fillMaxWidth())

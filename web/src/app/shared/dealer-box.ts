@@ -41,7 +41,7 @@ import { Photo } from './photo';
         </ul>
         @if (st.services?.length) {
           <div class="ldb-svc" data-testid="dealer-box-services">
-            <b>{{ sw.title }}</b>
+            <h3 class="boxh">{{ sw.title }}</h3>
             <tb-dealer-services [services]="st.services" [ask]="ask()" (asked)="asked.emit($event)" />
           </div>
         }

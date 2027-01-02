@@ -3,7 +3,7 @@
 // of its own. Run: npm run test:unit
 import fs from "node:fs";
 import path from "node:path";
-import { BRIGHT_LINK, DEEP_FLAVOURS, FLAVOURS, LOOKS, RAISED } from "../../src/lib/appLooks.ts";
+import { BRIGHT_LINK, DEEP_FLAVOURS, FLAVOURS, LOOKS, RAISED, STRONG } from "../../src/lib/appLooks.ts";
 
 let failed = 0;
 const ok = (name, cond, extra = "") => { console.log(`${cond ? "PASS" : "FAIL"}  ${name}${cond ? "" : ` ${extra}`}`); if (!cond) failed++; };
@@ -17,8 +17,9 @@ const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - 
 
 // ---- the light look is the website's own
 const css = fs.readFileSync(new URL("../../web/src/styles.css", import.meta.url), "utf8");
-const vars = Object.fromEntries([...css.matchAll(/--([a-z0-9]+):\s*(#[0-9a-fA-F]{6})/g)].map((m) => [m[1], m[2].toUpperCase()]));
-const same = { panel: "panel", panel2: "panel2", line: "line", ink: "ink", ink2: "ink2", muted: "muted", blue: "blue", blueFill: "blue" };
+// (each colour as it's first given: further on they're stronger for somebody who has asked for more contrast)
+const vars = Object.fromEntries([...css.matchAll(/--([a-z0-9]+):\s*(#[0-9a-fA-F]{6})/g)].reverse().map((m) => [m[1], m[2].toUpperCase()]));
+const same = { panel: "panel", panel2: "panel2", line: "line", edge: "edge", ink: "ink", ink2: "ink2", muted: "muted", blue: "blue", blueFill: "blue" };
 for (const [key, name] of Object.entries(same)) ok(`the light look's ${key} is the website's --${name}`, vars[name] === LOOKS.light[key], `${vars[name]} ${LOOKS.light[key]}`);
 for (const [name, colour] of Object.entries(FLAVOURS)) ok(`${name} is the website's`, vars[name] === colour, `${vars[name]} ${colour}`);
 ok("the light page is white", LOOKS.light.bg === "#FFFFFF" && LOOKS.light.card === "#FFFFFF");
@@ -45,9 +46,23 @@ for (const [name, l] of Object.entries(looks)) {
     const need = name === "light" && b === "panel2" && (w === "muted" || w === "blue") ? 4.3 : 4.5;
     ok(`${name}: ${w} on ${b}`, c >= need, c.toFixed(2));
   }
+  // round a box to type in, on whatever it's on
+  for (const b of ["bg", "card", "panel", "panel2"]) ok(`${name}: a field's edge on ${b}`, contrast(l.edge, l[b]) >= 3, contrast(l.edge, l[b]).toFixed(2));
   // a dot, and the edge of what's chosen
   for (const [w, b] of [["online", "bg"], ["online", "panel"], ["blue", "blueSoft"]]) ok(`${name}: the ${w} dot or edge on ${b}`, contrast(l[w], over(l[b], l.bg)) >= 3);
   for (const fill of ["blueFill", "badFill", "night"]) ok(`${name}: white words on ${fill}`, contrast("#FFFFFF", l[fill]) >= 4.5, contrast("#FFFFFF", l[fill]).toFixed(2));
+}
+// somebody who's asked for more contrast: every word at 7 to 1 (WCAG's AAA) on whatever it's on, and every edge at 4
+for (const [name, l, more] of [["light", LOOKS.light, STRONG.light], ["dark", LOOKS.dark, STRONG.dark], ["a sheet at night", { ...LOOKS.dark, ...RAISED }, STRONG.dark]]) {
+  for (const w of Object.keys(more)) for (const b of ["bg", "card", "panel", "panel2"]) {
+    const c = contrast(more[w], l[b]), need = w === "line" ? 4 : 7;
+    ok(`${name}, with more contrast: ${w} on ${b}`, c >= need, c.toFixed(2));
+  }
+  for (const w of ["ink", "ink2", "muted", "blue", "edge", "line"]) ok(`${name}: more contrast is never less (${w})`, contrast(more[w] ?? l[w], l.bg) >= contrast(l[w], l.bg));
+}
+{
+  const own = Object.fromEntries([...(/@media \(prefers-contrast:more\)\{\s*:root\{([^}]*)\}/.exec(css)?.[1] ?? "").matchAll(/--([a-z0-9]+):(#[0-9A-F]{6})/g)].map((m) => [m[1], m[2]]));
+  for (const k of ["muted", "ink2", "line", "edge", "blue"]) ok(`the website's --${k} with more contrast is the apps'`, own[k] === STRONG.light[k], `${own[k]} ${STRONG.light[k]}`);
 }
 // a page, a box and a deeper one can be told apart at night, and a sheet from the page it's over
 const step = (a, b) => contrast(a, b);

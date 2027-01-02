@@ -55,8 +55,6 @@ struct CompareTick: View {
         VStack(alignment: .leading, spacing: 6) {
             Button {
                 full = !comparing.flip(id, title: title)
-                // said aloud too, for VoiceOver
-                if full { UIAccessibility.post(notification: .announcement, argument: w?["full"] ?? "") }
             } label: {
                 HStack(spacing: 6) {
                     if on { Glyph(ico: .check, size: 16) }
@@ -70,7 +68,7 @@ struct CompareTick: View {
             .buttonStyle(PressStyle())
             .accessibilityLabel(w?.tickLabel(title) ?? title)
             .accessibilityAddTraits(on ? .isSelected : [])
-            if full { Text(w?["full"] ?? "").font(Txt.small).foregroundStyle(Palette.badInk) }
+            if full { ProblemLine(text: w?["full"] ?? "") }
         }
         .onChange(of: comparing.picks) { if comparing.picks.count < comparing.max { full = false } }
     }

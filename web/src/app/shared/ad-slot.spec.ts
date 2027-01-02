@@ -141,10 +141,10 @@ describe('AdSlot', () => {
     expect(el.querySelector('.ad-more')).toBeNull();
     TestBed.resetTestingModule();
     el = await slot('watch', { settings: { spots: { watch: true }, placeholder: { watch: false } }, banners: [] });
-    expect(el.querySelector('aside')).toBeNull();
+    expect(el.querySelector('.ad,.nat-ad')).toBeNull();
     TestBed.resetTestingModule();
     el = await slot('lot', { settings: { spots: { lot: false } }, banners: [banner] });
-    expect(el.querySelector('aside')).toBeNull();
+    expect(el.querySelector('.ad,.nat-ad')).toBeNull();
   });
   it("a business's Dealer Ads show only to its audience: a search near one of its postcodes, or a member's own, who are told why (migration 149)", async () => {
     const boost = { ...banner, id: 41, spots: ['search'], buy: 'views', weight: 900, campaign: 41, aim: { cats: [], states: [], min: null, max: null, who: true, pcs: ['4350'] } };

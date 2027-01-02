@@ -106,7 +106,7 @@ export const MAKES_PAGE = {
   cancel: "Cancel",
   cancelLabel: (what: string) => `Cancel the ask to check ${what}`,
   remove: "Take it off",
-  removeLabel: (what: string) => `Take ${what} off your store`,
+  removeLabel: (what: string) => `Take it off: ${what}`,
   removeAsk: (what: string) => `Take ${what} off your store? It stops showing straight away.`,
   removeYes: "Yes, take it off",
   keep: "Keep it",

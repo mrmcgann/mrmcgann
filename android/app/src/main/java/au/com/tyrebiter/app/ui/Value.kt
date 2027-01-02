@@ -32,10 +32,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -243,7 +241,7 @@ private fun ValueForm(model: ValueModel, w: ValueWords, kind: ValueWords.Kind, p
                 if (kind.km) Kilometres(model, p["km"], p["kmHint"])
             }
         }
-        model.problem?.let { Notice(it, Modifier.testTag("value-problem").semantics { liveRegion = LiveRegionMode.Assertive }) }
+        model.problem?.let { Notice(it, Modifier.testTag("value-problem")) }
         if (!model.byPlate || LocalMember.current.profile?.authenticated == true) {
             PillButton(
                 if (model.busy) (if (model.byPlate) w.plate["loading"] else p["loading"]) else if (model.byPlate) w.plate["go"] else p["go"],
@@ -299,7 +297,7 @@ private fun Kilometres(model: ValueModel, label: String, hint: String) =
 @Composable
 private fun Worth(v: ValueView, w: ValueWords, isnt: String, modifier: Modifier) {
     val prices = v.prices
-    Filled(if (prices == null) C.panel else C.sun, modifier.fillMaxWidth().testTag("value-answer").semantics { liveRegion = LiveRegionMode.Polite }, round = Shape.card, pad = PaddingValues(24.dp), gap = 14.dp) {
+    Box(modifier) { Filled(if (prices == null) C.panel else C.sun, Modifier.fillMaxWidth().testTag("value-answer"), round = Shape.card, pad = PaddingValues(24.dp), gap = 14.dp) {
         // "84,000 km" stays on one line
         Text(v.what.replace(" km", "\u00a0km"), style = T.h, modifier = Modifier.semantics { heading() })
         if (prices != null) {
@@ -321,6 +319,8 @@ private fun Worth(v: ValueView, w: ValueWords, isnt: String, modifier: Modifier)
         }
         v.lines.forEach { Text(it, style = T.body) }
         if (prices != null) Text(isnt, style = T.small.copy(color = C.ink2))
+    }
+        Aloud("${v.what}. " + (prices?.let { "${it.mid}, ${w.page["mid"]}. ${it.low}, ${w.page["low"]}. ${it.high}, ${w.page["high"]}." } ?: v.lines.joinToString(" ")))
     }
 }
 

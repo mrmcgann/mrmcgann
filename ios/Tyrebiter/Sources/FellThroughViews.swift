@@ -38,7 +38,7 @@ struct FellThroughBox: View {
         switch answering {
         case "agree"?:
             VStack(alignment: .leading, spacing: 10) {
-                Text(w["agreeTitle"]).font(Txt.strong).foregroundStyle(Palette.ink)
+                Asked(w["agreeTitle"])
                 Text(w["agreeLead"]).font(Txt.body).foregroundStyle(Palette.ink)
                 PillButton(title: busy ? w["sending"] : w["agreeYes"], kind: .dark, wide: true) { Task { await send(agree: true) } }
                 PillButton(title: w["back"], kind: .white, wide: true) { answering = nil }

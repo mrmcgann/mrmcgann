@@ -10,7 +10,9 @@ import UIKit
 struct PicturesApp: App {
     var body: some Scene {
         WindowGroup {
-            Palette.bg.ignoresSafeArea().task { await Easel.drawAll() }
+            Palette.bg.ignoresSafeArea().accessibilityHidden(true).task {
+                if let n = Easel.showing { await Easel.show(n) } else { await Easel.drawAll() }
+            }
         }
     }
 }
@@ -30,6 +32,24 @@ enum Easel {
     }
     /// Only the pictures whose names start with one of these ("Listing|Discover"); every one when none are named.
     private static let only = (told["TYREBITER_ONLY"] ?? "").split(separator: "|").map { $0.trimmingCharacters(in: .whitespaces) }
+
+    /// Just this one, left up: `ios/Audit` goes over it (and says where to write that it's there).
+    static let showing = told["TYREBITER_SHOW"].flatMap { Int($0) }
+    private static var up: UIWindow?
+
+    static func show(_ n: Int) async {
+        func note(_ words: String) { try? words.write(toFile: told["TYREBITER_NOTE"] ?? "", atomically: true, encoding: .utf8) }
+        guard n < ScreenPicture.all.count else { return note("the end") }
+        let picture = ScreenPicture.all[n]
+        if !only.isEmpty && !only.contains(where: { picture.name.hasPrefix($0) }) { return note("not this one") }
+        URLProtocol.registerClass(SavedPhotos.self)
+        do {
+            up = try await open(picture)
+            note(picture.name)
+        } catch {
+            say("failed \(n) \(picture.name): \(error)")
+        }
+    }
 
     static func drawAll() async {
         guard let folder = told["TYREBITER_PICTURES"].map({ URL(fileURLWithPath: $0, isDirectory: true) }) else {
@@ -62,7 +82,8 @@ enum Easel {
 
     private static func say(_ words: String) { FileHandle.standardOutput.write(Data((words + "\n").utf8)) }
 
-    private static func draw(_ picture: ScreenPicture, into folder: URL) async throws {
+    /// A picture's screen, in a window of its own, once its answers are in.
+    private static func open(_ picture: ScreenPicture) async throws -> UIWindow {
         guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { throw Trouble.noScreen }
         let room = try await Room(picture)
         let screen = try picture.screen(room)
@@ -78,6 +99,11 @@ enum Easel {
             try await Task.sleep(for: .milliseconds(500))
         }
         if looks > 0 { try await Task.sleep(for: .seconds(1.5)) }
+        return window
+    }
+
+    private static func draw(_ picture: ScreenPicture, into folder: URL) async throws {
+        let window = try await open(picture)
         var shots = [photograph(window)]
         if let scroller = scroller(in: front(window)) {
             let inset = scroller.adjustedContentInset

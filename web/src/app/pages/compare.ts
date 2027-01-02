@@ -39,7 +39,7 @@ import { Photo } from '../shared/photo';
                   <th scope="col">
                     <a [routerLink]="['/lot', l.id]" [class]="'cmp-ph stage bg-' + l.backdrop" [attr.aria-label]="l.title">@if (l.cover_url) { <img [tbPhoto]="l.cover_url" photoSizes="300px" alt="" /> } @else { <tb-car-art [type]="l.vehicle_type" /> }</a>
                     <a [routerLink]="['/lot', l.id]" class="cmp-t">{{ l.title }}</a>
-                    <a class="linkbtn" style="font-size:14px" [routerLink]="without(l.id).path" [queryParams]="without(l.id).query" (click)="forget(l.id)" [attr.data-testid]="'compare-remove-' + l.id">{{ w.remove }}</a>
+                    <a class="linkbtn" style="font-size:14px" [routerLink]="without(l.id).path" [queryParams]="without(l.id).query" (click)="forget(l.id)" [attr.aria-label]="w.remove + ': ' + l.title" [attr.data-testid]="'compare-remove-' + l.id">{{ w.remove }}</a>
                   </th>
                 }
               </tr></thead>

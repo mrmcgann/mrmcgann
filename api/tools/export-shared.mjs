@@ -97,6 +97,7 @@ import {
 } from '../../src/lib/memberWords.ts';
 import { SPINS_PAGE, SPIN_LIMITS, SPIN_VIEW, SPIN_WORDS, spinAngle, spinFrame, spinLine, spinStep, startingAt } from '../../src/lib/spins.ts';
 import { CAPTURE, LAP_SAYS, SPIN_APP, onItsSide, lapEnough, lapPart, lapPictures, lapStart, lapStep, spinJobState, spinMatches, stockProblem, timedPictures, timedStart, timedStep, tiltOf, tipOf, turnedBy } from '../../src/lib/spinCapture.ts';
+import { SCAM_SIGNS, SCAM_WORDS, scamLines } from '../../src/lib/scamWords.ts';
 import { CHAT_LIMITS, CHAT_REPORT_REASONS, CHAT_SAID, CHAT_WHY, CHAT_WORDS, chatClean, chatEndedLine, chatFrom, chatLastLine, chatProblem, chatWhen } from '../../src/lib/chatWords.ts';
 import { SHOP_LIMITS, SHOP_SAID, SHOPIFY, WOOCOMMERCE } from '../../src/lib/shopWords.ts';
 import { INSIDES_PAGE, INSIDE_LIMITS, INSIDE_VIEW, INSIDE_WORDS, insideAim, insideAngle, insideDrag, insideFacing, insideFacingLine, insideFocal, insideProject, insideStart, insideTurn, insideZoom, insideLine, panoramaProblem } from '../../src/lib/insides.ts';
@@ -650,6 +651,10 @@ const apps = {
     // and what's wrong when they report one; chatClean(), chatProblem(), chatWhen(), chatFrom(), chatEndedLine() and
     // chatLastLine() are held by app.json; the buyer's side of the functions' own sentences, with their blanks, as
     // `lines` (so the apps never retype them)
+    // a message that reads like a known scam (migration 186): what's under it for whoever it was written to, each thing it can read like in the order
+    // that matters; scamLines() is the kits', held by app.json's cases
+    scam: { head: SCAM_WORDS.head, report: SCAM_WORDS.report, fine: SCAM_WORDS.fine, reported: SCAM_WORDS.reported, saidFine: SCAM_WORDS.saidFine, why: SCAM_WORDS.why, advice: SCAM_WORDS.advice,
+      signs: Object.entries(SCAM_SIGNS).map(([key, line]) => ({ key, line })) },
     chat: {
       limits: CHAT_LIMITS, words: CHAT_WORDS, why: CHAT_WHY, reasons: CHAT_REPORT_REASONS.map(([key, label]) => ({ key, label })),
       lines: {
@@ -1667,6 +1672,7 @@ const appCases = {
   })(),
   // live chat (chatWords.ts, migration 137): a message as it's kept, what's wrong with one, when it was sent on the reader's
   // clock, who wrote it and how it ended as each side reads it, and a list's line
+  scamLines: [['payid'], ['elsewhere', 'payid', 'code'], ['deposit', 'weather'], ['weather'], [], Object.keys(SCAM_SIGNS).reverse()].map((signs) => ({ signs, out: scamLines(signs) })),
   chatClean: ['  Is it still\tavailable?  ', 'a\r\nb\rc', 'a\n\n\n\nb', '\n\n hi \n\n', 'a\u0007b\u0000c\u007fd', 'a\n\u0007\n\nb', '', '   ', '😀 ok']
     .map((text) => ({ text, out: chatClean(text) })),
   chatProblem: ['', '  ', 'hi', 'x'.repeat(1000), 'x'.repeat(1001), '😀'.repeat(1000), '😀'.repeat(1001)].map((text) => ({ text, out: chatProblem(text) })),

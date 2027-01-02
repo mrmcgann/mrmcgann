@@ -232,7 +232,7 @@ struct ListItemView: View {
             } else if form.category.isEmpty {
                 said = w?.list["ideasNone"] ?? ""
             }
-            if !said.isEmpty { UIAccessibility.post(notification: .announcement, argument: said) }
+            if !said.isEmpty { aloud(said) }
         }
     }
 
@@ -918,6 +918,7 @@ struct LongText: View {
                 .padding(10)
                 .frame(minHeight: 170)
                 .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .fieldEdge()
                 .accessibilityLabel(label)
             if !hint.isEmpty { Text(hint).font(Txt.small).foregroundStyle(Palette.muted) }
         }
@@ -1016,7 +1017,7 @@ struct PhotosStep<Nav: View>: View {
             Text(Words.listPhotosLine(max: max, one: one, parts: parts)).font(Txt.muted).foregroundStyle(Palette.muted)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 8)], spacing: 8) {
                 ForEach(Array(photos.enumerated()), id: \.element.id) { i, p in
-                    thumb(p, cover: i == 0)
+                    thumb(p, i)
                 }
             }
             if adding > 0 { Text(Words.listAdding(adding)).font(Txt.strong).foregroundStyle(Palette.ink) }
@@ -1043,6 +1044,9 @@ struct PhotosStep<Nav: View>: View {
             Text(w?.list["photosPrivacy"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
             if lotId != nil, let vw { videoPart(vw) }
             nav()
+        }
+        .onChange(of: photos.count) { was, now in
+            aloud(now > was ? "Photo \(now) added." : "Photo removed. \(now == 0 ? "None left" : "\(now) left").", inTurn: true)
         }
         .onChange(of: picked) { _, items in
             guard !items.isEmpty else { return }
@@ -1117,27 +1121,33 @@ struct PhotosStep<Nav: View>: View {
         }
     }
 
-    private func thumb(_ p: ListingPhoto, cover: Bool) -> some View {
+    /// (each button as big as a finger, whatever's drawn, and called what it's for and which photo)
+    private func thumb(_ p: ListingPhoto, _ i: Int) -> some View {
         ZStack(alignment: .topTrailing) {
             RemotePhoto(url: p.url.hasPrefix("/") ? app.web(p.url).absoluteString : p.url, placeholder: Palette.panel)
             .frame(minWidth: 100, maxWidth: .infinity, minHeight: 100, maxHeight: 100)
             .clipped()
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay(alignment: .bottomLeading) {
-                if cover {
+                if i == 0 {
                     Text(w?.list["cover"] ?? "").font(Txt.small).foregroundStyle(Palette.onInk).padding(.horizontal, 8).padding(.vertical, 3)
                         .background(Palette.ink, in: Capsule()).padding(6)
                 } else {
-                    Button(w?.photos["makeCover"] ?? "") { Task { await makeCover(p) } }
-                        .font(Txt.small).foregroundStyle(Palette.ink).padding(.horizontal, 8).padding(.vertical, 3)
-                        .background(Palette.card, in: Capsule()).padding(6)
+                    Button { Task { await makeCover(p) } } label: {
+                        Text(w?.photos["makeCover"] ?? "")
+                            .font(Txt.small).foregroundStyle(Palette.ink).padding(.horizontal, 8).padding(.vertical, 3)
+                            .background(Palette.card, in: Capsule()).padding(6)
+                            .frame(minHeight: 44, alignment: .bottom).contentShape(Rectangle())
+                    }
+                    .buttonStyle(PressStyle())
+                    .accessibilityLabel("\(w?.photos["makeCover"] ?? ""), photo \(i + 1)")
                 }
             }
             Button { Task { await remove(p) } } label: {
                 Glyph(ico: .close, size: 14).foregroundStyle(.white).frame(width: 28, height: 28).background(Palette.night.opacity(0.8), in: Circle())
+                    .padding(6).frame(width: 44, height: 44, alignment: .topTrailing).contentShape(Rectangle())
             }
-            .padding(6)
-            .accessibilityLabel(w?.photos["remove"] ?? "")
+            .accessibilityLabel("\(w?.photos["remove"] ?? "") \(i + 1)")
         }
     }
 

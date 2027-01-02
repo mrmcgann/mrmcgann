@@ -91,7 +91,7 @@ struct BidPanel: View {
                 TagView(label: "Reserve not met", colour: Palette.sun)
             }
             if !model.ended, let tag = app.bidding.tag(side) {
-                TagView(label: tag, colour: side.leading ? Palette.mint : Palette.berry, ink: side.leading ? nil : .white)
+                TagView(label: tag, colour: side.leading ? Palette.mint : Palette.berry)
             }
         }
     }
@@ -158,7 +158,7 @@ struct BidPanel: View {
         if model.myMax != nil {
             if model.withdrawing {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text(buy?.bid["withdrawAsk"] ?? "").font(Txt.muted).foregroundStyle(Palette.ink)
+                    Asked(buy?.bid["withdrawAsk"] ?? "", font: Txt.muted)
                     HStack(spacing: 10) {
                         PillButton(title: "Withdraw it", kind: .danger, height: 42) { Task { await withdraw() } }
                             .disabled(model.busy)
@@ -553,6 +553,7 @@ struct MoneyField: View {
             .padding(.horizontal, 16)
             .frame(minHeight: 56)
             .soft(fill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .fieldEdge()
             if let hint, !hint.isEmpty { Text(hint).font(Txt.small).foregroundStyle(Palette.muted) }
         }
     }

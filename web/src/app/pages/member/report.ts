@@ -39,7 +39,7 @@ const SOON = 2_000, LATER = 15_000;
         <div class="ro" data-testid="report-page">
           <a class="blue" routerLink="/account/reports" style="font-weight:700;align-self:flex-start">‹ {{ w.back }}</a>
           @if (missing()) {
-            <div class="empty" data-testid="report-missing"><b>{{ w.notFound }}</b></div>
+            <div class="empty" data-testid="report-missing"><h1 class="boxh">{{ w.notFound }}</h1></div>
           } @else if (doc(); as r) {
             <div style="display:flex;flex-direction:column;gap:6px">
               <h1 class="d3">{{ r.what }}</h1>
