@@ -180,7 +180,7 @@ struct BidPanel: View {
                 // what winning costs, worded as the confirming step words it (the amount said once, beside it)
                 WholeWords(app.bidding.words[model.draft.auto(side) ? "payAuto" : "pay"], .strong)
             } second: {
-                Text(Words.money(model.draft.typed(side) > 0 ? model.draft.typed(side) : side.next)).font(Txt.price)
+                WholeWords(Words.money(model.draft.typed(side) > 0 ? model.draft.typed(side) : side.next), .price)
             }
             .foregroundStyle(Palette.ink)
             Text(ways).font(Txt.small).foregroundStyle(Palette.muted)
@@ -645,7 +645,7 @@ struct ConfirmBidSheet: View {
                 Ends {
                     WholeWords(c.pay, .strong)
                 } second: {
-                    Text(Words.money(typed)).font(Txt.price)
+                    WholeWords(Words.money(typed), .price)
                 }
                 .foregroundStyle(Palette.ink)
                 Text(w["payNote"]).font(Txt.small).foregroundStyle(Palette.muted)

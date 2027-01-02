@@ -86,15 +86,19 @@ device is set: words as big as they go, Bold Text, Increase Contrast, dark and R
   `Beside { }`, or an `Ends { } second: { }` (one at each end of a line), which put them one under the other then. Words held to so
   many lines say `.lines(2)`, never `.lineLimit(2)`; something that's so wide beside something else says `.wide(…)`; a button or a
   label that may go to two lines is a `PillShape`, never a `Capsule`; and the few words that can't get much bigger (a dot's
-  number, what's over the camera) say `.noBigger()`. A heading or a button is `WholeWords("…", .d2)`: a little smaller when one of
-  its words is too long for a line by itself ("Notifications." at three times the size), rather than broken in two. Our icons
+  number, what's over the camera) say `.noBigger()`. A heading, a button, a price or what a row's called is `WholeWords("…", .d2)`: a
+  little smaller when one of its words is too long for a line by itself ("Notifications." at three times the size), rather than
+  broken in two. A box for more than a line is a `TypingBox`, which is as tall as what it says before anything's typed. Our icons
   (`Glyph`) grow with the words beside them, and so does anything drawn there that's a `.square(30)` or a `.mark(22)` (a tick or a
   ring, level with the first line). A sheet on an iPad says how wide it is itself (`\.column`).
 - More contrast is `STRONG` in `src/lib/appLooks.ts`, the Android app's too: `Color.look()` gives it while Increase Contrast is on.
 - `tests/unit/appaccess.test.mjs` holds most of this. To see it, the workflow "iPhone pictures" draws every screen with `text`
   ("accessibility-extra-extra-extra-large" is the biggest there is) or `strong`, and with `audit` opens each one and asks Apple's own checks about it
   (`Audit/AuditTests.swift`; `AUDIT=1 Pictures/draw.sh` on a Mac): what's too small to press, or has no name. What's meant to be as it
-  is goes in `fine`, with why.
+  is goes in `fine`, with why. With `words` (`WORDS=1`) it goes down the whole of every screen at the biggest size there is and keeps
+  only the parts with words cut short or broken in two, each with a box round it (`Pictures/WordFinder.swift`; with `watch` too, the
+  watch's screens): run it after changing any screen's words or layout. A row that's meant to run off the edge isn't a fault, nor is
+  a line that ends after a dash.
 - A link (words that do something) is `.buttonStyle(LinkStyle())`: its words line up however many lines they need, and it can be pressed
   a little way round them. Everything else that's pressed is `PressStyle`, all of it and not only what's drawn, and a pill over a
   picture is `ViewerPill`. Padding or a background put on the button itself can't be pressed: it goes in the button's label.

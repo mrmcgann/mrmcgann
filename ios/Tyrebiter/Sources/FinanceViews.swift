@@ -306,7 +306,7 @@ struct FinanceView: View {
                         ForEach(row..<min(row + (big ? 1 : 2), cells.count), id: \.self) { i in
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(cells[i].0).font(Txt.jakarta("Bold", 12, .caption)).foregroundStyle(Palette.muted)
-                                Text(cells[i].1).font(Txt.price).foregroundStyle(Palette.ink)
+                                WholeWords(cells[i].1, .price).foregroundStyle(Palette.ink)
                             }
                             .frame(maxWidth: .infinity, minHeight: 58, maxHeight: .infinity, alignment: .leading)
                             .padding(.horizontal, 14).padding(.vertical, 10)

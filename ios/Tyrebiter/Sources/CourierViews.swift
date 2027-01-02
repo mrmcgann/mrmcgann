@@ -824,7 +824,7 @@ struct NewCourierView: View {
             .onChange(of: note) { _, now in if now.count > c.limits.note { note = String(now.prefix(c.limits.note)) } }
         VStack(alignment: .leading, spacing: 8) {
             WholeWords(w["never"], .strong).foregroundStyle(Palette.ink)
-            ForEach(c.never, id: \.self) { Text("• \($0)").font(Txt.muted).foregroundStyle(Palette.ink) }
+            ForEach(c.never, id: \.self) { WholeWords("• \($0)", .muted).foregroundStyle(Palette.ink) }
             small(w["neverFoot"])
         }
         .frame(maxWidth: .infinity, alignment: .leading)

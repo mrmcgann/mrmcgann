@@ -349,11 +349,11 @@ struct WatchCard: View {
                             // an asking price (migration 64): its price, and how long it's listed
                             let w = app.words.buy?.asking ?? WordSet()
                             let ask = lot.askingView(app.words.buy)
-                            Text(ask.price).font(Txt.price).foregroundStyle(Palette.ink)
+                            WholeWords(ask.price, .price).foregroundStyle(Palette.ink)
                             // plus GST, the full price is under it, drawn the same (migration 164)
                             if let full = ask.full {
                                 Beside(.firstTextBaseline, gap: 6, under: 0) {
-                                    Text(full).font(Txt.price).foregroundStyle(Palette.ink)
+                                    WholeWords(full, .price).foregroundStyle(Palette.ink)
                                     Text(app.words.buy?.priceWays["includingLabel"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
                                 }
                             }
@@ -361,7 +361,7 @@ struct WatchCard: View {
                             Text("Listed until \(Words.dateTime(lot.endsAt))").font(Txt.small).foregroundStyle(Palette.muted)
                         } else if live && lot.isBuyOnly {
                             // Buy Now only (migration 89): its price each, how many are left, and when it closes
-                            Text(Words.money(lot.price)).font(Txt.price).foregroundStyle(Palette.ink)
+                            WholeWords(Words.money(lot.price), .price).foregroundStyle(Palette.ink)
                             Text(lot.priceLabel).font(Txt.small).foregroundStyle(Palette.muted)
                             HStack(spacing: 4) {
                                 Glyph(ico: .clock, size: 14)
@@ -371,7 +371,7 @@ struct WatchCard: View {
                             .foregroundStyle(Palette.muted)
                         } else if live {
                             Beside(gap: 6, under: 0) {
-                                Text(Words.money(lot.price)).font(Txt.price).foregroundStyle(Palette.ink)
+                                WholeWords(Words.money(lot.price), .price).foregroundStyle(Palette.ink)
                                 if let max = item.myMax { Text(app.bidding.yours(max, auto: item.myAuto)).font(Txt.small).foregroundStyle(Palette.muted) }
                             }
                             HStack(spacing: 4) {
@@ -542,21 +542,7 @@ struct NoteSheet: View {
         NavigationStack {
             VStack(alignment: .leading, spacing: 12) {
                 WholeWords(item.lot.title, .title).foregroundStyle(Palette.ink)
-                TextEditor(text: $text)
-                    .font(Txt.body)
-                    .frame(minHeight: 140)
-                    .padding(8)
-                    .scrollContentBackground(.hidden)
-                    .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .fieldEdge()
-                    .overlay(alignment: .topLeading) {
-                        if text.isEmpty {
-                            Text(app.words.watch?.notePlaceholder ?? "").font(Txt.body).foregroundStyle(Palette.muted).padding(16).allowsHitTesting(false)
-                        }
-                    }
-                    .onChange(of: text) { _, now in if now.count > max { text = String(now.prefix(max)) } }
-                    .accessibilityLabel("Note")
-                    .accessibilityHint(text.isEmpty ? app.words.watch?.notePlaceholder ?? "" : "")
+                TypingBox(label: "Note", text: $text, least: 140, hint: app.words.watch?.notePlaceholder ?? "", most: max)
                 Text(app.words.watch?.noteHint["idle"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
                 if let error { NoticeBox(text: error) }
                 PillButton(title: busy ? (app.words.watch?.noteHint["saving"] ?? "Saving…") : "Save note", wide: true) {

@@ -127,7 +127,7 @@ struct BuyBox: View {
             Ends {
                 WholeWords(w["pay"], .strong)
             } second: {
-                Text(Words.money(Double(qty) * price)).font(Txt.price)
+                WholeWords(Words.money(Double(qty) * price), .price)
             }
             .foregroundStyle(Palette.ink)
             Text(ways).font(Txt.small).foregroundStyle(Palette.muted)

@@ -165,51 +165,43 @@ enum Txt {
 
     private static func name(_ weight: String) -> String { "PlusJakartaSans-\(heavier ? heavy[weight] ?? weight : weight)" }
 
-    /// One of the sizes headings and buttons are set in, for words that are never broken in two (`WholeWords`).
+    /// What headings, buttons and rows are set in, for words that are never broken in two (`WholeWords`).
     struct Face: Sendable {
-        static let d2 = Face("ExtraBold", 36, .largeTitle, tight: 1.2)
-        static let d3 = Face("ExtraBold", 28, .title, tight: 1)
+        static let d2 = Face("ExtraBold", 36, .largeTitle)
+        static let d3 = Face("ExtraBold", 28, .title)
         static let h = Face("ExtraBold", 21, .title2)
         static let title = Face("ExtraBold", 18, .headline)
+        static let price = Face("ExtraBold", 17, .headline)
+        static let tile = Face("ExtraBold", 15, .subheadline)
         static let strong = Face("Bold", 16, .body)
         static let label = Face("Bold", 14, .footnote)
+        static let body = Face("Medium", 16, .body)
+        static let muted = Face("Medium", 15, .subheadline)
+        static let small = Face("Medium", 13, .footnote)
 
         private let weight: String
         private let size: CGFloat
         private let style: Font.TextStyle
-        /// how much closer its letters are set (`tracking`, on the heading)
-        private let tight: CGFloat
 
-        private init(_ weight: String, _ size: CGFloat, _ style: Font.TextStyle, tight: CGFloat = 0) {
+        private init(_ weight: String, _ size: CGFloat, _ style: Font.TextStyle) {
             self.weight = weight
             self.size = size
             self.style = style
-            self.tight = tight
         }
 
         var font: Font { Txt.jakarta(weight, size, style) }
 
-        /// The same size, by the name the system measures words with.
-        private var measured: UIFont.TextStyle {
-            switch style {
-            case .largeTitle: .largeTitle
-            case .title: .title1
-            case .title2: .title2
-            case .headline: .headline
-            case .footnote: .footnote
-            default: .body
+        /// The longest of these words, when they're set in this. Those held together by a space that doesn't break are one. An address or a VIN among others can
+        /// go on to another line, so it isn't one of them.
+        func longest(_ words: String) -> String {
+            let all = words.split { $0.isWhitespace && $0 != "\u{a0}" }.map(String.init)
+            let real = all.filter { word in
+                let numbered = word.count > 11 && word.contains(where: \.isNumber) && !word.contains("$")
+                return !numbered && !word.contains("@") && !word.contains("/")
             }
-        }
-
-        /// How wide the longest of these words is, for somebody whose words are this big.
-        @MainActor
-        func longest(_ words: String, _ big: DynamicTypeSize) -> CGFloat {
-            let points = UIFontMetrics(forTextStyle: measured)
-                .scaledValue(for: size, compatibleWith: UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(big)))
-            guard let font = UIFont(name: Txt.name(weight), size: points) else { return 0 }
-            // (words held together by a space that doesn't break are one; and a hair more, or told to be just that wide the word's broken: "Cance/l")
-            return words.split { $0.isWhitespace && $0 != "\u{a0}" }
-                .map { ceil((String($0) as NSString).size(withAttributes: [.font: font]).width - tight * CGFloat($0.count)) + 1 }.max() ?? 0
+            guard let font = UIFont(name: Txt.name(weight), size: 100) else { return words }
+            let wide = (real.isEmpty ? all : real).map { ($0, ($0 as NSString).size(withAttributes: [.font: font]).width) }
+            return wide.max { $0.1 < $1.1 }?.0 ?? ""
         }
     }
 
@@ -222,13 +214,13 @@ enum Txt {
     static var d3: Font { Face.d3.font }
     static var h: Font { Face.h.font }
     static var title: Font { Face.title.font }
-    static var body: Font { jakarta("Medium", 16, .body) }
+    static var body: Font { Face.body.font }
     static var strong: Font { Face.strong.font }
-    static var muted: Font { jakarta("Medium", 15, .subheadline) }
-    static var small: Font { jakarta("Medium", 13, .footnote) }
+    static var muted: Font { Face.muted.font }
+    static var small: Font { Face.small.font }
     static var label: Font { Face.label.font }
     static var eyebrow: Font { jakarta("Bold", 13, .caption) }
-    static var price: Font { jakarta("ExtraBold", 17, .headline) }
+    static var price: Font { Face.price.font }
     static var serif: Font { .custom("Fraunces-SemiBoldItalic", size: 30, relativeTo: .title) }
 }
 

@@ -264,7 +264,7 @@ struct DiscoverView: View {
         return NavigationLink(value: Route.stores) {
             VStack(alignment: .leading, spacing: 6) {
                 WholeWords(w?.list["heading"] ?? "", .h).foregroundStyle(Palette.ink)
-                Text(w?.list["lede"] ?? "").font(Txt.muted).foregroundStyle(Palette.muted).multilineTextAlignment(.leading)
+                WholeWords(w?.list["lede"] ?? "", .muted).foregroundStyle(Palette.muted).multilineTextAlignment(.leading)
                 WholeWords("\(w?["allStores"] ?? "") ›", .strong).foregroundStyle(Palette.blue)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

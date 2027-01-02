@@ -96,6 +96,59 @@ struct FieldBox: View {
     }
 }
 
+/// A box for more than a line of what's typed, in a field's style: taller for somebody whose words are big, so they can see what they've written, and always as
+/// tall as what it says before anything's typed, so that's never cut short. `most` is how many characters it takes.
+struct TypingBox: View {
+    @Environment(\.dynamicTypeSize) private var size
+    let label: String
+    @Binding var text: String
+    let least: CGFloat
+    var hint = ""
+    var most = Int.max
+    /// Whether it's the one being typed in, for a page that puts them in it.
+    var typing: FocusState<Bool>.Binding?
+
+    @FocusState private var here: Bool
+
+    var body: some View {
+        AsTallAsBoth {
+            if let typing { editor.focused(typing) } else { editor }
+            if text.isEmpty && !hint.isEmpty {
+                // where the first of their own words goes, and said with the box itself
+                Text(hint).foregroundStyle(Palette.muted).padding(.horizontal, 5).padding(.vertical, 8).allowsHitTesting(false).accessibilityHidden(true)
+            }
+        }
+        .font(Txt.body)
+        .padding(8)
+        .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .fieldEdge(typing: here)
+    }
+
+    private var editor: some View {
+        TextEditor(text: $text)
+            .foregroundStyle(Palette.ink)
+            .scrollContentBackground(.hidden)
+            .frame(minHeight: max(least, min(least * size.times, 340)))
+            .focused($here)
+            .onChange(of: text) { _, now in if now.count > most { text = String(now.prefix(most)) } }
+            .accessibilityLabel(label)
+            .accessibilityHint(hint == label ? "" : hint)
+    }
+}
+
+/// Things one over the other, all as tall as the tallest of them needs to be.
+private struct AsTallAsBoth: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let first = subviews.first?.sizeThatFits(proposal) ?? .zero
+        let others = subviews.dropFirst().map { $0.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil)).height }
+        return CGSize(width: first.width, height: max(first.height, others.max() ?? 0))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for view in subviews { view.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size)) }
+    }
+}
+
 /// What's wrong with the box above it, said as it comes up, after anything else that's being said: a form that's sent back has one for each.
 struct ProblemLine: View {
     let text: String

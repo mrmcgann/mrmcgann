@@ -105,8 +105,9 @@ struct UpTo: Layout {
     }
 }
 
-/// A heading's or a button's words: as big as they've asked for, unless one of them is too long for a line even by itself ("Notifications." three times its size on a
-/// phone). Then they're all a little smaller, rather than that one broken in two.
+/// A heading's or a button's words, or what a row is called: as big as they've asked for, unless one of them is too long for a line even by itself
+/// ("Notifications." three times its size on a phone). Then they're all a little smaller, rather than that one broken in two. However tall they're told to
+/// be, they're as tall as they need: they're never cut short.
 struct WholeWords: View {
     @Environment(\.dynamicTypeSize) private var size
     private let words: String
@@ -119,14 +120,34 @@ struct WholeWords: View {
 
     var body: some View {
         if size.isAccessibilitySize {
+            let longest = face.longest(words)
             ViewThatFits(in: .horizontal) {
                 ForEach(DynamicTypeSize.allCases.filter { $0 <= size && $0 >= .xxxLarge }.reversed(), id: \.self) { s in
-                    Text(words).font(face.font).dynamicTypeSize(s).frame(idealWidth: face.longest(words, s))
+                    AsWideAsAWord {
+                        Text(words).font(face.font)
+                        Text(longest).font(face.font).hidden().accessibilityHidden(true)
+                    }
+                    .dynamicTypeSize(s)
                 }
             }
         } else {
             Text(words).font(face.font)
         }
+    }
+}
+
+/// Words, and behind them the longest of them by itself, which isn't drawn: asked how wide they'd like to be, the words say as wide as that.
+private struct AsWideAsAWord: Layout {
+    private func asked(_ proposal: ProposedViewSize, _ subviews: Subviews) -> CGFloat { proposal.width ?? subviews[1].sizeThatFits(.unspecified).width }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let size = subviews[0].sizeThatFits(ProposedViewSize(width: asked(proposal, subviews), height: nil))
+        return proposal.width == nil ? CGSize(width: max(size.width, asked(proposal, subviews)), height: size.height) : size
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews[0].place(at: bounds.origin, proposal: ProposedViewSize(width: max(bounds.width, proposal.width ?? 0), height: nil))
+        subviews[1].place(at: bounds.origin, proposal: .unspecified)
     }
 }
 

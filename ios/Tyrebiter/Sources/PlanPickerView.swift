@@ -113,7 +113,7 @@ struct PlanPickerView: View {
                             WholeWords(p.name, .title).foregroundStyle(Palette.ink)
                         } second: {
                             VStack(alignment: big ? .leading : .trailing, spacing: 2) {
-                                Text(Words.moneyAuto(v.packagePrices[p.key] ?? 0)).font(Txt.price).foregroundStyle(Palette.ink)
+                                WholeWords(Words.moneyAuto(v.packagePrices[p.key] ?? 0), .price).foregroundStyle(Palette.ink)
                                 if let words = w?.priceTest, let usual = PriceTestLines.usual(price: v.packagePrices[p.key] ?? 0, usual: v.usualPackagePrices?[p.key], words: words) {
                                     Text(usual).font(Txt.small).foregroundStyle(Palette.muted)
                                 }
@@ -172,7 +172,7 @@ struct PlanPickerView: View {
                 Ends(under: 0) {
                     WholeWords(Words.planDue(due), .title)
                 } second: {
-                    Text(Words.moneyAuto(due)).font(Txt.price)
+                    WholeWords(Words.moneyAuto(due), .price)
                 }
                 .foregroundStyle(Palette.ink)
                 if !under.isEmpty { Text(under).font(Txt.small).foregroundStyle(Palette.muted) }

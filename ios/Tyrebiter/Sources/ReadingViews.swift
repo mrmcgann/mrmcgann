@@ -547,13 +547,14 @@ private struct TableBlock: View {
 
     var body: some View {
         let room = window.pane - (window.margin(.page) + Metrics.gutter) * 2
-        let one = max(132 * size.reach, floor(room / CGFloat(max(1, head.count))))
+        // (going on past the edge, so there's room for a column to grow as much as its words do)
+        let one = max(132 * min(max(size.times, 1), 2.4), floor(room / CGFloat(max(1, head.count))))
         ScrollView(.horizontal, showsIndicators: false) {
             VStack(alignment: .leading, spacing: 0) {
-                line(head, one, font: Txt.jakarta("ExtraBold", 15, .subheadline)).background(Palette.panel)
+                line(head, one, .tile).background(Palette.panel)
                 ForEach(rows.indices, id: \.self) { i in
                     Divider()
-                    line(rows[i], one, font: Txt.muted)
+                    line(rows[i], one, .muted)
                 }
             }
         }
@@ -562,10 +563,10 @@ private struct TableBlock: View {
         .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Palette.line, lineWidth: 1))
     }
 
-    private func line(_ cells: [String], _ one: CGFloat, font: Font) -> some View {
+    private func line(_ cells: [String], _ one: CGFloat, _ face: Txt.Face) -> some View {
         HStack(alignment: .top, spacing: 0) {
             ForEach(cells.indices, id: \.self) { i in
-                Text(cells[i]).font(font).foregroundStyle(Palette.ink).padding(.horizontal, 14).padding(.vertical, 12).frame(width: one, alignment: .leading)
+                WholeWords(cells[i], face).foregroundStyle(Palette.ink).padding(.horizontal, 14).padding(.vertical, 12).frame(width: one, alignment: .leading)
             }
         }
     }

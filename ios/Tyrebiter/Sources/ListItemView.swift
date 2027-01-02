@@ -912,15 +912,7 @@ struct LongText: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(label).font(Txt.label).foregroundStyle(Palette.ink)
-            TextEditor(text: $text)
-                .font(Txt.body)
-                .foregroundStyle(Palette.ink)
-                .scrollContentBackground(.hidden)
-                .padding(10)
-                .frame(minHeight: 170)
-                .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .fieldEdge()
-                .accessibilityLabel(label)
+            TypingBox(label: label, text: $text, least: 154)
             if !hint.isEmpty { Text(hint).font(Txt.small).foregroundStyle(Palette.muted) }
         }
     }

@@ -22,7 +22,7 @@ struct ShowroomBand: View {
             } label: {
                 VStack(alignment: .leading, spacing: 6) {
                     WholeWords("\(w["title"]).", .h).foregroundStyle(Palette.ink)
-                    Text(lede(w)).font(Txt.body).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
+                    WholeWords(lede(w), .body).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
                     WholeWords("\(go(w)) ›", .strong).foregroundStyle(Palette.brightLink).multilineTextAlignment(.leading)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

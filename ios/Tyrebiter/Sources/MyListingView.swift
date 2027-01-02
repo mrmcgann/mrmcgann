@@ -190,7 +190,7 @@ struct MyListingView: View {
             ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                 VStack(alignment: .leading, spacing: 2) {
                     Text(row.0).font(Txt.small).foregroundStyle(Palette.muted)
-                    Text(row.1).font(Txt.price).foregroundStyle(Palette.ink).lines(2).minimumScaleFactor(0.8)
+                    WholeWords(row.1, .price).foregroundStyle(Palette.ink).lines(2).minimumScaleFactor(0.8)
                 }
                 .frame(maxWidth: .infinity, minHeight: 58, maxHeight: .infinity, alignment: .leading)
                 .padding(12)

@@ -91,6 +91,7 @@ private struct LotCardFace: View {
     @Environment(MemberSession.self) private var member
     @Environment(DeliverTo.self) private var deliverTo
     @Environment(\.appWindow) private var window
+    @Environment(\.bigWords) private var big
     let lot: CardLot
     let compact: Bool
     let brand: Bool
@@ -132,7 +133,7 @@ private struct LotCardFace: View {
                     PriceRow(label: priceLabel, value: lot.priceText(app.words.buy))
                 }
                 if let sale = lot.sale(now: app.now()) {
-                    Text(sale.was).font(Txt.small).foregroundStyle(Palette.muted).frame(maxWidth: .infinity, alignment: .trailing)
+                    Text(sale.was).font(Txt.small).foregroundStyle(Palette.muted).frame(maxWidth: .infinity, alignment: big ? .leading : .trailing)
                 }
                 if let buyNow = lot.buyNow { PriceRow(label: "Buy Now", value: Words.money(buyNow)) }
                 // a part's shipping to where the buyer is, and when it's expected (migration 94: the reference site's "$9.99 shipping
@@ -202,16 +203,18 @@ private struct PriceRow: View {
     var body: some View {
         if label.isEmpty {
             price.frame(maxWidth: .infinity, alignment: .leading)
+        } else if big {
+            VStack(alignment: .leading, spacing: 0) { name; price }
         } else {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 10) { name; Spacer(minLength: 0); price }
-                VStack(alignment: .leading, spacing: 0) { name; price.frame(maxWidth: .infinity, alignment: big ? .leading : .trailing) }
+                VStack(alignment: .leading, spacing: 0) { name; price.frame(maxWidth: .infinity, alignment: .trailing) }
             }
         }
     }
 
     private var name: some View { Text(label).font(Txt.small).foregroundStyle(Palette.muted) }
-    private var price: some View { Text(value).font(Txt.price).foregroundStyle(Palette.ink) }
+    private var price: some View { WholeWords(value, .price).foregroundStyle(Palette.ink) }
 }
 
 /// A small card for the rows on Discover (featured, just listed, similar).
@@ -264,7 +267,7 @@ private struct MiniCardFace: View {
                 }
                 .padding(.bottom, 6)
             Text(lot.title).font(Txt.jakarta("Bold", 15, .subheadline)).foregroundStyle(Palette.ink).lines(2)
-            Text(buyNowOnly ? Words.money(lot.buyNowPrice) : lot.priceText(app.words.buy)).font(Txt.price).foregroundStyle(Palette.ink)
+            WholeWords(buyNowOnly ? Words.money(lot.buyNowPrice) : lot.priceText(app.words.buy), .price).foregroundStyle(Palette.ink)
             Text(line).font(Txt.small).foregroundStyle(Palette.muted).lines(1)
         }
         .frame(width: window.card(220), alignment: .leading)
@@ -293,9 +296,9 @@ struct CategoryTile: View {
                 .frame(height: grows ? 52 : nil)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             if fills {
-                Text(category.short).font(Txt.label).foregroundStyle(ink).lineLimit(grows ? 4 : 2, reservesSpace: !grows).multilineTextAlignment(.leading)
+                WholeWords(category.short, .label).foregroundStyle(ink).lineLimit(grows ? 4 : 2, reservesSpace: !grows).multilineTextAlignment(.leading)
             } else {
-                Text(category.short).font(Txt.jakarta("ExtraBold", 15, .subheadline)).foregroundStyle(ink).lines(1).multilineTextAlignment(.leading)
+                WholeWords(category.short, .tile).foregroundStyle(ink).lines(1).multilineTextAlignment(.leading)
                 Text(live.map { "\(Words.count($0)) live" } ?? " ").font(Txt.jakarta("Medium", 12, .caption)).foregroundStyle(ink)
             }
         }

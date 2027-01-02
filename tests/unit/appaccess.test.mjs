@@ -109,9 +109,14 @@ ok("iPhone: a pill's pressed anywhere on it, not only on its words", !outside.le
 const broken = swift.filter(([f]) => fs.existsSync(new URL(`${IOS}/${f}`, repo))).flatMap(([f, s]) => [...s.matchAll(/(?<!\w)Text\(/g)].flatMap((m) => {
   const its = within(s, m.index + 4, "(", ")"), after = s.slice(m.index + 4 + its.length, m.index + 4 + its.length + 300);
   const joined = /\+\s*$/.test(s.slice(Math.max(0, m.index - 12), m.index)) || /^\s*(?:\.\w+\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)\s*)+\+\s/.test(after);
-  return /^\s*\.font\(Txt\.(d2|d3|h|title|strong)\)/.test(after) && !joined && !/prefix\(1\)/.test(its) ? [`${f}:${line(s, m.index)}`] : [];
+  return /^\s*\.font\(Txt\.(d2|d3|h|title|strong|price)\)/.test(after) && !joined && !/prefix\(1\)/.test(its) ? [`${f}:${line(s, m.index)}`] : [];
 }));
 ok("iPhone: no heading's words, nor a row's, are broken in two (WholeWords)", !broken.length, broken.join(", "));
+// (how wide a word comes out is SwiftUI's to say: a sum of our own, from the system's other ruler, let "accessorie/s" by)
+ok("iPhone: whether a word fits is found by setting it, never worked out", /Text\(longest\)\.font\(face\.font\)\.hidden\(\)/.test(read(`${IOS}/BigWords.swift`)) && !swift.some(([, s]) => /UIFontMetrics/.test(s)));
+// (what a box says before anything's typed was cut to its first line: "Ask about it…")
+const loose = swift.flatMap(([f, s]) => [...s.matchAll(/(?<!\w)TextEditor\(/g)].map((m) => `${f}:${line(s, m.index)}`)).filter((at) => !at.startsWith("Forms.swift:"));
+ok("iPhone: every box for more than a line is the one that grows with their words (TypingBox)", !loose.length && /AsTallAsBoth \{/.test(read(`${IOS}/Forms.swift`)), loose.join(", "));
 // (and what looks for the rest, with words as big as they go: WORDS=1 draws a box round any that are cut short or broken in two)
 ok("iPhone: the pictures can look for words that are cut short or broken in two, all the way down each screen", /textRenderer\(WordFinder\(\)\)/.test(read("ios/Pictures/PicturesApp.swift"))
   && /layout\.isTruncated \|\| Self\.broken\(layout\)/.test(read("ios/Pictures/WordFinder.swift")) && /TYREBITER_WORDS/.test(read("ios/Pictures/draw.sh")));

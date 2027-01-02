@@ -394,15 +394,7 @@ struct FeedbackBox: View {
             ChipRow(choices: (words?.ratings ?? []).map { (value: $0.key, label: $0.label) }, selected: rating) { rating = $0 }
                 .accessibilityLabel("Your rating")
             Text("A few words about the trade").font(Txt.label).foregroundStyle(Palette.ink)
-            TextEditor(text: $comment)
-                .font(Txt.body)
-                .frame(minHeight: 90)
-                .padding(8)
-                .scrollContentBackground(.hidden)
-                .filled(Palette.card, radius: 14)
-                .fieldEdge()
-                .onChange(of: comment) { _, now in if now.count > max { comment = String(now.prefix(max)) } }
-                .accessibilityLabel("A few words about the trade")
+            TypingBox(label: "A few words about the trade", text: $comment, least: 90, most: max)
             Text("\(max - comment.count) characters left. Anyone can read it on \(other == "the seller" ? "their" : "the buyer's") profile. You can change it for \(words?.changeDays ?? 30) days.")
                 .font(Txt.small).foregroundStyle(Palette.muted)
             DisclosureGroup(isExpanded: $showRules) {
@@ -447,15 +439,7 @@ struct FeedbackBox: View {
                     DisclosureGroup(isExpanded: $reporting) {
                         VStack(alignment: .leading, spacing: 8) {
                             Text("\(words?.notRemoved ?? "") \(words?.promise ?? "")").font(Txt.small).foregroundStyle(Palette.muted)
-                            TextEditor(text: $report)
-                                .font(Txt.body)
-                                .frame(minHeight: 80)
-                                .padding(8)
-                                .scrollContentBackground(.hidden)
-                                .filled(Palette.card, radius: 14)
-                                .fieldEdge()
-                                .onChange(of: report) { _, now in if now.count > 1000 { report = String(now.prefix(1000)) } }
-                                .accessibilityLabel("Which rule it breaks, and why")
+                            TypingBox(label: "Which rule it breaks, and why", text: $report, least: 80, most: 1000)
                             PillButton(title: "Send the report", kind: .white) { Task { await sendReport(t.id) } }
                                 .disabled(busy)
                         }

@@ -209,19 +209,8 @@ struct AskingBox: View {
             if kind == "trade_in" { tradeIn }
             if kind == "finance" { Text(e["financeLead"]).font(Txt.small).foregroundStyle(Palette.muted) }
             Text(kind == "general" ? w["email"] : e["more"]).font(Txt.label).foregroundStyle(Palette.ink)
-            TextEditor(text: $text)
-                .font(Txt.body)
-                .frame(minHeight: kind == "general" ? 110 : 72)
-                .padding(8)
-                .scrollContentBackground(.hidden)
-                .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .fieldEdge()
-                .overlay(alignment: .topLeading) {
-                    if text.isEmpty && kind == "general" { Text(onApplication ? ways["poaHint"] : w["emailHint"]).font(Txt.body).foregroundStyle(Palette.muted).padding(16).allowsHitTesting(false) }
-                }
-                .onChange(of: text) { _, now in if now.count > 2000 { text = String(now.prefix(2000)) } }
-                .focused($writing)
-                .accessibilityLabel(kind == "general" ? w["email"] : e["more"])
+            TypingBox(label: kind == "general" ? w["email"] : e["more"], text: $text, least: kind == "general" ? 110 : 72,
+                      hint: kind != "general" ? "" : onApplication ? ways["poaHint"] : w["emailHint"], most: 2000, typing: $writing)
             Text(w["emailLead"]).font(Txt.small).foregroundStyle(Palette.muted)
             if member.signedIn, let mobile {
                 Toggle(isOn: $sendPhone) { Text(e["phone"].replacingOccurrences(of: "{mobile}", with: mobile)).font(Txt.small).foregroundStyle(Palette.ink) }

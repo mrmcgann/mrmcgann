@@ -34,20 +34,7 @@ struct QuestionBox: View {
             }
             if open {
                 Text(w["label"]).font(Txt.label).foregroundStyle(Palette.ink)
-                TextEditor(text: $text)
-                    .font(Txt.body)
-                    .frame(minHeight: 96)
-                    .padding(8)
-                    .scrollContentBackground(.hidden)
-                    .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .fieldEdge()
-                    .overlay(alignment: .topLeading) {
-                        if text.isEmpty {
-                            Text(w["placeholder"]).font(Txt.body).foregroundStyle(Palette.muted).padding(16).allowsHitTesting(false)
-                        }
-                    }
-                    .onChange(of: text) { _, now in if now.count > 600 { text = String(now.prefix(600)) } }
-                    .accessibilityLabel(w["label"])
+                TypingBox(label: w["label"], text: $text, least: 96, hint: w["placeholder"], most: 600)
                 Text(w["hint"]).font(Txt.small).foregroundStyle(Palette.muted)
                 if let msg { NoticeBox(text: msg.text, ok: msg.ok) }
                 let short = text.trimmingCharacters(in: .whitespacesAndNewlines).count < 8
@@ -197,14 +184,7 @@ struct ReportSheet: View {
             Text("What's the concern?").font(Txt.label).foregroundStyle(Palette.ink)
             SelectBox(label: "What's the concern?", options: kinds.map { FilterOption(value: $0, label: $0) }, selected: kind) { kind = $0 }
             Text("Details").font(Txt.label).foregroundStyle(Palette.ink)
-            TextEditor(text: $details)
-                .font(Txt.body)
-                .frame(minHeight: 120)
-                .padding(8)
-                .scrollContentBackground(.hidden)
-                .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .fieldEdge()
-                .accessibilityLabel("Details")
+            TypingBox(label: "Details", text: $details, least: 120)
             if let error { NoticeBox(text: error) }
             PillButton(title: busy ? "Sending…" : "Send report", wide: true) { Task { await send(kinds) } }
                 .disabled(busy)

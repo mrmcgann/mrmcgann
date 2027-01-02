@@ -7,6 +7,7 @@ import TyrebiterKit
 /// ask them. Beside its warranties, what a buyer has without one. The words are the website's (SERVICE_WORDS).
 struct DealerServicesView: View {
     @Environment(\.openURL) private var openURL
+    @Environment(\.dynamicTypeSize) private var size
     let tiles: [ServiceTile]
     let words: ServiceWords
     /// "Ask about …" fills in the listing's email to the business; nil where there's none to fill in.
@@ -14,7 +15,7 @@ struct DealerServicesView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10, alignment: .top)], alignment: .leading, spacing: 10) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150 * size.reach), spacing: 10, alignment: .top)], alignment: .leading, spacing: 10) {
                 ForEach(tiles) { t in tile(t) }
             }
             if tiles.contains(where: { $0.key == "warranties" }) {

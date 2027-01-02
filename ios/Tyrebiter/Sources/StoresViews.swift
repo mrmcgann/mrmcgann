@@ -437,7 +437,7 @@ struct StoreView: View {
     private func location(_ l: StorePage.Location, _ w: StoreWords?) -> some View {
         let ink = storeInk(l.colour)
         let line = w?.locationLine(l) ?? ""
-        return HStack(spacing: 14) {
+        return Beside(gap: 14) {
             if l.logoURL != nil {
                 Picture(url: l.logoURL, colour: .white).frame(width: 52, height: 52)
                     .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -445,9 +445,9 @@ struct StoreView: View {
             }
             VStack(alignment: .leading, spacing: 4) {
                 WholeWords(l.name, .strong).foregroundStyle(ink)
-                if !line.isEmpty { Text(line).font(Txt.small).foregroundStyle(ink) }
+                if !line.isEmpty { WholeWords(line, .small).foregroundStyle(ink) }
             }
-            Spacer(minLength: 0)
+            Apart()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .padding(16)

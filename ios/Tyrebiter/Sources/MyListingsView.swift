@@ -203,7 +203,6 @@ struct MyListingRow: View {
 struct SellerQuestionsBox: View {
     @Environment(AppModel.self) private var app
     @Environment(MemberSession.self) private var member
-    @Environment(\.dynamicTypeSize) private var size
     let questions: [SellerQuestion]
     /// Which listing each is on (My listings); a listing's own page leaves it out.
     var showListing = false
@@ -251,19 +250,7 @@ struct SellerQuestionsBox: View {
                 .font(Txt.small).foregroundStyle(Palette.muted)
             WholeWords(q.question, .strong).foregroundStyle(Palette.ink)
             if let warning = q.warning { ScamWarningView(warning: warning) }
-            TextEditor(text: Binding(get: { text[q.id] ?? "" }, set: { text[q.id] = String($0.prefix(2000)) }))
-                .font(Txt.body)
-                .scrollContentBackground(.hidden)
-                .padding(8)
-                .frame(minHeight: 90 * size.reach * size.reach)
-                .filled(Palette.card, radius: 14)
-                .fieldEdge()
-                .overlay(alignment: .topLeading) {
-                    if typed.isEmpty {
-                        Text(w["placeholder"]).font(Txt.body).foregroundStyle(Palette.muted).padding(.horizontal, 13).padding(.vertical, 16).allowsHitTesting(false)
-                    }
-                }
-                .accessibilityLabel(w["placeholder"])
+            TypingBox(label: w["placeholder"], text: Binding(get: { text[q.id] ?? "" }, set: { text[q.id] = $0 }), least: 74, hint: w["placeholder"], most: 2000)
             if let e = errors[q.id] { NoticeBox(text: e) }
             PillButton(title: busy == q.id ? w["sending"] : w["answer"], kind: .blue, height: 46) {
                 guard busy == nil, typed.trimmingCharacters(in: .whitespacesAndNewlines).count >= 2 else { return }
