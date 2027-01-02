@@ -175,10 +175,10 @@ struct InsideHow: View {
         let i = w.insides
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text(Words.fill(i["makerTitle"], ["title": title])).font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                WholeWords(Words.fill(i["makerTitle"], ["title": title]), .d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                 Text(i["lede"]).font(Txt.muted).foregroundStyle(Palette.muted)
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(i["howTitle"]).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                    WholeWords(i["howTitle"], .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                     Steps(steps: i.list("how"))
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

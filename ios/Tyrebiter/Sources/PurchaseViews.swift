@@ -27,7 +27,7 @@ struct PurchasesView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text(app.words.account?.purchasesTitle ?? "").font(Txt.d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                WholeWords(app.words.account?.purchasesTitle ?? "", .d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                 if let list = model.list {
                     if list.isEmpty {
                         Text(app.words.account?.purchasesEmpty ?? "").font(Txt.body).foregroundStyle(Palette.muted)
@@ -60,7 +60,7 @@ struct PurchasesView: View {
             } second: {
                 TagView(label: tag.text, colour: Palette.tone(tag.tone), ink: Palette.onTone(tag.tone))
             }
-            Text(p.what).font(Txt.title).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
+            WholeWords(p.what, .title).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
             Text("\(Words.moneyAuto(p.total)) · \(Words.dateLong(p.createdAt))").font(Txt.muted).foregroundStyle(Palette.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -167,9 +167,9 @@ struct PurchaseView: View {
         let p = d.purchase
         return ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                Text("\(d.title).").font(Txt.d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                WholeWords("\(d.title).", .d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(Words.purchaseRecord(p.ref)).font(Txt.title).foregroundStyle(Palette.ink)
+                    WholeWords(Words.purchaseRecord(p.ref), .title).foregroundStyle(Palette.ink)
                     // several from a Buy Now only listing (migration 89): how many, and the price each
                     Text(p.quantity > 1 && p.unitPrice != nil
                          ? Words.purchaseBoughtSome(d.who, quantity: p.quantity, each: p.unitPrice ?? 0, price: p.price)
@@ -230,7 +230,7 @@ struct PurchaseView: View {
         let arrange = words?.arrange ?? WordSet()
         let p = d.purchase
         return VStack(alignment: .leading, spacing: 14) {
-            Text(Words.purchasePay(d.who, price: d.toPay, by: p.dueAt)).font(Txt.h).tracking(-0.4).foregroundStyle(Palette.ink)
+            WholeWords(Words.purchasePay(d.who, price: d.toPay, by: p.dueAt), .h).tracking(-0.4).foregroundStyle(Palette.ink)
             if let pay = d.pay {
                 // the account's changed since they bought it: ring the seller first (migration 181)
                 if let note = pay.note(words: w) { NoticeBox(text: note).accessibilityIdentifier("pay-changed") }
@@ -345,7 +345,7 @@ struct FeedbackBox: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Feedback").font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords("Feedback", .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             if !view.hasName && view.mine == nil && isOpen {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("First, choose your member name (it goes with your feedback).").font(Txt.muted).foregroundStyle(Palette.ink)

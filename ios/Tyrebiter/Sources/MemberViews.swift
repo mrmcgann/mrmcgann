@@ -169,7 +169,7 @@ struct AlertsView: View {
         switch model.push {
         case .notDetermined:
             Panel(fill: Palette.skySoft) {
-                Text("Get alerts on this device").font(Txt.title).foregroundStyle(Palette.ink)
+                WholeWords("Get alerts on this device", .title).foregroundStyle(Palette.ink)
                 Text("Outbid, closing soon, answers to your questions and new matches for your searches, the moment they happen.").font(Txt.small).foregroundStyle(Palette.ink2)
                 PillButton(title: "Turn on notifications") {
                     Task {
@@ -180,7 +180,7 @@ struct AlertsView: View {
             }
         case .denied:
             Panel(fill: Palette.panel) {
-                Text("Notifications are off for Tyrebiter").font(Txt.title).foregroundStyle(Palette.ink)
+                WholeWords("Notifications are off for Tyrebiter", .title).foregroundStyle(Palette.ink)
                 Text("Turn them on in Settings to get push alerts here. Email alerts still come.").font(Txt.small).foregroundStyle(Palette.ink2)
                 PillButton(title: "Open Settings", kind: .soft) {
                     if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
@@ -257,7 +257,7 @@ struct AlertsView: View {
 
     private var reminder: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Watchlist reminders").font(Txt.title).foregroundStyle(Palette.ink)
+            WholeWords("Watchlist reminders", .title).foregroundStyle(Palette.ink)
             Text(app.words.remind?.hint ?? "").font(Txt.small).foregroundStyle(Palette.muted)
             ChipRow(choices: reminderChoices, selected: model.remindDefault ?? 0) { h in
                 model.remindDefault = h == 0 ? nil : h

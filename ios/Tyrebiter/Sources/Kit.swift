@@ -3,14 +3,16 @@ import TyrebiterKit
 
 /// One of the shared line icons (template images, tinted by the foreground colour; a watched heart keeps its colours).
 struct Glyph: View {
+    @Environment(\.dynamicTypeSize) private var words
     let ico: Ico
+    /// how big it is beside words of the usual size: it grows with them, though never as much (`noBigger` where it has no room to)
     var size: CGFloat = 22
 
     var body: some View {
         Image(ico.rawValue)
             .resizable()
             .scaledToFit()
-            .frame(width: size, height: size)
+            .frame(width: size * words.drawn, height: size * words.drawn)
             .accessibilityHidden(true)
     }
 }
@@ -163,7 +165,7 @@ struct PillButton: View {
             HStack(spacing: 6) {
                 if let icon { Glyph(ico: icon, size: 18) }
                 // on as many lines as it needs: what a button does is never cut short
-                Text(title).font(Txt.strong).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                WholeWords(title, .strong).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             }
             .foregroundStyle(enabled ? fg : Palette.muted)
             .padding(.horizontal, 20)
@@ -234,7 +236,7 @@ struct EmptyBox<Actions: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(title).font(Txt.h).foregroundStyle(Palette.ink)
+            WholeWords(title, .h).foregroundStyle(Palette.ink)
             if !sub.isEmpty { Text(sub).font(Txt.muted).foregroundStyle(Palette.muted) }
             actions()
         }
@@ -269,24 +271,34 @@ struct SectionHead: View {
     var more: String?
     var to: Route?
 
+    @Environment(\.bigWords) private var under
+
     var body: some View {
         // a long link goes under its heading, rather than onto two lines beside it
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .lastTextBaseline) {
-                heading
-                Spacer(minLength: 12)
-                link
+        if under {
+            stacked
+        } else {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .lastTextBaseline) {
+                    heading
+                    Spacer(minLength: 12)
+                    link
+                }
+                stacked
             }
-            VStack(alignment: .leading, spacing: 4) {
-                heading
-                link
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
+    private var stacked: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            heading
+            link
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     private var heading: some View {
-        Text(title).font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+        WholeWords(title, .d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
     }
 
     @ViewBuilder

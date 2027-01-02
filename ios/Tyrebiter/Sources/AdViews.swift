@@ -183,7 +183,7 @@ struct NativeAdCard: View {
                                 .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                             Text(copy.name).font(Txt.label).foregroundStyle(Palette.ink2).lines(1)
                         }
-                        Text(copy.headline).font(Txt.title).foregroundStyle(Palette.ink).lines(2)
+                        WholeWords(copy.headline, .title).foregroundStyle(Palette.ink).lines(2)
                         Text(copy.body).font(Txt.muted).foregroundStyle(Palette.ink2).lines(3)
                         Text(copy.cta).font(Txt.label).foregroundStyle(Palette.onInk)
                             .padding(.horizontal, 16).frame(minHeight: 36)
@@ -236,7 +236,7 @@ struct AdOptionsSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    Text(words["whyTitle"]).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                    WholeWords(words["whyTitle"], .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                     Text(AdLines.why(banner, chosen: chosen, words: words)).font(Txt.body).foregroundStyle(Palette.ink).fixedSize(horizontal: false, vertical: true)
                     Text(words["never"]).font(Txt.muted).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
                     Text(words["personal"]).font(Txt.muted).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
@@ -249,7 +249,7 @@ struct AdOptionsSheet: View {
                     .buttonStyle(LinkStyle())
                     .accessibilityAddTraits(.isLink)
                     Divider().padding(.vertical, 6)
-                    Text(words["report"]).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                    WholeWords(words["report"], .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                     if sent {
                         NoticeBox(text: words["sent"], ok: true)
                     } else {

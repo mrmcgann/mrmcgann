@@ -203,7 +203,7 @@ struct PriceGuideBox: View {
         Group {
             if failed != nil || !view.lines.isEmpty {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text(w["title"]).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                    WholeWords(w["title"], .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                     if let failed {
                         Text(failed).font(Txt.muted).foregroundStyle(Palette.muted)
                     } else {

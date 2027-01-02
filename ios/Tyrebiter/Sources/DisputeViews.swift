@@ -129,7 +129,7 @@ struct FileDisputeView: View {
             PillButton(title: w["see"], wide: true) { nav.replace(with: .dispute(id: open)) }
         } else {
             Text(w["formLead"]).font(Txt.muted).foregroundStyle(Palette.muted)
-            Text(w["what"]).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(w["what"], .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             VStack(spacing: 8) {
                 ForEach(w.reasons, id: \.key) { r in
                     let why = Words.reasonWhy(f.problem(r.key))
@@ -182,7 +182,7 @@ private struct ReasonRow: View {
     var body: some View {
         Button(action: pick) {
             HStack(alignment: .top, spacing: 12) {
-                Circle().strokeBorder(on ? Palette.blue : Palette.muted, lineWidth: on ? 7 : 2).frame(width: 22, height: 22).opacity(enabled ? 1 : 0.5)
+                ChoiceRing(on: on).mark(22).opacity(enabled ? 1 : 0.5)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(label).font(Txt.strong).foregroundStyle(enabled ? Palette.ink : Palette.muted)
                     Text(hint).font(Txt.small).foregroundStyle(Palette.muted)
@@ -255,7 +255,7 @@ struct DisputeReportView: View {
     @ViewBuilder
     private func report(_ v: DisputeView) -> some View {
         let review = Words.enquiryDay(v.reviewBy ?? "")
-        Text("\(w.reason(v.reason)?.label ?? "").").font(Txt.d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+        WholeWords("\(w.reason(v.reason)?.label ?? "").", .d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
         About(over: "\(v.ref) · \(w["filedOn", ["day": Words.disputeWhen(v.createdAt)]])", quantity: v.quantity, title: v.title, lot: v.lot)
         if !picturesKept { NoticeBox(text: w["picturesFailed"]) }
         if v.closed {
@@ -461,7 +461,7 @@ private struct Writing: View {
                             .accessibilityLabel(w["picture", ["n": "\(i + 1)"]])
                             .overlay(alignment: .topTrailing) {
                                 Button { message.pictures.removeAll { $0.id == p.id } } label: {
-                                    Glyph(ico: .close, size: 14).foregroundStyle(.white).frame(width: 28, height: 28).background(Palette.night.opacity(0.8), in: Circle())
+                                    Glyph(ico: .close, size: 14).noBigger().foregroundStyle(.white).frame(width: 28, height: 28).background(Palette.night.opacity(0.8), in: Circle())
                                 }
                                 .buttonStyle(LinkStyle())
                                 .padding(6)

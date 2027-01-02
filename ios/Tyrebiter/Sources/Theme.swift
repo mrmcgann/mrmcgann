@@ -161,8 +161,56 @@ struct NightEdge<S: InsettableShape>: ViewModifier {
 
 /// The text styles (the first app's T variants), in Plus Jakarta Sans and Fraunces, growing with the reader's text size.
 enum Txt {
-    static func jakarta(_ weight: String, _ size: CGFloat, _ style: Font.TextStyle) -> Font {
-        .custom("PlusJakartaSans-\(heavier ? heavy[weight] ?? weight : weight)", size: size, relativeTo: style)
+    static func jakarta(_ weight: String, _ size: CGFloat, _ style: Font.TextStyle) -> Font { .custom(name(weight), size: size, relativeTo: style) }
+
+    private static func name(_ weight: String) -> String { "PlusJakartaSans-\(heavier ? heavy[weight] ?? weight : weight)" }
+
+    /// One of the sizes headings and buttons are set in, for words that are never broken in two (`WholeWords`).
+    struct Face: Sendable {
+        static let d2 = Face("ExtraBold", 36, .largeTitle, tight: 1.2)
+        static let d3 = Face("ExtraBold", 28, .title, tight: 1)
+        static let h = Face("ExtraBold", 21, .title2)
+        static let title = Face("ExtraBold", 18, .headline)
+        static let strong = Face("Bold", 16, .body)
+        static let label = Face("Bold", 14, .footnote)
+
+        private let weight: String
+        private let size: CGFloat
+        private let style: Font.TextStyle
+        /// how much closer its letters are set (`tracking`, on the heading)
+        private let tight: CGFloat
+
+        private init(_ weight: String, _ size: CGFloat, _ style: Font.TextStyle, tight: CGFloat = 0) {
+            self.weight = weight
+            self.size = size
+            self.style = style
+            self.tight = tight
+        }
+
+        var font: Font { Txt.jakarta(weight, size, style) }
+
+        /// The same size, by the name the system measures words with.
+        private var measured: UIFont.TextStyle {
+            switch style {
+            case .largeTitle: .largeTitle
+            case .title: .title1
+            case .title2: .title2
+            case .headline: .headline
+            case .footnote: .footnote
+            default: .body
+            }
+        }
+
+        /// How wide the longest of these words is, for somebody whose words are this big.
+        @MainActor
+        func longest(_ words: String, _ big: DynamicTypeSize) -> CGFloat {
+            let points = UIFontMetrics(forTextStyle: measured)
+                .scaledValue(for: size, compatibleWith: UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(big)))
+            guard let font = UIFont(name: Txt.name(weight), size: points) else { return 0 }
+            // (words held together by a space that doesn't break are one)
+            return words.split { $0.isWhitespace && $0 != "\u{a0}" }
+                .map { ceil((String($0) as NSString).size(withAttributes: [.font: font]).width - tight * CGFloat($0.count)) }.max() ?? 0
+        }
     }
 
     /// Whether they have Bold Text on (Settings, Accessibility, Display and Text Size): iOS makes its own typeface heavier and leaves
@@ -170,15 +218,15 @@ enum Txt {
     nonisolated(unsafe) static var heavier = false
     private static let heavy = ["Regular": "SemiBold", "Medium": "Bold", "SemiBold": "ExtraBold", "Bold": "ExtraBold"]
 
-    static var d2: Font { jakarta("ExtraBold", 36, .largeTitle) }
-    static var d3: Font { jakarta("ExtraBold", 28, .title) }
-    static var h: Font { jakarta("ExtraBold", 21, .title2) }
-    static var title: Font { jakarta("ExtraBold", 18, .headline) }
+    static var d2: Font { Face.d2.font }
+    static var d3: Font { Face.d3.font }
+    static var h: Font { Face.h.font }
+    static var title: Font { Face.title.font }
     static var body: Font { jakarta("Medium", 16, .body) }
-    static var strong: Font { jakarta("Bold", 16, .body) }
+    static var strong: Font { Face.strong.font }
     static var muted: Font { jakarta("Medium", 15, .subheadline) }
     static var small: Font { jakarta("Medium", 13, .footnote) }
-    static var label: Font { jakarta("Bold", 14, .footnote) }
+    static var label: Font { Face.label.font }
     static var eyebrow: Font { jakarta("Bold", 13, .caption) }
     static var price: Font { jakarta("ExtraBold", 17, .headline) }
     static var serif: Font { .custom("Fraunces-SemiBoldItalic", size: 30, relativeTo: .title) }

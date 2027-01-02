@@ -240,7 +240,7 @@ struct JoinFlow: View {
 
     private var account: some View {
         VStack(alignment: .leading, spacing: 18) {
-            Text(words.join("accountTitle")).font(Txt.d2).tracking(-1.2).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(words.join("accountTitle"), .d2).tracking(-1.2).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             Beside(gap: 6, under: 2) {
                 Text("Free to sign up. Already have an account?").font(Txt.muted).foregroundStyle(Palette.muted)
                 Button("\(words.header["logIn"] ?? "") ›") { nav.sheet = .signIn }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
@@ -311,7 +311,7 @@ struct JoinFlow: View {
 
     private var emailCode: some View {
         VStack(alignment: .leading, spacing: 18) {
-            Text(words.join("emailTitle")).font(Txt.d2).tracking(-1.2).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(words.join("emailTitle"), .d2).tracking(-1.2).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             Text(words.join("emailSub", ["email": email])).font(Txt.muted).foregroundStyle(Palette.muted)
             FieldBox(label: "Email code", text: $code, error: errors["emailcode"], kind: .code, placeholder: "••••••")
             if let notice { NoticeBox(text: notice, ok: true) }
@@ -360,7 +360,7 @@ struct JoinFlow: View {
 
     private var detailsForm: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(words.join("detailsTitle")).font(Txt.d2).tracking(-1.2).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(words.join("detailsTitle"), .d2).tracking(-1.2).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             Text(words.join("detailsSub")).font(Txt.muted).foregroundStyle(Palette.muted)
             DetailsFields(details: $details, dob: $dob, dobChosen: $dobChosen, errors: errors)
             if let ms = words.account?.membership {
@@ -420,7 +420,7 @@ struct JoinFlow: View {
 
     private var mobile: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(words.join("mobileTitle")).font(Txt.d2).tracking(-1.2).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(words.join("mobileTitle"), .d2).tracking(-1.2).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             Text(words.join("mobileSub", ["mobile": Words.maskMobile(member.profile?.mobile)])).font(Txt.muted).foregroundStyle(Palette.muted)
             Button("Change number") { step = 2 }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
             FieldBox(label: "Verification code", text: $code, error: errors["code"], kind: .code, placeholder: "••••••")
@@ -460,7 +460,7 @@ struct JoinFlow: View {
 
     private var topUp: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(words.join("topupTitle")).font(Txt.d2).tracking(-1.2).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(words.join("topupTitle"), .d2).tracking(-1.2).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             Text(words.join("topupSub", ["min": Words.moneyAuto(member.minTopup)])).font(Txt.muted).foregroundStyle(Palette.muted)
             Unlocks()
             TopUpBox(compact: true) { paid in
@@ -485,7 +485,7 @@ struct JoinFlow: View {
 
     private var ready: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(words.join("readyTitle")).font(Txt.d2).tracking(-1.2).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(words.join("readyTitle"), .d2).tracking(-1.2).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             Text(words.join("readySub")).font(Txt.muted).foregroundStyle(Palette.muted)
             PillButton(title: "Continue", wide: true, height: 58) { finish() }
         }
@@ -532,7 +532,7 @@ struct TickStyle: ToggleStyle {
                     .fill(configuration.isOn ? Palette.blueFill : Palette.card)
                     .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).stroke(configuration.isOn ? Palette.blueFill : Palette.muted, lineWidth: 1.5))
                     .overlay { if configuration.isOn { Glyph(ico: .check, size: 14).foregroundStyle(.white) } }
-                    .frame(width: 24, height: 24)
+                    .mark(24)
                 configuration.label
             }
         }
@@ -578,7 +578,7 @@ struct BusinessFields: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(words["businessTitle"]).font(Txt.title).foregroundStyle(Palette.ink)
+            WholeWords(words["businessTitle"], .title).foregroundStyle(Palette.ink)
             Text(words["businessSub"]).font(Txt.small).foregroundStyle(Palette.muted)
             FieldBox(label: words["name"], text: $details.company, error: errors["company"], kind: .text)
             FieldBox(label: words["abn"], text: $details.abn, error: errors["abn"], hint: words["abnHint"], kind: .number)

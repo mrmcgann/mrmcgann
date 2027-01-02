@@ -187,7 +187,7 @@ struct DealerSpinsView: View {
     /// The spins on this device that haven't been sent.
     private func waiting(_ w: SpinMakeWords) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(w.app["waitingTitle"]).font(Txt.h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(w.app["waitingTitle"], .h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             Text(w.app["onlyHere"] + " " + w.app["whileOpen"]).font(Txt.body).foregroundStyle(Palette.ink2)
             ForEach(work.sender.waiting) { Waiting(spin: $0, named: true, w: w, model: model) }
         }
@@ -225,7 +225,7 @@ struct DealerSpinsView: View {
     private func notListed(_ page: DealerSpins, _ w: SpinMakeWords) -> some View {
         if typing {
             VStack(alignment: .leading, spacing: 12) {
-                Text(w.app["notListed"]).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                WholeWords(w.app["notListed"], .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                 FieldBox(label: w.app["stock"], text: $stock, error: problem, hint: w.app["stockHint"], kind: .plate)
                 PillButton(title: w.app["take"], wide: true) { take(page, w) }
                 PillButton(title: w.app["cancel"], kind: .white, wide: true) {
@@ -445,7 +445,7 @@ struct DealerSpinView: View {
 
     private func box<Content: View>(_ title: String, @ViewBuilder _ content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(title).font(Txt.h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(title, .h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             content()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -506,7 +506,7 @@ struct DealerSpinView: View {
                 .background(Palette.panel2)
                 .overlay(alignment: .bottom) {
                     Text(w.page["look"]).font(Txt.strong).foregroundStyle(Palette.ink)
-                        .padding(.horizontal, 14).padding(.vertical, 8).background(Palette.card.opacity(0.92), in: Capsule())
+                        .padding(.horizontal, 14).padding(.vertical, 8).background(Palette.card.opacity(0.92), in: PillShape(corner: 20))
                         .padding(12)
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))

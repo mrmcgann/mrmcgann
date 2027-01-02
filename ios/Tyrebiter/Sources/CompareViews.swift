@@ -182,7 +182,7 @@ struct CompareView: View {
                     Compare.rows(facts, when: { iso in Words.dateTime(iso, zone: .current) }, words: words, shared: app.shared)
                 } ?? []
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(page["heading"] ?? "").font(Txt.d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                    WholeWords(page["heading"] ?? "", .d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                         .padding(.horizontal, Metrics.gutter)
                     ScrollView(.horizontal, showsIndicators: true) {
                         Grid(alignment: .topLeading, horizontalSpacing: 12, verticalSpacing: 0) {

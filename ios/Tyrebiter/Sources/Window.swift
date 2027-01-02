@@ -132,7 +132,7 @@ struct SideMenu: View {
     }
 
     private func icon(_ tab: AppTab, _ unread: Int) -> some View {
-        Glyph(ico: tab.icon).overlay(alignment: .topTrailing) {
+        Glyph(ico: tab.icon).noBigger().overlay(alignment: .topTrailing) {
             if unread > 0 {
                 Text(Words.count(unread)).font(Txt.jakarta("Bold", 11, .caption2)).foregroundStyle(Palette.brightInk)
                     .padding(.horizontal, 5).frame(minWidth: 18, minHeight: 18)

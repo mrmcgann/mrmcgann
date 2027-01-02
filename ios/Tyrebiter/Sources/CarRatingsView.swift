@@ -84,6 +84,6 @@ struct CarRatingsView: View {
     }
 
     private func heading(_ text: String) -> some View {
-        Text(text).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+        WholeWords(text, .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
     }
 }

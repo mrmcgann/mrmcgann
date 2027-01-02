@@ -186,7 +186,7 @@ struct ReportView: View {
         let r = w.reports, ready = d.status == "ready", day = ready ? BackgroundWords.day(d.at) : "", short = String(id.prefix(8))
         return VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 6) {
-                Text(d.what).font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                WholeWords(d.what, .d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                 Text(r["title"] + (day.isEmpty ? "" : ", \(day)")).font(Txt.muted).foregroundStyle(Palette.muted)
             }
             if ready {
@@ -232,7 +232,7 @@ struct ReportView: View {
             VStack(alignment: .leading, spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(s.title).font(Txt.small).foregroundStyle(Palette.muted)
-                    Text(s.says).font(Txt.title).foregroundStyle(Palette.ink).fixedSize(horizontal: false, vertical: true)
+                    WholeWords(s.says, .title).foregroundStyle(Palette.ink).fixedSize(horizontal: false, vertical: true)
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isHeader)

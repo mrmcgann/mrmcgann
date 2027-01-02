@@ -93,8 +93,24 @@ for (const [f, s] of swift.filter(([x]) => fs.existsSync(new URL(`${IOS}/${x}`, 
   // (what's put on the button itself is drawn round it, and can't be pressed)
   if (its.includes(".background") || its.includes(".filled")) outside.push(`${f}:${line(s, m.index)}`);
 }
+// (and one that goes to another screen; in a list of the system's own, each is a row of its own)
+for (const [f, s] of swift.filter(([x]) => x !== "SearchViews.swift" && fs.existsSync(new URL(`${IOS}/${x}`, repo)))) for (const m of s.matchAll(/(?<![\w.])NavigationLink\(/g)) {
+  let i = m.index + 14 + within(s, m.index + 14, "(", ")").length;
+  const open = /^\s*\{/.exec(s.slice(i, i + 20));
+  if (!open) continue;
+  const its = within(s, i + open[0].length - 1, "{", "}");
+  i += open[0].length - 1 + its.length;
+  if (/^\{\s*Text\(/.test(its) && /foregroundStyle\(Palette\.blue\)/.test(its) && !/^\s*(?:\.\w+\([^()]*\)\s*)*\.buttonStyle\(/.test(s.slice(i, i + 200))) links.push(`${f}:${line(s, m.index)}`);
+}
 ok("iPhone: a link's words line up, however many lines they need (LinkStyle)", !links.length, links.join(", "));
 ok("iPhone: a pill's pressed anywhere on it, not only on its words", !outside.length, outside.join(", "));
+// (three times the size, "Notifications." by itself is wider than a phone: `WholeWords` makes a heading a little smaller, rather than break a word in two. But for
+// words of two kinds in one line, and a business's first letter where it has no logo)
+const broken = swift.filter(([f]) => fs.existsSync(new URL(`${IOS}/${f}`, repo))).flatMap(([f, s]) => [...s.matchAll(/(?<!\w)Text\(/g)].flatMap((m) => {
+  const its = within(s, m.index + 4, "(", ")"), after = s.slice(m.index + 4 + its.length, m.index + 4 + its.length + 120);
+  return /^\s*\.font\(Txt\.(d2|d3|h|title)\)/.test(after) && !/^\s*\.font\(Txt\.\w+\)(\.foregroundColor\([\w.]+\))?\s*\+/.test(after) && !/prefix\(1\)/.test(its) ? [`${f}:${line(s, m.index)}`] : [];
+}));
+ok("iPhone: no heading's words are broken in two (WholeWords)", !broken.length, broken.join(", "));
 ok("iPhone: the check read the app", swift.length > 50);
 
 // ---- and the pictures that show what it's like: the main screens with words twice the size

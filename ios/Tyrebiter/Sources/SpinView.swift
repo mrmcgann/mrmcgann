@@ -19,7 +19,7 @@ struct SpinPage: View {
             .overlay(alignment: .topLeading) { TagView(label: app.shared.words.spin("tag"), colour: Palette.ink, ink: Palette.onInk).padding(12) }
             .overlay(alignment: .bottom) {
                 Text(app.shared.words.spin("open")).font(Txt.jakarta("Bold", 14, .subheadline)).foregroundStyle(Palette.ink)
-                    .padding(.horizontal, 14).padding(.vertical, 8).background(Palette.card.opacity(0.92), in: Capsule()).padding(.bottom, 34)
+                    .padding(.horizontal, 14).padding(.vertical, 8).background(Palette.card.opacity(0.92), in: PillShape(corner: 20)).padding(.bottom, 34)
             }
             .contentShape(Rectangle())
         }
@@ -282,7 +282,7 @@ struct SpinViewer: View {
                 } else if let note {
                     Text(note)
                         .font(Txt.jakarta("Bold", 14, .subheadline)).foregroundStyle(Palette.ink)
-                        .padding(.horizontal, 14).padding(.vertical, 8).background(.white.opacity(0.92), in: Capsule())
+                        .padding(.horizontal, 14).padding(.vertical, 8).background(.white.opacity(0.92), in: PillShape(corner: 20))
                         .padding(.bottom, 32)
                 }
             }

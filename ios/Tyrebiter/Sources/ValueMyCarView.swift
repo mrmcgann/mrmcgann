@@ -233,7 +233,7 @@ struct ValueMyCarView: View {
     private func next(_ s: Shown, _ w: ValueWords) -> some View {
         let p = w.page, buying = ask.buying, on = app.config?.vehicle
         return VStack(alignment: .leading, spacing: 10) {
-            Text(p[buying ? "buyTitle" : "sellTitle"]).font(Txt.h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(p[buying ? "buyTitle" : "sellTitle"], .h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             Text(p[buying ? "buyLine" : "sellLine"]).font(Txt.body).foregroundStyle(Palette.ink)
             Group {
                 if !buying {
@@ -265,7 +265,7 @@ struct ValueMyCarView: View {
 
     private func changes(_ w: ValueWords) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(w.page["changes"]).font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(w.page["changes"], .d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             CardGrid(min: 250, gap: 28, most: 2) {
                 points(w.page["more"], w.more)
                 points(w.page["less"], w.less)
@@ -277,7 +277,7 @@ struct ValueMyCarView: View {
 
     private func points(_ title: String, _ all: [String]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(title).font(Txt.title).foregroundStyle(Palette.ink).padding(.bottom, 8).accessibilityAddTraits(.isHeader)
+            WholeWords(title, .title).foregroundStyle(Palette.ink).padding(.bottom, 8).accessibilityAddTraits(.isHeader)
             ForEach(all, id: \.self) { point in
                 Divider()
                 Text(point).font(Txt.body).foregroundStyle(Palette.ink).padding(.vertical, 12)
@@ -338,7 +338,7 @@ private struct Worth: View {
         let p = words.page
         VStack(alignment: .leading, spacing: 14) {
             // "84,000 km" stays on one line
-            Text(view.what.replacingOccurrences(of: " km", with: "\u{a0}km")).font(Txt.h).foregroundStyle(Palette.ink)
+            WholeWords(view.what.replacingOccurrences(of: " km", with: "\u{a0}km"), .h).foregroundStyle(Palette.ink)
                 .accessibilityAddTraits(.isHeader).accessibilityFocused(focused)
             if let prices = view.prices {
                 VStack(alignment: .leading, spacing: 0) {

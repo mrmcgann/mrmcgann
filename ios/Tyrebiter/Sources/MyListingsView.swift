@@ -20,7 +20,7 @@ struct MyListingsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                Text(w?.words["title"] ?? "").font(Txt.d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                WholeWords(w?.words["title"] ?? "", .d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                 PillButton(title: w?.words["emptyGo"] ?? "", icon: .plus, wide: true) { nav.push(.listItem(id: nil)) }.frame(maxWidth: Layouts.price)
                 if let listings {
                     content(listings)
@@ -106,7 +106,7 @@ struct ToSendBox: View {
     var body: some View {
         let w = app.words.mine?.words ?? WordSet()
         VStack(alignment: .leading, spacing: 10) {
-            Text("\(w["toSend"]) (\(items.count))").font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords("\(w["toSend"]) (\(items.count))", .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             Text(w["toSendLead"]).font(Txt.small).foregroundStyle(Palette.muted)
             ForEach(items) { t in
                 NavigationLink(value: Route.myListing(id: t.lot)) {
@@ -219,7 +219,7 @@ struct SellerQuestionsBox: View {
     var body: some View {
         let open = questions.filter(\.open), done = questions.filter { $0.status == "answered" }
         VStack(alignment: .leading, spacing: 14) {
-            Text(Words.questionsTitle(open.count)).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(Words.questionsTitle(open.count), .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             if questions.isEmpty { Text(w["none"]).font(Txt.muted).foregroundStyle(Palette.muted) }
             ForEach(open) { q in answerForm(q) }
             if !done.isEmpty {

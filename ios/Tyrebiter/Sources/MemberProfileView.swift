@@ -64,7 +64,7 @@ struct MemberProfileView: View {
             TwoColumns(window, spacing: 22) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Member").font(Txt.eyebrow).foregroundStyle(Palette.grapeInk)
-                    Text(m.name).font(Txt.d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                    WholeWords(m.name, .d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                     let since = Words.sinceLine(m.since)
                     let facts = [since.isEmpty ? nil : since, m.business ? app.words.account?.membership?["label"] : nil, m.idVerified ? "ID verified" : nil,
                                  m.mobileVerified ? "Mobile verified" : nil].compactMap { $0 }
@@ -78,7 +78,7 @@ struct MemberProfileView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 22) {
                     VStack(alignment: .leading, spacing: 12) {
-                        Text(Words.feedbackLine(m.summary)).font(Txt.h).foregroundStyle(Palette.ink)
+                        WholeWords(Words.feedbackLine(m.summary), .h).foregroundStyle(Palette.ink)
                         FlowLayout(spacing: 8) {
                             ForEach(words?.ratings ?? [], id: \.key) { r in
                                 TagView(label: "\(r.label) \(count(m.summary, r.key))", colour: Palette.tone(r.tone), ink: Palette.onTone(r.tone))
@@ -105,7 +105,7 @@ struct MemberProfileView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 14) {
                     if !m.lots.isEmpty {
-                        Text("Selling now.").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                        WholeWords("Selling now.", .d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                         CardGrid(rows: window.side ? 26 : 14) {
                             ForEach(m.lots) { lot in
                                 NavigationLink(value: Route.listing(id: lot.id)) { LotCardView(lot: lot, brand: false) }

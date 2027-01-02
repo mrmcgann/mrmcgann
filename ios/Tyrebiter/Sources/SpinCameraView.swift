@@ -137,13 +137,13 @@ struct SpinHow: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text(Words.fill(w.page["makerTitle"], ["title": of.title])).font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                WholeWords(Words.fill(w.page["makerTitle"], ["title": of.title]), .d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                 if !camera {
                     NoticeBox(text: a["noCamera"])
                 } else {
                     ChipWrap(choices: [(false, a["walk"]), (true, a["turntable"])], selected: turntable) { turntable = $0 }
                     VStack(alignment: .leading, spacing: 12) {
-                        Text(a["howTitle"]).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                        WholeWords(a["howTitle"], .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                         Steps(steps: steps)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -655,7 +655,7 @@ struct SpinOverlay: View {
                     ZStack(alignment: .top) {
                         Color.clear.frame(height: 1)
                         if let says {
-                            Text(says.text).font(Txt.h).foregroundStyle(Palette.ink).multilineTextAlignment(.center)
+                            WholeWords(says.text, .h).foregroundStyle(Palette.ink).multilineTextAlignment(.center)
                                 .padding(.horizontal, 20).padding(.vertical, 11)
                                 .filled(says.wrong ? Palette.sun : .white, radius: Metrics.soft)
                         }

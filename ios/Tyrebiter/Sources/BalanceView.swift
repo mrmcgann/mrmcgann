@@ -447,7 +447,7 @@ struct BalanceView: View {
                 .padding(24)
                 .filled(Palette.night, radius: Metrics.card)
                 VStack(alignment: .leading, spacing: 10) {
-                    Text(authed ? "You're authenticated." : "Get authenticated to").font(Txt.title).foregroundStyle(Palette.ink)
+                    WholeWords(authed ? "You're authenticated." : "Get authenticated to", .title).foregroundStyle(Palette.ink)
                     Unlocks()
                     if !authed { Text("\(rules.authenticateLine) \(app.words.authFree)").font(Txt.small).foregroundStyle(Palette.muted) }
                 }
@@ -572,7 +572,7 @@ struct BalanceView: View {
 
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(title).font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(title, .d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             content()
         }
     }

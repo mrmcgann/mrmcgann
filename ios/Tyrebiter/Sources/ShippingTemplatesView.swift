@@ -81,7 +81,7 @@ struct ShippingTemplatesView: View {
     /// One template: its name, how many listings are on it, how a listing on it reads, and what can be done with it.
     private func box(_ t: ShippingTemplate, _ w: TemplateWords) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(t.name).font(Txt.h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(t.name, .h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             Text(w.on(t.listings)).font(Txt.label).foregroundStyle(Palette.muted)
             TemplateReads(template: t, zone: zone)
             if asking == t.id {
@@ -308,7 +308,7 @@ struct TemplateEditor: View {
     /// One that ships has delivery times (migration 93): how soon it's sent and from when, with each way's own above.
     @ViewBuilder
     private var times: some View {
-        Text(w["times"]).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+        WholeWords(w["times"], .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
         Text(w["timesLead"]).font(Txt.small).foregroundStyle(Palette.muted)
         PickBox(label: w["handling"], options: options(w.handling), selected: draft.handling, none: w["choose"], hint: w["handlingHint"]) { draft.handling = $0 }
         PickBox(label: w["cutoff"], options: options(w.cutoffs), selected: draft.cutoff, none: w["choose"], hint: w["cutoffHint"]) { draft.cutoff = $0 }

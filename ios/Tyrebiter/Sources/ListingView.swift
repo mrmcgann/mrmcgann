@@ -56,7 +56,7 @@ struct ListingView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                ShareLink(item: app.web("/lot/\(id)")) { Glyph(ico: .share) }
+                ShareLink(item: app.web("/lot/\(id)")) { Glyph(ico: .share).noBigger(.large) }
                     .accessibilityLabel("Share")
             }
         }
@@ -175,7 +175,7 @@ struct ListingBody: View {
             Text(Words.locatedLine(lot.place, views: listing.facts.views, lot: buy?.lot ?? WordSet())).font(Txt.small).foregroundStyle(Palette.muted)
             let others = Words.watchedLine(listing.watchers, mine: member.watched.contains(lot.id), lot: buy?.lot ?? WordSet())
             if !others.isEmpty { Text(others).font(Txt.small).foregroundStyle(Palette.muted) }
-            Text(lot.title).font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(lot.title, .d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             if let sub = lot.subtitle, !sub.isEmpty { Text(sub).font(Txt.body).foregroundStyle(Palette.ink2) }
             // ticked to compare (parts aren't compared)
             if app.shared.category(lot.category)?.parts != true { CompareTick(id: lot.id, title: lot.title).padding(.top, 6) }
@@ -473,7 +473,7 @@ struct ListingBody: View {
     private func more(_ store: SellerStore) -> some View {
         let words = buy?.lot ?? WordSet()
         return VStack(alignment: .leading, spacing: 12) {
-            Text(Words.moreFromLine(store.name, lot: words)).font(Txt.h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(Words.moreFromLine(store.name, lot: words), .h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             cards(listing.more)
             NavigationLink(value: Route.store(slug: store.slug, cat: nil, q: nil)) {
                 Text(store.listings > 0 ? Words.seeAllLine(Double(store.listings), lot: words) : words["sellerOther"]).font(Txt.strong).foregroundStyle(Palette.blue)
@@ -484,7 +484,7 @@ struct ListingBody: View {
 
     private var similar: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(buy?.lot["similar"] ?? "").font(Txt.h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(buy?.lot["similar"] ?? "", .h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             cards(listing.similar)
         }
     }
@@ -499,7 +499,7 @@ struct ListingBody: View {
 
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(Txt.h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(title, .h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             content()
         }
         .frame(maxWidth: .infinity, alignment: .leading)

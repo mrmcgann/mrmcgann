@@ -140,7 +140,7 @@ struct SecondStepView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            if !bare { Text(label("checkTitle") + ".").font(Txt.d2).tracking(-1.2).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader) }
+            if !bare { WholeWords(label("checkTitle") + ".", .d2).tracking(-1.2).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader) }
             if method == "passkey" {
                 Text(app.words.auth(bare ? "freshPasskeyAsk" : "checkPasskeyAsk")).font(Txt.muted).foregroundStyle(Palette.muted)
                 PillButton(title: busy ? label("checking") : label("checkPasskey"), wide: true, height: 58) { Task { await usePasskey() } }.disabled(busy)
@@ -298,7 +298,7 @@ struct SecurityView: View {
                         recoveryCodes(codes)
                     } else if !page.steps.isEmpty {
                         Panel(fill: Palette.panel) {
-                            Text(w("recoveryHeading")).font(Txt.title).foregroundStyle(Palette.ink)
+                            WholeWords(w("recoveryHeading"), .title).foregroundStyle(Palette.ink)
                             Text(w("recoveryLeft", ["n": String(page.recoveryLeft)])).font(Txt.muted).foregroundStyle(Palette.muted)
                             PillButton(title: w("recoveryNew"), kind: .white) { Task { await act { codes = try await app.api.newRecoveryCodes() } } }.disabled(busy)
                         }
@@ -326,7 +326,7 @@ struct SecurityView: View {
     @ViewBuilder
     private func steps(_ page: SecurityPage) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(w("stepsHeading")).font(Txt.title).foregroundStyle(Palette.ink)
+            WholeWords(w("stepsHeading"), .title).foregroundStyle(Palette.ink)
             if page.steps.isEmpty { Text(w("none")).font(Txt.muted).foregroundStyle(Palette.muted) }
             ForEach(page.steps) { f in
                 Panel {
@@ -355,7 +355,7 @@ struct SecurityView: View {
 
     private func recoveryCodes(_ list: [String]) -> some View {
         Panel {
-            Text(w("recoveryShow")).font(Txt.title).foregroundStyle(Palette.ink)
+            WholeWords(w("recoveryShow"), .title).foregroundStyle(Palette.ink)
             Text(w("recoveryKeep")).font(Txt.muted).foregroundStyle(Palette.muted)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: big ? 1 : 2), alignment: .leading, spacing: 8) {
                 ForEach(list, id: \.self) { Text($0).font(.system(.body, design: .monospaced)).foregroundStyle(Palette.ink).textSelection(.enabled) }
@@ -376,7 +376,7 @@ struct SecurityView: View {
     private func whereThey(_ page: SecurityPage) -> some View {
         if !page.sessions.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
-                Text(w("whereHeading")).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                WholeWords(w("whereHeading"), .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                 Text(w("whereLede")).font(Txt.muted).foregroundStyle(Palette.muted)
                 ForEach(page.sessions) { s in
                     Panel {
@@ -401,7 +401,7 @@ struct SecurityView: View {
     private func changed(_ page: SecurityPage) -> some View {
         if !page.changes.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
-                Text(w("changesHeading")).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                WholeWords(w("changesHeading"), .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                 Text(w("changesLede")).font(Txt.muted).foregroundStyle(Palette.muted)
                 Panel {
                     ForEach(Array(page.changes.enumerated()), id: \.offset) { _, c in
@@ -420,7 +420,7 @@ struct SecurityView: View {
     @ViewBuilder
     private func adding(_ page: SecurityPage) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(w("addHeading")).font(Txt.title).foregroundStyle(Palette.ink)
+            WholeWords(w("addHeading"), .title).foregroundStyle(Palette.ink)
             if let smsTo {
                 Panel(fill: Palette.panel) {
                     Text(w(smsTo.channel == "whatsapp" ? "whatsAppSent" : "smsSent", ["to": smsTo.to])).font(Txt.muted).foregroundStyle(Palette.ink)

@@ -75,7 +75,7 @@ private struct PartnerHead: View {
     var body: some View {
         Ends(.top, gap: 10, under: 8) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(partner.name).font(Txt.h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                WholeWords(partner.name, .h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                 let about = FinanceLines.about(partner)
                 if !about.isEmpty { Text(about).font(Txt.small).foregroundStyle(Palette.muted) }
             }
@@ -116,7 +116,7 @@ private struct ImportantBlock<Lines: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Divider()
-            Text(title).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(title, .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             lines()
         }
         .padding(.top, 8)
@@ -206,7 +206,7 @@ struct FinanceView: View {
     private var head: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(w?.page["eyebrow"] ?? "").font(Txt.eyebrow).foregroundStyle(Palette.blue)
-            Text(w?.page["heading"] ?? "").font(Txt.d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(w?.page["heading"] ?? "", .d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             Text(w?.page["lede"] ?? "").font(Txt.muted).foregroundStyle(Palette.muted)
         }
     }
@@ -242,7 +242,7 @@ struct FinanceView: View {
             Text(w?.page["result"] ?? "").font(Txt.label).foregroundStyle(.white.opacity(0.7))
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(Words.money(Words.jsRound(r.perPeriod))).font(Txt.jakarta("ExtraBold", 48, .largeTitle)).tracking(-2)
-                Text("/" + (w?.freqLabel[freq] ?? "")).font(Txt.title).opacity(0.75)
+                WholeWords("/" + (w?.freqLabel[freq] ?? ""), .title).opacity(0.75)
             }
             .foregroundStyle(.white)
             .accessibilityElement(children: .combine)
@@ -273,7 +273,7 @@ struct FinanceView: View {
     @ViewBuilder
     private var lenders: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(w?.page["compare"] ?? "").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(w?.page["compare"] ?? "", .d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             if let list = model.partners {
                 if list.isEmpty {
                     EmptyBox(title: w?.page["empty"] ?? "", sub: w?.page["emptySub"] ?? "")
@@ -365,7 +365,7 @@ struct InsuranceView: View {
             VStack(alignment: .leading, spacing: 28) {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(w?.insurance["eyebrow"] ?? "").font(Txt.eyebrow).foregroundStyle(Palette.grapeInk)
-                    Text(w?.insurance["heading"] ?? "").font(Txt.d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                    WholeWords(w?.insurance["heading"] ?? "", .d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                     Text(w?.insurance["lede"] ?? "").font(Txt.muted).foregroundStyle(Palette.muted)
                 }
                 if let lot = model.lot {
@@ -374,7 +374,7 @@ struct InsuranceView: View {
                 form
                 insurers
                 VStack(alignment: .leading, spacing: 14) {
-                    Text(w?.insurance["typesTitle"] ?? "").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                    WholeWords(w?.insurance["typesTitle"] ?? "", .d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                     VStack(spacing: 0) {
                         ForEach(Array((w?.types ?? []).enumerated()), id: \.offset) { i, t in
                             VStack(alignment: .leading, spacing: 4) {
@@ -443,7 +443,7 @@ struct InsuranceView: View {
     @ViewBuilder
     private var insurers: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(w?.insurance["compare"] ?? "").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(w?.insurance["compare"] ?? "", .d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             if let list = model.partners {
                 if list.isEmpty {
                     EmptyBox(title: w?.insurance["empty"] ?? "", sub: w?.insurance["emptySub"] ?? "")
@@ -673,7 +673,7 @@ struct FinanceBox: View {
         // its business's own finance offer (migration 163), in place of our lenders' estimate
         let offer = listing.offers?.finance
         return VStack(alignment: .leading, spacing: 12) {
-            Text(w?.box["title"] ?? "").font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(w?.box["title"] ?? "", .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             if let offer {
                 FinanceOfferPart(offer: offer, ask: ask)
             } else if let est = listing.finance {

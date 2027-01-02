@@ -21,7 +21,7 @@ struct SpecialOfferBox: View {
         Button { open = true } label: {
             VStack(alignment: .leading, spacing: 4) {
                 Text(offer.tag).font(Txt.label)
-                Text(offer.title).font(Txt.title)
+                WholeWords(offer.title, .title)
                 if let subtitle = offer.subtitle { Text(subtitle).font(Txt.muted) }
                 Text(offer.see).font(Txt.strong).padding(.top, 4)
             }
@@ -51,8 +51,8 @@ struct SpecialOfferPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(offer.title).font(Txt.d3).tracking(-1).accessibilityAddTraits(.isHeader)
-            if let subtitle = offer.subtitle { Text(subtitle).font(Txt.title) }
+            WholeWords(offer.title, .d3).tracking(-1).accessibilityAddTraits(.isHeader)
+            if let subtitle = offer.subtitle { WholeWords(subtitle, .title) }
             // what's on it is said below too (the business is asked to), so it's a picture and nothing more
             if let picture = offer.picture {
                 OfferPicture(url: picture)
@@ -90,7 +90,7 @@ struct FinanceOfferPart: View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(offer.tag).font(Txt.jakarta("SemiBold", 14, .footnote)).foregroundStyle(Palette.muted)
-                Text(offer.title).font(Txt.title)
+                WholeWords(offer.title, .title)
                 if let subtitle = offer.subtitle { Text(subtitle).font(Txt.muted) }
             }
             VStack(spacing: 0) {
@@ -136,7 +136,7 @@ struct FinanceOfferPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("\(offer.tag): \(offer.title)").font(Txt.title).accessibilityAddTraits(.isHeader)
+            WholeWords("\(offer.tag): \(offer.title)", .title).accessibilityAddTraits(.isHeader)
             VStack(spacing: 0) {
                 ForEach(offer.rows) { r in
                     Ends(.firstTextBaseline, under: 0) {

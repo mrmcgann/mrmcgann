@@ -142,7 +142,7 @@ struct SiriPart: View {
     var body: some View {
         if let page = app.words.siri?.page {
             VStack(alignment: .leading, spacing: 10) {
-                Text(page["title"]).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                WholeWords(page["title"], .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                 Text(page["line"]).font(Txt.small).foregroundStyle(Palette.muted)
                 ShortcutsLink().shortcutsLinkStyle(.automaticOutline)
             }

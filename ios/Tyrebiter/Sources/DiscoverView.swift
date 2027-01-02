@@ -46,6 +46,7 @@ struct DiscoverView: View {
     @Environment(MemberSession.self) private var member
     @Environment(Navigator.self) private var nav
     @Environment(\.appWindow) private var window
+    @Environment(\.bigWords) private var big
     @State private var model = HomeModel()
     @State private var saved = SavedSearchesModel()
     @State private var again = LookAgainModel()
@@ -126,7 +127,8 @@ struct DiscoverView: View {
             NavigationLink(value: Route.search) {
                 HStack(spacing: 10) {
                     Glyph(ico: .search)
-                    Text(app.words.search?["placeholder"] ?? "Search").font(Txt.body).lines(1).multilineTextAlignment(.leading)
+                    // (what it finds is more than a line once their words are big)
+                    Text(big ? "Search" : app.words.search?["placeholder"] ?? "Search").font(Txt.body).lines(1).multilineTextAlignment(.leading)
                     Spacer()
                 }
                 .foregroundStyle(Palette.muted)
@@ -246,6 +248,7 @@ struct DiscoverView: View {
                 NavigationLink(value: Route.recentlyViewed) {
                     Text((w.row["about"] ?? "") + " ›").font(Txt.strong).foregroundStyle(Palette.blue)
                 }
+                .buttonStyle(LinkStyle())
             }
             .padding(.horizontal, Metrics.gutter)
             Shelf(suggested.lots) { lot in
@@ -260,7 +263,7 @@ struct DiscoverView: View {
         let w = app.words.stores
         return NavigationLink(value: Route.stores) {
             VStack(alignment: .leading, spacing: 6) {
-                Text(w?.list["heading"] ?? "").font(Txt.h).foregroundStyle(Palette.ink)
+                WholeWords(w?.list["heading"] ?? "", .h).foregroundStyle(Palette.ink)
                 Text(w?.list["lede"] ?? "").font(Txt.muted).foregroundStyle(Palette.muted).multilineTextAlignment(.leading)
                 Text("\(w?["allStores"] ?? "") ›").font(Txt.strong).foregroundStyle(Palette.blue)
             }

@@ -132,7 +132,7 @@ struct AskingBox: View {
     }
 
     /// Its price: every one the box shows is drawn the same.
-    private func figure(_ price: String) -> some View { Text(price).font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink) }
+    private func figure(_ price: String) -> some View { WholeWords(price, .d3).tracking(-1).foregroundStyle(Palette.ink) }
 
     /// Its seller accepted an offer (migration 150): what it sold for stays between the two of them.
     private var soldBox: some View {
@@ -178,7 +178,7 @@ struct AskingBox: View {
     @ViewBuilder
     private var contact: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(w["contact"]).font(Txt.title).foregroundStyle(Palette.ink)
+            WholeWords(w["contact"], .title).foregroundStyle(Palette.ink)
             // on application: the email asking for it, ready to send
             if onApplication { PillButton(title: ways["poaAsk"], kind: .dark, wide: true) { askAbout(ways["poaAskText"]) }.accessibilityIdentifier("asking-ask-price") }
             if lot.showPhone {
@@ -242,7 +242,7 @@ struct AskingBox: View {
     /// what's included; when it ends; what it is; and "Ask about this offer".
     private func offerBox(_ o: WatchOfferLines, words: WordSet) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(o.title).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(o.title, .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             if let price = o.price {
                 Text(words["price"]).font(Txt.label).foregroundStyle(Palette.ink).padding(.top, 4)
                 Text(price).font(Txt.jakarta("ExtraBold", 26, .title2)).tracking(-0.5).foregroundStyle(Palette.ink)
@@ -250,7 +250,7 @@ struct AskingBox: View {
                 if let off = o.off { Text(off).font(Txt.strong).foregroundStyle(Palette.ink) }
             } else {
                 Text(o.extraLabel).font(Txt.label).foregroundStyle(Palette.ink).padding(.top, 4)
-                if let extra = o.extra { Text(extra).font(Txt.title).foregroundStyle(Palette.ink).accessibilityIdentifier("watch-offer-extra") }
+                if let extra = o.extra { WholeWords(extra, .title).foregroundStyle(Palette.ink).accessibilityIdentifier("watch-offer-extra") }
             }
             Text(o.ends).font(Txt.muted).foregroundStyle(Palette.ink).padding(.top, 4)
             Text(words["note"]).font(Txt.small).foregroundStyle(Palette.ink2)
@@ -379,7 +379,7 @@ struct AskingSafe: View {
     var body: some View {
         let w = app.words.buy?.asking ?? WordSet()
         VStack(alignment: .leading, spacing: 6) {
-            Text(w["safeTitle"]).font(Txt.title).foregroundStyle(Palette.ink)
+            WholeWords(w["safeTitle"], .title).foregroundStyle(Palette.ink)
             Text(w["buying"]).font(Txt.small).foregroundStyle(Palette.muted)
             Bullets(lines: w.list("safety"))
             ReportButton(lotId: lotId)

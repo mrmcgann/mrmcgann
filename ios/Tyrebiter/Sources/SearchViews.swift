@@ -275,7 +275,7 @@ struct ResultsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 Ends {
-                    Text(words["title"]).font(Txt.h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                    WholeWords(words["title"], .h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                 } second: {
                     if model.filters.keys.contains(where: { $0 != "sort" }) {
                         Button(words["clear"]) { search(model.filters["sort"].map { ["sort": $0] } ?? [:]) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
@@ -752,7 +752,7 @@ struct FilterGroups: View {
 
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(title).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(title, .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             content()
         }
     }

@@ -165,6 +165,7 @@ struct RecentlyViewedView: View {
                 NavigationLink(value: Route.results(query: "", title: "All listings")) {
                     Text((w?.word("browse") ?? "") + " ›").font(Txt.strong).foregroundStyle(Palette.blue)
                 }
+                .buttonStyle(LinkStyle())
             }
         } else {
             Ends {

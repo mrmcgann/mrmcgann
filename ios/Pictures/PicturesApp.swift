@@ -204,7 +204,7 @@ struct Room {
         let answers = SavedAnswers(folder: Self.project.appendingPathComponent("tests/fixtures/api"), files: SavedAnswers.usual.merging(picture.answers) { $1 })
         let session = picture.member ? Tokens(access: Self.pass, refresh: "saved") : nil
         let api = TyrebiterAPI(site: site, transport: answers, auth: Auth(store: MemoryTokenStore(session)))
-        app = AppModel(api: api, shared: shared, site: site, now: { clock })
+        app = AppModel(api: api, shared: shared, site: site, statusPage: ReachLines.statusPage(for: site.absoluteString), now: { clock })
         nav = Navigator()
         nav.site = site
         member = MemberSession(api: api)

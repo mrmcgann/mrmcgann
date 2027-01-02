@@ -109,7 +109,7 @@ struct OfferBox: View {
 
     private var makeBox: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(w["title"]).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(w["title"], .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             Text(w["lead"]).font(Txt.muted).foregroundStyle(Palette.muted)
             if !lot.isAsking && !lot.isBuyOnly { Text(w["auction"]).font(Txt.muted).foregroundStyle(Palette.muted) }
             PillButton(title: w["open"], kind: .dark, wide: true) { open() }
@@ -123,7 +123,7 @@ struct OfferBox: View {
 
     private func offerBox(_ o: PriceOffer, _ v: MyOfferLines, can: Bool) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(v.title).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(v.title, .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             Text(v.line).font(Txt.strong).foregroundStyle(Palette.ink).accessibilityIdentifier("my-offer-line")
             if let until = v.until { Text(until).font(Txt.muted).foregroundStyle(Palette.ink2) }
             switch v.act {
@@ -440,7 +440,7 @@ struct HowMany: View {
 
     private func step(_ glyph: String, label: String, enabled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(glyph).font(Txt.jakarta("Bold", 22, .title2)).foregroundStyle(Palette.ink).frame(width: 44, height: 44)
+            Text(glyph).font(Txt.jakarta("Bold", 22, .title2)).noBigger(.accessibility1).foregroundStyle(Palette.ink).square(44)
                 .soft(fill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .buttonStyle(PressStyle())
@@ -489,7 +489,7 @@ struct SellerOffersBox: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(offers.open.isEmpty ? w["title"] : "\(w["title"]) (\(offers.open.count))").font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(offers.open.isEmpty ? w["title"] : "\(w["title"]) (\(offers.open.count))", .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             if offers.can {
                 Text(MakeOffer.nowLine(on: offers.on, problem: offers.problem, words: w) + (offers.on ? "" : " " + (offers.open.isEmpty ? w["takeHint"] : w["offNote"])))
                     .font(Txt.muted).foregroundStyle(Palette.muted)
@@ -660,7 +660,7 @@ struct OffersToAnswerBox: View {
     var body: some View {
         let w = app.words.mine?.offers ?? WordSet()
         VStack(alignment: .leading, spacing: 10) {
-            Text("\(w["toAnswer"]) (\(items.count))").font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords("\(w["toAnswer"]) (\(items.count))", .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             Text(w["toAnswerLead"]).font(Txt.small).foregroundStyle(Palette.muted)
             ForEach(items) { t in
                 NavigationLink(value: Route.myListing(id: t.lot)) {

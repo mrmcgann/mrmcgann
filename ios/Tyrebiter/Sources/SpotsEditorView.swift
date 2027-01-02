@@ -203,7 +203,7 @@ struct SpotsEditorView: View {
     /// Whose they are, and which of them: on the spin or inside.
     @ViewBuilder
     private func head(_ page: SpotsPage) -> some View {
-        Text(Words.fill(s["title"], ["title": page.title])).font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+        WholeWords(Words.fill(s["title"], ["title": page.title]), .d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
         if model.draft == nil { Text(s["lede"]).font(Txt.muted).foregroundStyle(Palette.muted) }
         if page.inside != nil {
             ChipRow(choices: [("outside", "\(s["onSpin"]) (\(model.count("outside")))"), ("inside", "\(s["onInside"]) (\(model.count("inside")))")], selected: model.place, edges: true) {

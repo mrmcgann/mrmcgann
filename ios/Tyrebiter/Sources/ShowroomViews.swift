@@ -21,7 +21,7 @@ struct ShowroomBand: View {
                 }
             } label: {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("\(w["title"]).").font(Txt.h).foregroundStyle(Palette.ink)
+                    WholeWords("\(w["title"]).", .h).foregroundStyle(Palette.ink)
                     Text(lede(w)).font(Txt.body).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
                     Text("\(go(w)) ›").font(Txt.strong).foregroundStyle(Palette.brightLink).multilineTextAlignment(.leading)
                 }
@@ -97,7 +97,7 @@ struct ShowroomView: View {
                 ForEach(d.makes) { m in
                     NavigationLink(value: Route.showroomMake(slug: m.slug)) {
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(m.make).font(Txt.title).foregroundStyle(Palette.ink)
+                            WholeWords(m.make, .title).foregroundStyle(Palette.ink)
                             Text(w.models(m.models)).font(Txt.small).foregroundStyle(Palette.muted)
                             Text(w.here(new: m.new, demo: m.demo)).font(Txt.small).foregroundStyle(Palette.muted)
                         }
@@ -116,7 +116,7 @@ struct ShowroomView: View {
 
     private func kinds(_ w: ShowroomWords, _ d: ShowroomHome) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("\(w["kinds"]).").font(Txt.h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords("\(w["kinds"]).", .h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             FlowLayout(spacing: 8) {
                 ForEach(d.kinds) { k in
                     let name = app.shared.kindLabel("cars", k.kind) ?? k.kind
@@ -248,7 +248,7 @@ private struct ShowroomWait<Value>: View {
 
 private struct ShowroomTitle: View {
     let text: String
-    var body: some View { Text("\(text).").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader) }
+    var body: some View { WholeWords("\(text).", .d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader) }
 }
 
 private struct ShowroomHead: View {
@@ -259,7 +259,7 @@ private struct ShowroomHead: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             ScreenHead(title: "\(title).", sub: lede)
-            Text(here).font(Txt.title).foregroundStyle(Palette.ink).accessibilityIdentifier("showroom-count")
+            WholeWords(here, .title).foregroundStyle(Palette.ink).accessibilityIdentifier("showroom-count")
         }
     }
 }
@@ -303,7 +303,7 @@ private struct ModelTile: View {
                 .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(model.model).font(Txt.title).foregroundStyle(Palette.ink)
+                WholeWords(model.model, .title).foregroundStyle(Palette.ink)
                 Text(words.here(new: model.new, demo: model.demo)).font(Txt.small).foregroundStyle(Palette.muted)
                 if let from = words.from(hereFrom: model.hereFrom, from: model.from, state: model.state) { Text(from).font(Txt.label).foregroundStyle(Palette.ink) }
             }

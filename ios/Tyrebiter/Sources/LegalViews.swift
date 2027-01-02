@@ -132,7 +132,7 @@ struct LegalView: View {
     private func head(_ d: LegalDoc, _ page: LegalPageWords?) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             if let eyebrow = page?.eyebrow { Text(eyebrow).font(Txt.eyebrow).foregroundStyle(Palette.grapeInk) }
-            Text(page?.heading ?? "").font(Txt.d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(page?.heading ?? "", .d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             if let lede = page?.lede(d.version), !lede.isEmpty { Text(lede).font(Txt.muted).foregroundStyle(Palette.muted) }
             if let notice = page?.notice?(d.version) { SunNotice(text: notice) }
         }
@@ -158,7 +158,7 @@ struct LegalView: View {
         if summary {
             // the terms' first section, the short version, as points in a panel
             VStack(alignment: .leading, spacing: 14) {
-                Text(s.title).font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                WholeWords(s.title, .d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                 ForEach(Array(s.paras.enumerated()), id: \.offset) { _, p in
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Text("•").font(Txt.body).foregroundStyle(Palette.ink)
@@ -171,7 +171,7 @@ struct LegalView: View {
             .filled(Palette.panel, radius: Metrics.card)
         } else {
             VStack(alignment: .leading, spacing: 12) {
-                Text(s.title).font(Txt.h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                WholeWords(s.title, .h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                 ForEach(Array(s.paras.enumerated()), id: \.offset) { _, p in para(p, html: html) }
             }
         }
@@ -251,7 +251,7 @@ struct HelpView: View {
                 VStack(alignment: .leading, spacing: 28) {
                     VStack(alignment: .leading, spacing: 12) {
                         Text(w?["eyebrow"] ?? "").font(Txt.eyebrow).foregroundStyle(Palette.blue)
-                        Text(w?["heading"] ?? "").font(Txt.d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                        WholeWords(w?["heading"] ?? "", .d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                         Text(w?["lede"] ?? "").font(Txt.muted).foregroundStyle(Palette.muted)
                         HStack(spacing: 10) {
                             Glyph(ico: .search).foregroundStyle(Palette.muted)
@@ -272,7 +272,7 @@ struct HelpView: View {
                     tiles(help, w, reader)
                     ForEach(help.sections) { s in
                         VStack(alignment: .leading, spacing: 12) {
-                            Text(s.title + ".").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                            WholeWords(s.title + ".", .d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                             ForEach(s.items) { it in FaqRow(q: it.q, a: it.a) }
                         }
                         .id(s.id)
@@ -301,7 +301,7 @@ struct HelpView: View {
                 let colour = colours.isEmpty ? "sun" : colours[i % colours.count]
                 Button { withAnimation { reader.scrollTo(s.id, anchor: .top) } } label: {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(s.title).font(Txt.title).foregroundStyle(Palette.onBackdrop(colour)).multilineTextAlignment(.leading)
+                        WholeWords(s.title, .title).foregroundStyle(Palette.onBackdrop(colour)).multilineTextAlignment(.leading)
                         Spacer(minLength: 0)
                         Text(w?.answers(s.items.count) ?? "").font(Txt.label).foregroundStyle(Palette.onBackdrop(colour))
                     }
@@ -318,7 +318,7 @@ struct HelpView: View {
     private func still(_ w: HelpWords?) -> some View {
         let email = app.config?.supportEmail
         return VStack(alignment: .leading, spacing: 12) {
-            Text(w?["stillTitle"] ?? "").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink)
+            WholeWords(w?["stillTitle"] ?? "", .d3).tracking(-1).foregroundStyle(Palette.ink)
             if let email, let w { Text(w.still(phone: app.config?.phone, email: email)).font(Txt.muted).foregroundStyle(Palette.muted).textSelection(.enabled) }
             PillButton(title: w?["terms"] ?? "", kind: .soft) { nav.go(.legal(doc: "terms", anchor: nil)) }
         }

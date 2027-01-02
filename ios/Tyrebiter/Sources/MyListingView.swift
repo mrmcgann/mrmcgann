@@ -145,8 +145,7 @@ struct MyListingView: View {
                     .frame(width: 120, height: 90)
                     .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(l.title.isEmpty ? (app.shared.category(l.category)?.label ?? "") : l.title)
-                        .font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                    WholeWords(l.title.isEmpty ? (app.shared.category(l.category)?.label ?? "") : l.title, .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                     TagView(label: st.label, colour: Palette.named(st.colour))
                 }
             }
@@ -369,7 +368,7 @@ struct MyListingView: View {
     /// Each purchase from a Buy Now only listing, newest first, a sale of its own: the buyer, their payment, the feedback.
     private func salesBox(_ l: MyListing) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(Words.salesTitle(l.sales.count)).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(Words.salesTitle(l.sales.count), .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             ForEach(l.sales) { x in
                 VStack(alignment: .leading, spacing: 10) {
                     Text(Words.saleLine(x.quantity, x.price, x.at)).font(Txt.strong).foregroundStyle(Palette.ink)
@@ -445,7 +444,7 @@ struct MyListingView: View {
             }
             .padding(.top, 6)
         } label: {
-            Text(Words.myBidsTitle(l.bids.count)).font(Txt.title).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
+            WholeWords(Words.myBidsTitle(l.bids.count), .title).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
         }
         .tint(Palette.ink)
     }
@@ -599,7 +598,7 @@ struct SaleBox: View {
     private var cancelledBox: some View {
         let cw = app.words.buy?.cancel ?? WordSet()
         return VStack(alignment: .leading, spacing: 10) {
-            Text(cw["cancelledTitle"]).font(Txt.title).foregroundStyle(Palette.ink)
+            WholeWords(cw["cancelledTitle"], .title).foregroundStyle(Palette.ink)
             Text(FellThrough.cancelledLine(sale.problem, day: sale.cancelledDay, seller: true, words: ft)
                  ?? Words.cancelledLine(day: sale.cancelledDay, by: sale.cancelledBy, seller: true, reason: sale.cancelReason))
                 .font(Txt.body).foregroundStyle(Palette.ink)
@@ -632,9 +631,8 @@ struct SaleBox: View {
 
     private var saleBox: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(sale.paid ? (sale.delivery.map { $0.kind != "pickup" } == true ? w["paidShip"] : w["paid"])
-                 : sale.buyOnly ? Words.soldSome(sale.quantity, sale.price, sale.dueAt) : Words.saleSold(sale.price, by: sale.dueAt))
-                .font(Txt.title).foregroundStyle(Palette.ink)
+            WholeWords(sale.paid ? (sale.delivery.map { $0.kind != "pickup" } == true ? w["paidShip"] : w["paid"])
+                 : sale.buyOnly ? Words.soldSome(sale.quantity, sale.price, sale.dueAt) : Words.saleSold(sale.price, by: sale.dueAt), .title).foregroundStyle(Palette.ink)
             if let b = sale.buyer {
                 (Text(w["buyer"] + " ") + Text(b.company ?? b.name).bold() + Text(b.company != nil ? " (\(b.name))" : ""))
                     .font(Txt.body).foregroundStyle(Palette.ink)

@@ -20,7 +20,7 @@ struct RootView: View {
         } else {
             VStack(spacing: 0) {
                 // Tyrebiter can't be reached, they're offline, or what's on the screen isn't new
-                if let top = app.top { OutageBanner(top: top) }
+                if let top = app.top { OutageBanner(top: top).environment(\.appWindow, window) }
                 HStack(spacing: 0) {
                     // the four tabs down the side of a wide window, where the phone's own bar along the bottom is hidden
                     if window.side { SideMenu(window: window) }
@@ -101,7 +101,7 @@ struct UpdateView: View {
         let words = app.words.update
         VStack(spacing: 18) {
             LogoMark(size: 56)
-            Text(words?.title ?? "").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).multilineTextAlignment(.center)
+            WholeWords(words?.title ?? "", .d3).tracking(-1).foregroundStyle(Palette.ink).multilineTextAlignment(.center)
             Text(words?.line ?? "").font(Txt.muted).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
             PillButton(title: words?.button ?? "") {
                 if let url = URL(string: app.config?.iosStore ?? words?.fallback["ios"] ?? "") { openURL(url) }

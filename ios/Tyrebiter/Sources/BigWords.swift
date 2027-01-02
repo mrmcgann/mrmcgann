@@ -25,6 +25,9 @@ extension DynamicTypeSize {
 
     /// How many times wider something gets whose width is there for its words (a table's column, a card in a row), up to what a phone has room for.
     var reach: CGFloat { min(max(times, 1), 1.8) }
+
+    /// How many times bigger what's drawn beside words gets with them: an icon, a tick, the ring of a choice.
+    var drawn: CGFloat { min(max(times, 1), 1.7) }
 }
 
 extension EnvironmentValues {
@@ -54,8 +57,76 @@ struct Beside<Content: View>: View {
     }
 
     var body: some View {
-        let layout = under ? AnyLayout(VStackLayout(alignment: .leading, spacing: below)) : AnyLayout(HStackLayout(alignment: align, spacing: gap))
+        let layout = under ? AnyLayout(Under(gap: below)) : AnyLayout(HStackLayout(alignment: align, spacing: gap))
         layout { content }
+    }
+}
+
+/// One under the other, each as tall as its words need. (Told how tall to be in all, the system's own stack shares that out, and could leave the last of them
+/// a line short: "your auto-bid $4…".)
+private struct Under: Layout {
+    let gap: CGFloat
+
+    static var layoutProperties: LayoutProperties {
+        var all = LayoutProperties()
+        all.stackOrientation = .vertical
+        return all
+    }
+
+    private func part(_ width: CGFloat?) -> ProposedViewSize { ProposedViewSize(width: width, height: nil) }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let sizes = subviews.map { $0.sizeThatFits(part(proposal.width)) }
+        return CGSize(width: sizes.map(\.width).max() ?? 0, height: sizes.map(\.height).reduce(0, +) + gap * CGFloat(max(0, sizes.count - 1)))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let asked = part(proposal.width ?? bounds.width)
+        var y = bounds.minY
+        for view in subviews {
+            view.place(at: CGPoint(x: bounds.minX, y: y), proposal: asked)
+            y += view.sizeThatFits(asked).height + gap
+        }
+    }
+}
+
+/// As tall as what's in it (one thing, which scrolls), and never taller than `most`.
+struct UpTo: Layout {
+    let most: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let one = subviews.first else { return .zero }
+        let size = one.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
+        return CGSize(width: proposal.width ?? size.width, height: min(size.height, most))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+    }
+}
+
+/// A heading's or a button's words: as big as they've asked for, unless one of them is too long for a line even by itself ("Notifications." three times its size on a
+/// phone). Then they're all a little smaller, rather than that one broken in two.
+struct WholeWords: View {
+    @Environment(\.dynamicTypeSize) private var size
+    private let words: String
+    private let face: Txt.Face
+
+    init(_ words: String, _ face: Txt.Face) {
+        self.words = words
+        self.face = face
+    }
+
+    var body: some View {
+        if size.isAccessibilitySize {
+            ViewThatFits(in: .horizontal) {
+                ForEach(DynamicTypeSize.allCases.filter { $0 <= size && $0 >= .xxxLarge }.reversed(), id: \.self) { s in
+                    Text(words).font(face.font).dynamicTypeSize(s).frame(idealWidth: face.longest(words, s))
+                }
+            }
+        } else {
+            Text(words).font(face.font)
+        }
     }
 }
 
@@ -130,6 +201,32 @@ extension View {
 
     /// Words in something that can't grow (the number in a dot, a camera's own buttons): as big as there's room for.
     func noBigger(_ most: DynamicTypeSize = .xxLarge) -> some View { dynamicTypeSize(...most) }
+
+    /// A square this big, that grows with their words as our icons do (`Glyph`).
+    func square(_ side: CGFloat) -> some View { modifier(Square(side: side, level: false)) }
+
+    /// The box or the ring beside words on more than one line: as `square`, and level with the first line of them however big they are.
+    func mark(_ side: CGFloat) -> some View { modifier(Square(side: side, level: true)) }
+}
+
+/// The ring of one picked out of several (`square`, or `mark` beside more than a line).
+struct ChoiceRing: View {
+    @Environment(\.dynamicTypeSize) private var size
+    let on: Bool
+
+    var body: some View { Circle().strokeBorder(on ? Palette.blue : Palette.muted, lineWidth: (on ? 7 : 2) * size.drawn) }
+}
+
+private struct Square: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var size
+    let side: CGFloat
+    let level: Bool
+
+    func body(content: Content) -> some View {
+        let now = side * size.drawn
+        // (a line of `Txt.body` is about 20 points tall, and grows more than what's drawn beside it)
+        content.frame(width: now, height: now).padding(.top, level ? max(0, (20 * size.times - now) / 2) : 0)
+    }
 }
 
 private struct Lines: ViewModifier {

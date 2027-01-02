@@ -331,7 +331,7 @@ struct ReadingListView: View {
                 let groups = l.groups(w, section: s.key)
                 ForEach(groups.indices, id: \.self) { i in
                     VStack(alignment: .leading, spacing: 14) {
-                        if let name = groups[i].name { Text("\(name).").font(Txt.h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader) }
+                        if let name = groups[i].name { WholeWords("\(name).", .h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader) }
                         ReadingRows(cards: groups[i].items)
                     }
                 }
@@ -398,7 +398,7 @@ private struct ArticleBody: View {
     var body: some View {
         let card = article.card, advice = words.section(card.section)?.advice == true
         VStack(alignment: .leading, spacing: 18) {
-            Text(card.title).font(Txt.d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(card.title, .d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             if let s = card.standfirst, !s.isEmpty { Text(s).font(Txt.jakarta("Medium", 18, .body)).lineSpacing(4).foregroundStyle(Palette.ink2) }
             VStack(alignment: .leading, spacing: 2) {
                 let by = words.byline(article)
@@ -412,7 +412,7 @@ private struct ArticleBody: View {
             if let car = card.car { about(card, car) }
             if !article.related.isEmpty {
                 VStack(alignment: .leading, spacing: 16) {
-                    Text("\(words.article["more"]).").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                    WholeWords("\(words.article["more"]).", .d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                     ForEach(article.related) { c in NavigationLink(value: c.route) { ReadingRow(card: c) }.buttonStyle(PressStyle()) }
                 }
                 .padding(.top, 18)

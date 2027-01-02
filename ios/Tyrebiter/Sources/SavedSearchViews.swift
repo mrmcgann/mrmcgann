@@ -46,12 +46,13 @@ struct SavedSearchesRow: View {
                 NavigationLink(value: Route.savedSearches) {
                     Text((w?["all"] ?? "") + " ›").font(Txt.strong).foregroundStyle(Palette.blue)
                 }
+                .buttonStyle(LinkStyle())
             }
             .padding(.horizontal, Metrics.gutter)
             Shelf(w?.first(items) ?? [], gap: 10, each: 232, arrows: 36) { s in
                 NavigationLink(value: Route.results(query: s.openQuery, title: s.label)) {
                     VStack(alignment: .leading, spacing: 10) {
-                        Text(s.label).font(Txt.strong).foregroundStyle(Palette.ink).lines(3).multilineTextAlignment(.leading)
+                        WholeWords(s.label, .strong).foregroundStyle(Palette.ink).lines(3).multilineTextAlignment(.leading)
                         Spacer(minLength: 0)
                         SavedCount(count: s.newCount)
                     }
@@ -119,7 +120,7 @@ struct SavedSearchesView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Text("Saved searches.").font(Txt.d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                WholeWords("Saved searches.", .d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                 if let error { NoticeBox(text: error) }
                 if let items {
                     SavedSearchList(list: items) { s in Task { await delete(s) } }
@@ -175,6 +176,7 @@ struct SavedNoteBox: View {
             NavigationLink(value: Route.savedSearches) {
                 Text((w?["all"] ?? "") + " ›").font(Txt.strong).foregroundStyle(Palette.blue)
             }
+            .buttonStyle(LinkStyle())
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)

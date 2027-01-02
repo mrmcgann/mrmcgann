@@ -173,7 +173,7 @@ struct StoresView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                     .accessibilityHidden(true)
             }
-            Text(s.name).font(Txt.h).foregroundStyle(ink)
+            WholeWords(s.name, .h).foregroundStyle(ink)
             if let tagline = s.tagline, !tagline.isEmpty { Text(tagline).font(Txt.body).foregroundStyle(ink) }
             if !place.isEmpty { Text(place).font(Txt.small).foregroundStyle(ink) }
         }
@@ -311,7 +311,7 @@ struct StoreView: View {
                         .accessibilityLabel(s.name + " logo")
                 }
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(s.name).font(Txt.d3).tracking(-1).foregroundStyle(ink).accessibilityAddTraits(.isHeader)
+                    WholeWords(s.name, .d3).tracking(-1).foregroundStyle(ink).accessibilityAddTraits(.isHeader)
                     if !tagline.isEmpty { Text(tagline).font(Txt.strong).foregroundStyle(ink) }
                     if !meta.isEmpty { Text(meta).font(Txt.small).foregroundStyle(ink) }
                 }
@@ -398,7 +398,7 @@ struct StoreView: View {
     /// Its pin on our own map (migration 166), put there by its owner, with its address and directions.
     private func place(_ s: StorePage.Store, _ map: StoreMap) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(app.words.map?["title"] ?? "").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink)
+            WholeWords(app.words.map?["title"] ?? "", .d3).tracking(-1).foregroundStyle(Palette.ink)
                 .accessibilityAddTraits(.isHeader)
             StoreMapView(map: map, name: s.name, address: StoreLines.address(street: s.street, suburb: s.suburb, state: s.state, postcode: s.postcode))
         }
@@ -409,7 +409,7 @@ struct StoreView: View {
     /// order, each a tap away (and still under Selling now).
     private func picks(_ page: StorePage, _ w: StoreWords?) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(w?["topPicks"] ?? "").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink)
+            WholeWords(w?["topPicks"] ?? "", .d3).tracking(-1).foregroundStyle(Palette.ink)
                 .accessibilityAddTraits(.isHeader)
             Shelf(page.picks, margin: 0) { lot in
                 NavigationLink(value: Route.listing(id: lot.id)) { MiniCardView(lot: lot) }
@@ -423,7 +423,7 @@ struct StoreView: View {
     /// live, opening its page.
     private func locations(_ page: StorePage, _ w: StoreWords?) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(w?["locations"] ?? "").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink)
+            WholeWords(w?["locations"] ?? "", .d3).tracking(-1).foregroundStyle(Palette.ink)
                 .accessibilityAddTraits(.isHeader)
             CardGrid(min: 320, gap: 12, even: true) {
                 ForEach(page.locations) { l in
@@ -470,7 +470,7 @@ struct StoreView: View {
         }
         return VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 12) {
-                Text(w?.selling(page.lots.count) ?? "").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink)
+                WholeWords(w?.selling(page.lots.count) ?? "", .d3).tracking(-1).foregroundStyle(Palette.ink)
                     .accessibilityAddTraits(.isHeader)
                 if searching {
                     HStack(spacing: 10) {

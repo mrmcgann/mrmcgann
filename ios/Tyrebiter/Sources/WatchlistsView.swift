@@ -67,7 +67,7 @@ struct WatchlistsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Text("Watchlists.").font(Txt.d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                WholeWords("Watchlists.", .d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                 // (iOS keeps the words on its own switch small, whatever size somebody's are)
                 if big {
                     ChipWrap(choices: [(0, "Watchlist"), (1, "Searches"), (2, "Sellers")], selected: part) { part = $0 }
@@ -152,7 +152,7 @@ struct WatchlistsView: View {
         Text(board.summary).font(Txt.muted).foregroundStyle(Palette.muted)
         if tab == "all" && !board.outbid.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
-                Text(Words.outbidOn(board.outbid.count)).font(Txt.title).foregroundStyle(Palette.brightInk)
+                WholeWords(Words.outbidOn(board.outbid.count), .title).foregroundStyle(Palette.brightInk)
                 ForEach(board.outbid.prefix(3)) { i in
                     NavigationLink(value: Route.listing(id: i.id)) {
                         VStack(alignment: .leading, spacing: 2) {
@@ -173,14 +173,14 @@ struct WatchlistsView: View {
         }
         ChipRow(choices: (words?.tabs ?? []).map { (value: $0.value, label: "\($0.label) \(counts[$0.value] ?? 0)") }, selected: tab, edges: true) { tab = $0 }
         HStack {
-            Spacer()
+            Apart()
             Menu {
                 ForEach(words?.sorts ?? [], id: \.value) { s in
                     Button(s.label) { sort = s.value }
                 }
             } label: {
                 HStack(spacing: 4) {
-                    Text("Sort: \(words?.sorts.first { $0.value == sort }?.label ?? "")").font(Txt.label)
+                    Text("Sort: \(words?.sorts.first { $0.value == sort }?.label ?? "")").font(Txt.label).multilineTextAlignment(.leading)
                     Glyph(ico: .filter, size: 16)
                 }
                 .foregroundStyle(Palette.blue).frame(minHeight: 40).contentShape(Rectangle())
@@ -541,7 +541,7 @@ struct NoteSheet: View {
         let max = app.words.remind?.noteMax ?? 500
         NavigationStack {
             VStack(alignment: .leading, spacing: 12) {
-                Text(item.lot.title).font(Txt.title).foregroundStyle(Palette.ink)
+                WholeWords(item.lot.title, .title).foregroundStyle(Palette.ink)
                 TextEditor(text: $text)
                     .font(Txt.body)
                     .frame(minHeight: 140)

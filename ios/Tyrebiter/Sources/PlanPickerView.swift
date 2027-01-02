@@ -110,7 +110,7 @@ struct PlanPickerView: View {
                 } label: {
                     VStack(alignment: .leading, spacing: 6) {
                         Ends(.firstTextBaseline, under: 2) {
-                            Text(p.name).font(Txt.title).foregroundStyle(Palette.ink)
+                            WholeWords(p.name, .title).foregroundStyle(Palette.ink)
                         } second: {
                             VStack(alignment: big ? .leading : .trailing, spacing: 2) {
                                 Text(Words.moneyAuto(v.packagePrices[p.key] ?? 0)).font(Txt.price).foregroundStyle(Palette.ink)
@@ -134,7 +134,7 @@ struct PlanPickerView: View {
                 .disabled(off)
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
-            Text(w?.plan["extras"] ?? "").font(Txt.title).foregroundStyle(Palette.ink)
+            WholeWords(w?.plan["extras"] ?? "", .title).foregroundStyle(Palette.ink)
             ForEach(w?.offered(checks: v.checks) ?? [], id: \.key) { e in
                 let packageName = w?.packages.first { $0.key == plan.package }?.name ?? plan.package
                 let had = v.locked && Plans.has(v.current, e.key, included: included)
@@ -170,7 +170,7 @@ struct PlanPickerView: View {
                     .font(Txt.body).foregroundStyle(Palette.muted)
                 }
                 Ends(under: 0) {
-                    Text(Words.planDue(due)).font(Txt.title)
+                    WholeWords(Words.planDue(due), .title)
                 } second: {
                     Text(Words.moneyAuto(due)).font(Txt.price)
                 }

@@ -482,7 +482,7 @@ struct BidHistoryView: View {
     var body: some View {
         let words = app.words.buy?.bid ?? WordSet()
         VStack(alignment: .leading, spacing: 10) {
-            Text("Bid history").font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords("Bid history", .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             if rows.isEmpty { Text(words["noBids"]).font(Txt.muted).foregroundStyle(Palette.muted) }
             ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                 BidLine(bidder: row.bidder, auto: row.isAuto, amount: row.amount, time: Words.bidWhen(row.createdAt, now: app.now()))
@@ -580,8 +580,10 @@ struct TickRow: View {
                     .fill(on ? Palette.blueFill : Palette.card)
                     .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).stroke(on ? Palette.blueFill : Palette.muted, lineWidth: 1.5))
                     .overlay { if on { Glyph(ico: .check, size: 14).foregroundStyle(.white) } }
-                    .frame(width: 24, height: 24)
-                    .frame(width: 44, height: 44, alignment: .topLeading)
+                    .mark(24)
+                    .padding(.trailing, 20)
+                    .frame(minHeight: 44, alignment: .top)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(PressStyle())
             .accessibilityLabel(String(text.characters))
@@ -802,7 +804,7 @@ struct SheetPage<Content: View>: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    Text(title).font(Txt.h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                    WholeWords(title, .h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                     content()
                 }
                 .padding(Metrics.gutter)

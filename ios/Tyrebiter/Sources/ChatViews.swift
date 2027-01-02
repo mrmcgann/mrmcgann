@@ -184,7 +184,7 @@ struct ChatView: View {
                     .filled(Palette.night, radius: 12)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(w?.word("title", ["store": store.name]) ?? store.name).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                    WholeWords(w?.word("title", ["store": store.name]) ?? store.name, .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                     HStack(spacing: 6) {
                         Circle().fill(store.online ? Palette.online : Palette.line).frame(width: 9, height: 9).accessibilityHidden(true)
                         Text((store.online ? w?.word("online") : w?.word("offline")) ?? "").font(Txt.label).foregroundStyle(Palette.ink2)
@@ -196,6 +196,7 @@ struct ChatView: View {
                 Button { nav.push(.listing(id: Int64(id))) } label: {
                     Text(w?.word("about", ["title": g.title]) ?? g.title).font(Txt.label).foregroundStyle(Palette.blue).multilineTextAlignment(.leading)
                 }
+                .buttonStyle(LinkStyle())
                 .disabled(!g.isLive)
             }
         }
@@ -282,7 +283,7 @@ struct ChatView: View {
     }
 
     private func link(_ title: String?, tint: Color = Palette.blue, action: @escaping () -> Void) -> some View {
-        Button(action: action) { Text(title ?? "").font(Txt.label).foregroundStyle(tint) }
+        Button(action: action) { Text(title ?? "").font(Txt.label).foregroundStyle(tint) }.buttonStyle(LinkStyle())
     }
 
     /// What's asked first, on the screen: sharing their details, ending it, or what's wrong.

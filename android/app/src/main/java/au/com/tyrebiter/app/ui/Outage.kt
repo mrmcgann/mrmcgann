@@ -6,8 +6,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -105,7 +108,9 @@ fun OutageBanner(top: ReachTop, press: String?, onPress: () -> Unit) {
     val ours = top.press == ReachTop.Press.Status
     val ink = if (ours) C.badInk else C.on(C.night)
     Column(
-        Modifier.fillMaxWidth().background(if (ours) C.badBg else C.night).statusBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp).testTag("trouble"),
+        // with big words on a small screen it has up to about half of the window, and the rest of it's scrolled to
+        Modifier.fillMaxWidth().background(if (ours) C.badBg else C.night).statusBarsPadding().heightIn(max = LocalAppWindow.current.height * 0.45f)
+            .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp).testTag("trouble"),
     ) {
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically,

@@ -101,7 +101,7 @@ struct InspectionsView: View {
         VStack(alignment: .leading, spacing: 18) {
             ForEach(Array(w.steps.enumerated()), id: \.offset) { i, s in
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("\(i + 1). \(s.title)").font(Txt.title).foregroundStyle(Palette.ink)
+                    WholeWords("\(i + 1). \(s.title)", .title).foregroundStyle(Palette.ink)
                     Text(s.text).font(Txt.muted).foregroundStyle(Palette.muted)
                     if i == 0, let lot { link(w.inspections["ask"], "inspect-ask") { nav.go(.listing(id: lot.id)) } }
                 }
@@ -118,7 +118,7 @@ struct InspectionsView: View {
             } else {
                 let at = lot?.state ?? state, shown = BeforeYouBuyWords.partners(partners, kind: "inspection", state: at, category: lot?.category)
                 VStack(alignment: .leading, spacing: 16) {
-                    Text("\(p["who"]).").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                    WholeWords("\(p["who"]).", .d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                     if lot == nil {
                         VStack(alignment: .leading, spacing: 6) {
                             Text(p["where"]).font(Txt.label).foregroundStyle(Palette.ink)
@@ -190,7 +190,7 @@ private struct BookingCard: View {
         VStack(alignment: .leading, spacing: 14) {
             Ends(.top, gap: 10, under: 8) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(partner.name).font(Txt.h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                    WholeWords(partner.name, .h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                     if let places { Text(places).font(Txt.small).foregroundStyle(Palette.muted) }
                 }
             } second: {
@@ -293,7 +293,7 @@ struct MechanicsView: View {
     private func workshops(_ w: BeforeYouBuyWords) -> some View {
         let m = w.mechanics
         return VStack(alignment: .leading, spacing: 12) {
-            Text("\(m["onTyrebiter"]).").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords("\(m["onTyrebiter"]).", .d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             if failed {
                 CantReach { asks += 1 }
             } else if let found {
@@ -316,7 +316,7 @@ struct MechanicsView: View {
         let all = BeforeYouBuyWords.partners(partners, kind: "mechanic", state: BeforeYouBuyWords.state(near))
         if !all.isEmpty {
             VStack(alignment: .leading, spacing: 16) {
-                Text("\(w.mechanics["online"]).").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                WholeWords("\(w.mechanics["online"]).", .d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                 ForEach(all) { c in
                     BookingCard(partner: c, words: w, places: w.from(c), book: w.card["find"]) { openURL(app.web(BeforeYouBuyWords.link(c, from: "mechanics"))) }
                 }
@@ -340,7 +340,7 @@ private struct WorkshopRow: View {
             HStack(alignment: .top, spacing: 14) {
                 logo
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(shop.name).font(Txt.title).foregroundStyle(Palette.ink)
+                    WholeWords(shop.name, .title).foregroundStyle(Palette.ink)
                     Text(words.away(shop.distance)).font(Txt.label).foregroundStyle(Palette.ink)
                     let address = StoreLines.address(street: shop.street, suburb: shop.suburb, state: shop.state, postcode: shop.postcode)
                     if !address.isEmpty { Text(address).font(Txt.muted).foregroundStyle(Palette.muted) }

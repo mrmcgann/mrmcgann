@@ -37,7 +37,7 @@ struct TimeChip: View {
                 .foregroundStyle(Palette.ink)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
-                .background(Palette.card, in: Capsule())
+                .background(Palette.card, in: PillShape(corner: 18))
         } else {
             countdown
         }
@@ -53,7 +53,7 @@ struct TimeChip: View {
             .foregroundStyle(urgent ? Palette.urgent : Palette.ink)
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
-            .background(Palette.card, in: Capsule())
+            .background(Palette.card, in: PillShape(corner: 18))
         }
     }
 }
@@ -118,7 +118,7 @@ private struct LotCardFace: View {
                 }
             VStack(alignment: .leading, spacing: 3) {
                 if !lot.place.isEmpty { Text(placeLine.uppercased()).font(Txt.eyebrow).tracking(0.4).foregroundStyle(Palette.muted) }
-                Text(lot.title).font(Txt.title).foregroundStyle(Palette.ink).lines(2)
+                WholeWords(lot.title, .title).foregroundStyle(Palette.ink).lines(2)
                 if live && lot.cardSubtitle, let sub = lot.subtitle, !sub.isEmpty {
                     Text(sub).font(Txt.muted).foregroundStyle(Palette.ink2).lines(1)
                 }

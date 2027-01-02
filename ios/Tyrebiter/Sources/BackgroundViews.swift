@@ -136,7 +136,7 @@ struct StolenBox<More: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(app.words.background?["stolenYes"] ?? "").font(Txt.title).accessibilityAddTraits(.isHeader)
+            WholeWords(app.words.background?["stolenYes"] ?? "", .title).accessibilityAddTraits(.isHeader)
             Text(text).font(Txt.body)
             more
         }
@@ -210,7 +210,7 @@ struct SellerBackgroundBox: View {
                 .padding(.top, 14)
             } label: {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(w["title"]).font(Txt.title).foregroundStyle(Palette.ink)
+                    WholeWords(w["title"], .title).foregroundStyle(Palette.ink)
                     Text(w.brief(of: s.check)).font(Txt.muted).foregroundStyle(Palette.muted)
                 }
                 .multilineTextAlignment(.leading)
@@ -241,7 +241,7 @@ struct PurchaseBackground: View {
                 }
             }
             VStack(alignment: .leading, spacing: 14) {
-                Text(check.isStolen ? w["title"] : w.sale("title")).font(Txt.h).tracking(-0.4).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                WholeWords(check.isStolen ? w["title"] : w.sale("title"), .h).tracking(-0.4).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                 if !check.isStolen { Text(w.sale("lead")).font(Txt.body).foregroundStyle(Palette.ink) }
                 if let vin = background.vin, !vin.isEmpty {
                     Ends {

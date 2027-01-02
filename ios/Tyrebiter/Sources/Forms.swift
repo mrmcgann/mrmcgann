@@ -265,7 +265,7 @@ struct ScreenHead: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(Txt.d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(title, .d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             if let sub, !sub.isEmpty { Text(sub).font(Txt.muted).foregroundStyle(Palette.muted) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -299,23 +299,33 @@ struct MenuRow: View {
     var icon: Ico?
     var badge: Int?
     var tint: Color = Palette.ink
+    @Environment(\.bigWords) private var big
 
     var body: some View {
         HStack(spacing: 14) {
             if let icon { Glyph(ico: icon, size: 22).foregroundStyle(tint) }
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(Txt.strong).foregroundStyle(tint)
+                WholeWords(title, .strong).foregroundStyle(tint)
                 if let sub, !sub.isEmpty { Text(sub).font(Txt.small).foregroundStyle(Palette.muted) }
+                // (big words need the whole line: what was at the end of it goes under them)
+                if big { count }
             }
-            Spacer(minLength: 8)
-            if let badge, badge > 0 {
-                Text(Words.count(badge)).font(Txt.jakarta("ExtraBold", 13, .caption)).foregroundStyle(Palette.brightInk)
-                    .padding(.horizontal, 8).padding(.vertical, 3).background(Palette.berry, in: Capsule())
+            Spacer(minLength: big ? 0 : 8)
+            if !big {
+                count
+                Glyph(ico: .chevron, size: 16).foregroundStyle(Palette.muted)
             }
-            Glyph(ico: .chevron, size: 16).foregroundStyle(Palette.muted)
         }
         .padding(.vertical, 14)
         .contentShape(Rectangle())
+    }
+
+    @ViewBuilder
+    private var count: some View {
+        if let badge, badge > 0 {
+            Text(Words.count(badge)).font(Txt.jakarta("ExtraBold", 13, .caption)).foregroundStyle(Palette.brightInk)
+                .padding(.horizontal, 8).padding(.vertical, 3).background(Palette.berry, in: Capsule())
+        }
     }
 }
 

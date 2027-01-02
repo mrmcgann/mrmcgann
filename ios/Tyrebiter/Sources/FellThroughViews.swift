@@ -22,7 +22,7 @@ struct FellThroughBox: View {
     var body: some View {
         if let ft = FellThrough.buyerLines(problem, total: total, words: w) {
             VStack(alignment: .leading, spacing: 10) {
-                Text(ft.title).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                WholeWords(ft.title, .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                 ForEach(Array(ft.lines.enumerated()), id: \.offset) { _, line in
                     Text(line).font(Txt.body).foregroundStyle(Palette.ink)
                 }
@@ -85,7 +85,7 @@ struct RefundsList: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("\(w["title"]).").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords("\(w["title"]).", .d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             Text(w["lede"]).font(Txt.muted).foregroundStyle(Palette.muted)
             ForEach(refunds) { r in
                 Ends(.top) {
