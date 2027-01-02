@@ -15,7 +15,7 @@ coil = "3.7.0"
 firebaseMessaging = "26.0.3"
 fragment = "1.9.2"
 # Stripe's own card sheet for topping up the balance by card and saving cards (we never see the card), with Google Pay
-stripe = "23.26.0"
+stripe = "24.3.0"
 # passkeys through Android's Credential Manager (our own sign-in)
 credentials = "1.6.0"
 # the phone's own check before a saved card pays (its fingerprint, face or lock), as the reference site's app asks
