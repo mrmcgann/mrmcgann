@@ -316,7 +316,7 @@ private struct Waiting: View {
             if let now {
                 ProgressView(value: now.isBlurring ? 1 : now.gone).tint(Palette.ink).accessibilityHidden(true)
             } else if model.asking == ask {
-                Asked(a["removeAsk"])
+                AskedHere(a["removeAsk"])
                 HStack(spacing: 10) {
                     PillButton(title: a["removeYes"], kind: .danger, wide: true, height: 46) { drop() }
                     PillButton(title: a["removeNo"], kind: .white, wide: true, height: 46) { model.asking = nil }
@@ -476,7 +476,7 @@ struct DealerSpinView: View {
             }
             if let spin = l.spin {
                 if model.asking == "remove" {
-                    Asked(p["removeAsk"])
+                    AskedHere(p["removeAsk"])
                     PillButton(title: p["removeYes"], kind: .danger, wide: true) { act("remove", .outside, p["removed"]) { try await app.api.removeSpin(id) } }.disabled(busy)
                     PillButton(title: p["removeNo"], kind: .white, wide: true) { model.asking = nil }.disabled(busy)
                 } else {
@@ -527,7 +527,7 @@ struct DealerSpinView: View {
             if l.inside == nil {
                 if page.can { PillButton(title: i["add"], kind: .white, wide: true) { over = .inside }.disabled(busy) }
             } else if model.asking == "inside" {
-                Asked(i["removeAsk"])
+                AskedHere(i["removeAsk"])
                 PillButton(title: i["removeYes"], kind: .danger, wide: true) { act("inside-remove", .inside, i["removed"]) { try await app.api.removeInside(id) } }.disabled(busy)
                 PillButton(title: i["removeNo"], kind: .white, wide: true) { model.asking = nil }.disabled(busy)
             } else {

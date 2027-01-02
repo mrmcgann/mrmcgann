@@ -48,7 +48,7 @@ interface OnCallData {
   imports: [HealthButton, LikelyCause, RouterLink, StaffAction, StaffState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
-    .oc-card{display:grid;gap:10px}
+    .oc-card{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
     .oc-card h2{font-size:20px;font-weight:800;margin:0}
     .oc-problem{border-left:6px solid #B4123E}
     .oc-problem.on{border-left-color:var(--sun)}
@@ -58,7 +58,7 @@ interface OnCallData {
     .oc-check b{overflow-wrap:anywhere}
     .oc-log{margin:0;padding-left:18px;display:grid;gap:4px;font-size:14px}
     .oc-form{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
-    .oc-form .field{min-width:min(180px,100%)}.oc-form .input{min-width:0}
+    .oc-form .field{min-width:min(180px,100%);max-width:100%}.oc-form .input{min-width:0;max-width:100%}
     .oc-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
   `],
   template: `

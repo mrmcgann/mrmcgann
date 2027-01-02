@@ -300,7 +300,7 @@ struct SpotsEditorView: View {
                     }
                 }
                 if model.asking == h.id {
-                    Asked(Words.fill(s["removeAsk"], ["label": h.label]))
+                    AskedHere(Words.fill(s["removeAsk"], ["label": h.label]))
                     HStack(spacing: 10) {
                         PillButton(title: s["removeYes"], kind: .danger, wide: true, height: 46) { Task { await model.remove(h, w, app.api, member) } }
                         PillButton(title: s["removeNo"], kind: .white, wide: true, height: 46) { model.asking = nil }

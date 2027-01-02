@@ -3832,3 +3832,41 @@ Looked up on 2 January 2027, all in `docs/break-in.md`: 30 days at most to work 
 
 Not done yet: any of it on Google Cloud and at Fastly, where the alarms are to be tried for real (`infra/README.md`, step 32); a test by a firm that does nothing else,
 before the launch, which is for Rory to book; and proving that a call comes from our own app.
+
+## 135. Everybody can use it, and messages that read like a scam (2 January 2027)
+
+Rory: "Build 30 next and add that warning". Two things. That somebody who can't see the screen, can't use a mouse, needs words bigger or can't have things moving
+can do everything here; and that a message from another member that reads like a known scam says so to whoever gets it. Trade Me builds accessibility into its design
+system, so that what's made from it starts out right, and tells its members what a phishing question looks like; its help pages don't say that it marks one. WhatsApp
+began trying such a warning in August 2026, and ours goes by the same rules: only whoever gets the message is told, and nothing's stopped. Migration 186.
+
+| Position | Built in | Source |
+| --- | --- | --- |
+| It's unlawful to treat somebody worse in providing goods, services or facilities because of a disability, and a website or an app is how we provide ours. The Human Rights Commission's guidelines of April 2025 take the newest version of the web's own accessibility guidelines as the standard, and level AA of 2.2 as the least. They aren't binding, but they're what a complaint would be held to, so they're what the website and both apps go by. | `tests/access`, `tests/unit/appaccess.test.mjs`, `tests/unit/applooks.test.mjs`, `ios/Audit` | DDA ss 5, 6, 24, 67(1)(k); WCAG 2.2; the Commission's guidelines |
+| Every change to the website is tried on every page, in a real browser, by a robot that gets about with a keyboard alone, at 320 across, with words spread out and with nothing moving, and that bids, buys, lists, tops up and logs in by what things are called; and no version goes up until it passes. Once isn't enough: what's right today is undone by the next change unless something looks. | `.github/workflows/access.yml`, `scripts/ship.mjs` | DDA s 24 |
+| A robot finds about half of what's wrong, and doesn't know whether a name makes sense. So we say what doesn't work as well as it should, ask to be told, answer within a business day, and help somebody do it another way until it's put right; and before the launch people who use a screen reader, a switch or their voice every day try all of it, paid for their time. What the page says works is what's checked. | `/accessibility` (`ACCESS_PAGE`), Help, Contact us | ACL s 18; DDA s 24; the Commission's guidelines |
+| Anything that's dragged can be done without dragging: photos are put in order with buttons, a spin turns with the arrow keys, and the pin on the map moves by them. Anything pressed is big enough to press. | `list-photos.ts`, `spin-view.ts`, `pin-editor.ts` | WCAG 2.5.7, 2.5.8 |
+| An auction closes when it closes, for everybody: the guidelines themselves leave out a time limit that's part of something live, and give an auction as the example. Somebody who needs longer isn't left behind: an auto-bid does the bidding for them, and a bid in the last two minutes gives everybody two more. | `BIDDING`, `late_bid_close()` | WCAG 2.2.1; terms s 5 |
+| Nobody has to read a puzzle, remember something or copy a code by eye to log in. A passkey is a look or a touch, a code can be pasted, and when somebody's guessing passwords it's the browser that does the sum, never the person. | `src/lib/puzzle.ts`, `Passkeys` | WCAG 3.3.8; the Commission's guidelines |
+| No button that offers to make the site easier to use, of the kind other companies sell: it's for the site to work, not for somebody to find a switch. Each app and the website go by how the device is already set (words' size, bold, contrast, movement, dark). | `styles.css`, `Theme.kt`, `Theme.swift` | DDA s 24 |
+| What's in a seller's photo is the seller's to say. We don't have a computer guess at it for a buyer who can't see it: a guess that left out the rust would be ours. The page says to ask the seller, whose answer is on the listing for everybody. | `ACCESS_PAGE` | ACL ss 18, 29 |
+| Our tax invoices and reports say what each part is and in what order it's read, and our emails what language they're in, so neither is a jumble read aloud. | `Services/PdfFile.cs`, `mailHtmlFor()` | DDA s 24 |
+| Messages between members (a question or its answer, an email to a seller, live chat, a dispute report, a note with the cost of shipping) are read for what scammers say again and again, by rules of our own in our own database. Nothing's sent to another company for it, and Privacy says it's done. They're written to us to pass on, and read where they're kept. | `scam_read()`, `scam_signs()`, `message_warn()`; Privacy "Messages that read like a scam" | APPs 1.4, 3.2, 5.1, 6.2 |
+| It says a message *reads like* a known scam, and never that somebody's a scammer: it goes by the words alone. Only whoever it was written to is told; the writer isn't, and nothing they wrote is stopped, taken down or marked for anybody else. On a question everybody can read, only the seller who's asked sees it. | `scam_warning()`, `message_warning_shows()` | Defamation Act 2005 (Qld) ss 10A, 30; WhatsApp's Scam Alert |
+| It can be wrong, and it misses a good many, and says both. Tried on messages written after its rules were, it marked about one honest message in a hundred, and found about four scams in ten; so Help says a message without a warning can still be one. It never says a message is safe. | `tests/unit/scamwarning.test.mjs`; Help "Why does a message say it reads like a known scam?" | ACL ss 18, 29 |
+| Our team reads somebody's private message for this only when whoever got it has reported it, or when two people have had one like it from the same member in 30 days (three for the milder signs); and then a person decides. What's kept is that a message read like one and what came of it, for a year, never another copy of what it said. | `scam_pattern()`, `admin_member_warnings()`, `message_warnings_prune()` | APPs 3.2, 6.1, 11.2; section 53 |
+| The Scams Prevention Framework doesn't reach us as it stands. The first services under it are banks, phone companies and three kinds of digital platform; its instant messaging leaves out messaging that's only incidental to a company's other services, as ours is to selling things, and it doesn't name marketplaces. Small business's ombudsman and consumer groups have asked for them to be added, so it's to be looked at again before the launch and each year. What it asks for (stop it, find it, tell people, say how to report it) is what this does. | | Competition and Consumer Act 2010 Pt IVF; the designation of 2026, ss 5, 7, 15 |
+
+Sources:
+- The Commission's guidelines on equal access to digital goods and services: https://humanrights.gov.au/resource-hub/by-resource-type/guidelines-and-standards/guides-and-standards-disability-rights/guidelines-equal-access-digital-goods-and-services
+- What they ask, summed up: https://www.deque.com/apac-digital-accessibility-laws/australia/
+- Complaining to the Commission (1300 656 419; it costs nothing): https://humanrights.gov.au/complaints
+- Web Content Accessibility Guidelines 2.2: https://www.w3.org/TR/WCAG22/
+- Trade Me on accessibility and its design system: https://medium.com/trade-me/growing-a-culture-of-accessibility-at-trade-me-250b5d7c604e
+- Trade Me on phishing in questions: https://help.trademe.co.nz/hc/en-us/articles/14177704544655 and its tips: https://www.trademe.co.nz/c/trust-safety/news/five-pro-tips-for-spotting-scammer-contact
+- PayID scams: https://www.nab.com.au/news/personal-finance/payid-scam
+- WhatsApp's Scam Alert (August 2026): https://engineering.fb.com/2026/08/12/security/how-were-building-scam-alert-whatsapp/
+- The Scams Prevention Framework's first designation (May 2026): https://www.legislation.gov.au/F2026L00627
+
+Not done yet: people who use these every day trying all of it on their own devices (before the launch, paid for their time); a screen reader of each kind on a real
+phone; and captions on sellers' videos, which are YouTube's and the seller's.

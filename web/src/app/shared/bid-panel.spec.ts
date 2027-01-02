@@ -341,7 +341,7 @@ describe('BidPanel: an older copy of the listing, and a withdrawal (migration 15
     const row = (at: number) => ({ amount: 500, created_at: new Date(at).toISOString(), bidder_mask: 'Bilohi Trkuoduo', is_auto: false });
     f.componentRef.setInput('history', [row(Date.now() - 1_000), row(Date.now() - 5 * 86_400_000)]);
     await settle();
-    const [now, before] = [...q('bid-history')!.querySelectorAll('div > span:last-child')].map((x) => x.textContent);
+    const [now, before] = [...q('bid-history')!.querySelectorAll('li > span:last-child')].map((x) => x.textContent);
     expect(now).toMatch(/^\d{1,2}:\d\d(:\d\d)? [ap]m$|^Yesterday/);
     expect(before).toMatch(/^\d{1,2} [A-Z][a-z]{2}( \d{4})?, \d{1,2}:\d\d [ap]m$/);
   });

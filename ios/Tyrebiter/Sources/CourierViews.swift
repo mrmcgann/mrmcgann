@@ -547,7 +547,7 @@ struct CourierView: View {
     private func cancel(_ w: WordSet) -> some View {
         if asking {
             VStack(alignment: .leading, spacing: 10) {
-                Asked(w["cancelAsk"])
+                AskedHere(w["cancelAsk"])
                 PillButton(title: w[busy ? "cancelling" : "cancelYes"], kind: .danger, wide: true) { Task { await act { try await app.api.cancelCourier(id) } } }
                     .disabled(busy)
                     .accessibilityIdentifier("courier-cancel-yes")

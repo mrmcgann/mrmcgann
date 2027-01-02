@@ -63,7 +63,7 @@ struct FixedOfferBox: View {
                 Text(v.note).font(Txt.small).foregroundStyle(Palette.ink2)
                 if declining {
                     VStack(alignment: .leading, spacing: 10) {
-                        Asked(w["declineAsk"], font: Txt.body)
+                        AskedHere(w["declineAsk"], font: Txt.body)
                         PillButton(title: busy ? "…" : w["declineYes"], kind: .dark, wide: true) { Task { await decline() } }
                             .disabled(busy)
                             .accessibilityIdentifier("fixed-decline-yes")
@@ -256,7 +256,7 @@ struct FixedOfferSendBox: View {
             if o.status == "open" {
                 if withdrawing {
                     VStack(alignment: .leading, spacing: 10) {
-                        Asked(w["withdrawAsk"], font: Txt.body)
+                        AskedHere(w["withdrawAsk"], font: Txt.body)
                         PillButton(title: busy ? "…" : w["withdrawYes"], kind: .dark, wide: true) { Task { await withdraw() } }
                             .disabled(busy)
                         PillButton(title: w["keep"], kind: .white, wide: true) { withdrawing = false }

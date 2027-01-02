@@ -91,7 +91,7 @@ describe('StorePage', () => {
     const f = await page({}, { ...served, makes: [{ make: 'Isuzu', slug: 'isuzu', categories: ['trucks'] }, { make: 'Toyota', slug: 'toyota', categories: ['buses', 'cars'] }] });
     const el = f.nativeElement as HTMLElement;
     const box = el.querySelector('[data-testid="store-makes"]')!;
-    expect(box.querySelector('b')!.textContent).toBe('Authorised dealer for');
+    expect(box.querySelector('h2,h3,.boxh')!.textContent).toBe('Authorised dealer for');
     expect([...box.querySelectorAll('a')].map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
       ['Isuzu (trucks)', '/dealers/make/isuzu/qld'], ['Toyota (cars and buses)', '/dealers/make/toyota/qld']]);
     TestBed.resetTestingModule();

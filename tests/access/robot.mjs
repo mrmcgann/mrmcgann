@@ -74,7 +74,7 @@ async function look(name, where, who, laid, has, say) {
       await sleep(200);
       for (const x of await C.narrow(p)) say("at 320 wide there's something to scroll sideways for", { rule: 'narrow', at: x });
     }
-    for (const x of p.said.filter((x) => /^thrown|ERROR/.test(x)).slice(0, 2)) say(`something went wrong on it: ${x.slice(0, 200)}`, { rule: 'broken', shape: size });
+    for (const x of p.said.filter((x) => x.startsWith('thrown') || x.includes('ERROR')).slice(0, 2)) say(`something went wrong on it: ${x.slice(0, 200)}`, { rule: 'broken', shape: size });
     if (has('pictures')) {
       await shape(p, size);
       await p.run(() => { document.activeElement?.blur?.(); scrollTo(0, 0); });

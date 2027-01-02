@@ -282,7 +282,7 @@ struct DisputeReportView: View {
         if v.can.sorted {
             if closing {
                 VStack(alignment: .leading, spacing: 12) {
-                    Asked(w["sortedConfirm"], font: Txt.body)
+                    AskedHere(w["sortedConfirm"], font: Txt.body)
                     PillButton(title: w["sortedYes"], kind: .dark, wide: true) { Task { await close() } }.disabled(busy)
                     PillButton(title: w["sortedNo"], kind: .white, wide: true) { closing = false }.disabled(busy)
                 }

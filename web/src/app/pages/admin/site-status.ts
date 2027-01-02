@@ -39,13 +39,13 @@ type Checked = { listings: number; first: { id: number; title: string; was: stri
   imports: [RouterLink, StaffAction, StaffState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
-    .ss-card{display:grid;gap:10px}
+    .ss-card{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
     .ss-card h2{font-size:20px;font-weight:800;margin:0}
     .ss-post{border-left:6px solid var(--sun)}
     .ss-post.major{border-left-color:#B4123E}
     .ss-post.maint{border-left-color:var(--sky)}
     .ss-form{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
-    .ss-form .field{min-width:min(180px,100%)}.ss-form .input{min-width:0}
+    .ss-form .field{min-width:min(180px,100%);max-width:100%}.ss-form .input{min-width:0;max-width:100%}
     .ss-parts{display:flex;gap:6px 16px;flex-wrap:wrap}
     .ss-parts label{display:flex;gap:6px;align-items:center}
     .ss-ups{margin:0;padding-left:18px;display:grid;gap:6px}

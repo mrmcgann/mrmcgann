@@ -75,7 +75,7 @@ describe('AdSlot', () => {
     const { el, http, again } = await mount('lot', { settings, banners: [ours, boats] }, { cat: 'boats', state: 'QLD', min: 32000, max: 32000 });
     const more = el.querySelector('[data-testid="ad-about-lot"]') as HTMLButtonElement;
     // beside its label, never inside the ad's own link
-    expect(more.getAttribute('aria-label')).toBe('About this ad');
+    expect(more.getAttribute('aria-label')).toBe('About this ad: Boats on sale'); // (which ad, as there can be two)
     expect(more.closest('a')).toBeNull();
     expect(el.querySelector('[role="dialog"]')).toBeNull();
     more.click();

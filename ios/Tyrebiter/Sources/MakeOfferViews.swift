@@ -171,7 +171,7 @@ struct OfferBox: View {
     /// Asked in the box before it's done, never a pop-up.
     private func ask(_ question: String, yes: String, no: String, op: String) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Asked(question, font: Txt.body)
+            AskedHere(question, font: Txt.body)
             PillButton(title: busy ? "…" : yes, kind: .dark, wide: true) { Task { await reply(op) } }
                 .disabled(busy)
                 .accessibilityIdentifier("offer-reply-yes")
@@ -598,7 +598,7 @@ struct SellerOffersBox: View {
         let accepting = check?.recheck == true ? checks?.offer("checking") : nil
         let yes = what == .accept ? (busy ? accepting ?? w["accepting"] : w["acceptYes"]) : w[what == .decline ? "declineYes" : "takeBackYes"]
         return VStack(alignment: .leading, spacing: 10) {
-            Asked(question, font: Txt.body)
+            AskedHere(question, font: Txt.body)
             if let line = checks?.offerLine(check, .seller) { Text(line).font(Txt.muted).foregroundStyle(Palette.muted) }
             PillButton(title: yes, kind: what == .accept ? .blue : .dark, wide: true) {
                 Task { await answer(o, op: what == .accept ? "accept" : what == .decline ? "decline" : "take-back") }

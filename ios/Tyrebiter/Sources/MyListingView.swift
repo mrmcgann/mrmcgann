@@ -246,7 +246,7 @@ struct MyListingView: View {
             PillButton(title: words[l.feePaid ? "checkAndList" : "finish"], wide: true) { nav.push(.listItem(id: l.id)) }
             if !l.feePaid {
                 if deleting {
-                    Asked(words["deleteAsk"], font: Txt.body)
+                    AskedHere(words["deleteAsk"], font: Txt.body)
                     PillButton(title: busy ? words["deleting"] : words["deleteYes"], kind: .danger, wide: true) {
                         Task { await act(ok: nil) { try await app.api.deleteListing(l.id) } after: { dismiss() } }
                     }
@@ -310,7 +310,7 @@ struct MyListingView: View {
     private func endBox(_ l: MyListing) -> some View {
         if let reason = ending {
             box(fill: Palette.panel) {
-                Asked(reason == "sold" ? words["soldAsk"] : l.asking || l.buyOnly ? words["takeDownAsk"] : words["takeDownAuction"], font: Txt.body)
+                AskedHere(reason == "sold" ? words["soldAsk"] : l.asking || l.buyOnly ? words["takeDownAsk"] : words["takeDownAuction"], font: Txt.body)
                 PillButton(title: busy ? "…" : reason == "sold" ? words["soldIt"] : words["takeDown"], wide: true) {
                     Task {
                         await act(ok: Words.myTakenDown(sold: reason == "sold")) { try await app.api.endListing(lotId: l.id, reason: reason) } after: { ending = nil }
@@ -417,7 +417,7 @@ struct MyListingView: View {
         }
         if let ask = deciding, ask.offerId == offer?.id {
             VStack(alignment: .leading, spacing: 8) {
-                Asked(ask.text, font: Txt.body)
+                AskedHere(ask.text, font: Txt.body)
                 HStack(spacing: 10) {
                     PillButton(title: busy ? "…" : d["yes"], height: 44) {
                         Task {
@@ -851,7 +851,7 @@ struct ReserveBox: View {
                     PillButton(title: w["remove"], kind: .white, wide: true) { ask = Ask(to: nil, text: w["removeAsk"]) }
                     if let ask {
                         VStack(alignment: .leading, spacing: 8) {
-                            Asked(ask.text, font: Txt.body)
+                            AskedHere(ask.text, font: Txt.body)
                             HStack(spacing: 10) {
                                 PillButton(title: busy ? "…" : (app.words.mine?.decide["yes"] ?? ""), height: 44) { Task { await change(ask.to) } }
                                 PillButton(title: app.words.mine?.decide["no"] ?? "", kind: .white, height: 44) { self.ask = nil }

@@ -158,7 +158,7 @@ struct BidPanel: View {
         if model.myMax != nil {
             if model.withdrawing {
                 VStack(alignment: .leading, spacing: 10) {
-                    Asked(buy?.bid["withdrawAsk"] ?? "", font: Txt.muted)
+                    AskedHere(buy?.bid["withdrawAsk"] ?? "", font: Txt.muted)
                     HStack(spacing: 10) {
                         PillButton(title: "Withdraw it", kind: .danger, height: 42) { Task { await withdraw() } }
                             .disabled(model.busy)

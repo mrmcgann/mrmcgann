@@ -85,7 +85,7 @@ struct ShippingTemplatesView: View {
             Text(w.on(t.listings)).font(Txt.label).foregroundStyle(Palette.muted)
             TemplateReads(template: t, zone: zone)
             if asking == t.id {
-                Asked(w.removeAsk(t.listings))
+                AskedHere(w.removeAsk(t.listings))
                 if let error { NoticeBox(text: error) }
                 PillButton(title: busy ? w["removing"] : w["removeYes"], kind: .danger, wide: true) { Task { await delete(t, w) } }.disabled(busy)
                 PillButton(title: w["keep"], kind: .white, wide: true) { asking = nil; error = nil }.disabled(busy)

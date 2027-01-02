@@ -319,7 +319,7 @@ footer{margin-top:clamp(72px,9vw,120px);background:var(--panel);font-size:13px;c
 .table{width:100%;border-collapse:collapse;font-size:14px}
 .table th,.table td{padding:12px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 .table th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
-.admin-card{border:1px solid var(--line);border-radius:20px;padding:20px;background:#FFFFFF}
+.admin-card{min-width:0;border:1px solid var(--line);border-radius:20px;padding:20px;background:#FFFFFF}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 @media (max-width:640px){.grid2,.grid3{grid-template-columns:1fr}}
@@ -1003,7 +1003,7 @@ a.dep-row:hover b:first-child{color:var(--blue)}
 .hf-field{display:flex;flex-direction:column;gap:6px;min-width:0;border:0;margin:0;padding:0}
 .hf-field > span,.hf-field > legend{font-size:14px;font-weight:700;padding:0;margin-bottom:6px}
 .hf-field .input{background:#FFFFFF}
-.hf-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hf-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.hf-two .input{padding-inline:12px 4px}
 .hf-two > legend{grid-column:1 / -1}
 .hf-q{grid-column:span 2}
 .hf-go{height:52px;font-size:16px}

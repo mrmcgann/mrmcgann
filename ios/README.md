@@ -68,6 +68,32 @@ for it (`Route.spread`). `tests/unit/applayout.test.mjs` holds the two apps toge
   `.refreshable`), 1 to 4 are the tabs and [ goes back (`Keys.swift`; the Android app's are the same, with Ctrl). In a chat
   Return sends, and Shift and Return starts a new line.
 
+## For everybody
+
+Somebody who can't see the screen, can't hold the phone, needs words bigger or talks to it can do everything in the app
+(register section 135; WCAG 2.2's level AA). VoiceOver reads it, Voice Control and Switch Control press it, and it goes by how the
+device is set: words as big as they go, Bold Text, Increase Contrast, dark and Reduce Motion.
+
+- A box that's typed in is a `FieldBox`, or has `.fieldEdge()` (an edge that can be seen, and a thicker one while it's being
+  typed in) and an `accessibilityLabel` that says what it's for. What's wrong with it is a `ProblemLine` under it, and its hint.
+- A button says what's written on it. One that's only a picture has an `accessibilityLabel`, and one that's on every row says
+  which one it is ("Remove photo 2").
+- What's said as something happens goes through `aloud()` (`Forms.swift`), or `.spoken()` on the words themselves: once, a moment
+  after what was pressed has said itself. A question asked on the page is `AskedHere`, which takes VoiceOver to it.
+- Words grow: a font is one of `Txt`'s, which follow the device's size and Bold Text, and nothing with words in it has a fixed
+  height. At the biggest sizes what's side by side goes one under the other (`ViewThatFits`, `dynamicTypeSize`).
+- More contrast is `STRONG` in `src/lib/appLooks.ts`, the Android app's too: `Color.look()` gives it while Increase Contrast is on.
+- `tests/unit/appaccess.test.mjs` holds most of this. To see it, the workflow "iPhone pictures" draws every screen with `text`
+  ("accessibility-extra-large") or `strong`, and with `audit` opens each one and asks Apple's own checks about it
+  (`Audit/AuditTests.swift`; `AUDIT=1 Pictures/draw.sh` on a Mac): what's too small to press, cut off, too pale or has no name. What's
+  meant to be as it is goes in `fine`, with why.
+
+**What to say in App Store Connect** (the app's page, Accessibility). Each is a claim, so each is made only once somebody has done
+what people come for with it, on a device: found something and read its listing, bid, bought, started a listing, topped up and logged
+in. Ready to be tried and claimed: VoiceOver, Voice Control, Larger Text, Dark Interface, Differentiate Without Color Alone, Sufficient
+Contrast, Reduced Motion. Never Captions or Audio Descriptions: the videos are sellers', on YouTube. The address it asks for is
+`https://tyrebiter.com.au/accessibility`.
+
 ## Seeing it
 
 `Pictures/` is a second app, never shipped, made from the app's own sources: it opens the main screens (`ScreenPicture.all`)

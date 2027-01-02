@@ -93,7 +93,7 @@ struct SavedCardsView: View {
             }
             if model.asking == c.id {
                 VStack(alignment: .leading, spacing: 10) {
-                    Asked(w?.word("removeAsk", ["card": c.name]) ?? "")
+                    AskedHere(w?.word("removeAsk", ["card": c.name]) ?? "")
                     Text((model.mine?.autopay == c.id ? (w?.word("removeAutoPay") ?? "") + " " : "") + (w?.word("removeLead") ?? "")).font(Txt.small).foregroundStyle(Palette.muted)
                     HStack(spacing: 10) {
                         PillButton(title: model.busy ? w?.word("removing") ?? "" : w?.word("removeYes") ?? "", kind: .dark, height: 44) { Task { await remove(c) } }

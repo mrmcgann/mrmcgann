@@ -10115,7 +10115,8 @@ ok('alerts: fuel + drive + price + keyword', got['Diesel 4WD under 30k']?.includ
   const LIM = q.rows[0].l;
   ok('risk: the numbers', LIM.levels.elevated === 30 && LIM.levels.high === 60 && LIM.max === 99 && LIM.days === 365 && LIM.cardDays === 90 && LIM.cashoutDays === 30
     && LIM.newDays === 30 && JSON.stringify(LIM.points.unpaid) === '[20,45]' && JSON.stringify(LIM.points.negative) === '[5,10,20]'
-    && Object.keys(LIM.points).length === 18 && JSON.stringify(LIM.points.card_blocked) === '[30,50,60]' /* the cards Stripe blocked a payment on: migration 147 */,
+    && Object.keys(LIM.points).length === 19 && JSON.stringify(LIM.points.card_blocked) === '[30,50,60]' /* the cards Stripe blocked a payment on: migration 147 */
+    && JSON.stringify(LIM.points.scam_messages) === '[40]' /* messages of theirs that read like a scam: migration 186 */,
     JSON.stringify(LIM));
   q = await c.query(`select risk_reason('unpaid', 1) a, risk_reason('unpaid', 2) b, risk_reason('unpaid', 7) c, risk_reason('negative', 2) d, risk_reason('new', 0) e,
     risk_reason('nothing', 3) f`);

@@ -291,15 +291,15 @@ struct ChatView: View {
         return VStack(alignment: .leading, spacing: 10) {
             switch a {
             case .share:
-                Asked(w?.word("shareAsk", ["store": store.name]) ?? "", font: Txt.body)
+                AskedHere(w?.word("shareAsk", ["store": store.name]) ?? "", font: Txt.body)
                 PillButton(title: w?.word("shareYes") ?? "", kind: .dark, wide: true) { Task { await model.act(member) { try await app.api.shareChat($0, after: $1) } } }
                 PillButton(title: w?.word("notNow") ?? "", kind: .white, wide: true) { model.asking = nil }
             case .end:
-                Asked(w?.word("endAsk") ?? "", font: Txt.body)
+                AskedHere(w?.word("endAsk") ?? "", font: Txt.body)
                 PillButton(title: w?.word("endYes") ?? "", kind: .dark, wide: true) { Task { await model.act(member) { try await app.api.closeChat($0, after: $1) } } }
                 PillButton(title: w?.word("keep") ?? "", kind: .white, wide: true) { model.asking = nil }
             case .report:
-                Asked(w?.word("reportLede") ?? "", font: Txt.body)
+                AskedHere(w?.word("reportLede") ?? "", font: Txt.body)
                 ForEach(w?.reasons ?? [], id: \.key) { r in
                     Button { model.reason = r.key } label: {
                         HStack(spacing: 10) {

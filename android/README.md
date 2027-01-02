@@ -67,6 +67,26 @@ iPhone app's too. A new screen goes in its list: the compiler asks for it (`Rout
 The screenshots draw the main screens on a tablet either way up, a Chromebook, a folding phone and a phone on its side
 ("…, on a tablet" in `Screens.kt`).
 
+## For everybody
+
+Somebody who can't see the screen, can't hold the phone, needs words bigger or talks to it can do everything in the app
+(register section 135; WCAG 2.2's level AA). TalkBack reads it, Voice Access and Switch Access press it, and it goes by how the
+device is set: words up to twice the size, bold, more contrast (Android 14 and later), dark and less movement.
+
+- A box that's typed in has `.fieldEdge().called(label, problem)` (`ui/Forms.kt`): an edge that can be seen, and what it's for and
+  what's wrong with it for TalkBack. Never a `contentDescription`, which is read in place of what's been typed.
+- What can be pressed says what it is (`role = Role.Button` and the rest), and one that's on every row says which one it is
+  ("Remove photo 2"). The keyboard's ring is drawn by itself (`TyrebiterTheme`), and by `clickableNoRipple`.
+- What's said as something happens: TalkBack only reads what changes in something that was there before, so words that come with
+  their box say nothing. `Said` is words that are read as they come, `Aloud` what's said and not drawn, `Notice` a box that is, and
+  `Asked` a question on the page, which takes TalkBack and a keyboard to it. A `liveRegion` of its own is only for what's on the
+  screen all along.
+- Nothing with words in it has a fixed height, and what's side by side wraps.
+- More contrast is `STRONG` in `src/lib/appLooks.ts`, the iPhone app's too.
+
+`tests/unit/appaccess.test.mjs` holds most of this, and the pictures "…, twice the size" in `Screens.kt` are the main screens with
+words as big as Android makes them: look at one after changing its screen.
+
 ## Checks
 
 ```

@@ -105,7 +105,7 @@ struct ProblemLine: View {
 
 /// The question before something that can't be undone, asked on the page where the button for it was. What they pressed has gone, so this is where VoiceOver
 /// goes on from: it's read out as it appears, and the answers come next.
-struct Asked: View {
+struct AskedHere: View {
     let question: String
     let font: Font
     @AccessibilityFocusState private var here: Bool

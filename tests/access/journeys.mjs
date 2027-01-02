@@ -31,7 +31,7 @@ export const JOURNEYS = {
     await h.to('button', /^Place bid/);
     await h.key('Enter');
     await h.hears(/^Confirm your bid/);
-    await h.ticking('button', new RegExp(`^(Place|Bid).*${money(least + 25).replace('$', '\\$')}`));
+    await h.ticking('button', new RegExp(`^(Place|Bid).*${money(least + 25).replaceAll('$', '\\$')}`));
     await h.key('Enter');
     await h.hears(/you.re (in front|winning|the highest)|in front/i);
     await h.placed('once the bid is in');
