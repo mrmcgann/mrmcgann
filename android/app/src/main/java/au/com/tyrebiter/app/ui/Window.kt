@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -47,6 +48,7 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
@@ -68,6 +70,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -95,6 +98,58 @@ data class AppWindow(val width: Dp, val height: Dp, val pane: Dp = width) {
 }
 
 val LocalAppWindow = compositionLocalOf { AppWindow(412.dp, 915.dp) }
+
+/** How wide a column of the page is, where it has more than one. */
+private val LocalColumn = compositionLocalOf<Dp?> { null }
+
+/** One of a page's columns: what's in it goes by how [wide] that is ([bigWords]). */
+@Composable
+fun InColumn(wide: Dp, content: @Composable () -> Unit) = CompositionLocalProvider(LocalColumn provides wide, content = content)
+
+/** Somebody's words are so big for the room there is that two things side by side go one under the other ([Beside]). */
+val bigWords: Boolean
+    @Composable @ReadOnlyComposable get() = (LocalColumn.current ?: LocalAppWindow.current.pane) / LocalDensity.current.fontScale < Layouts.beside
+
+/** How much wider a box with words in it needs to be for somebody whose words are bigger than most people's. */
+val wordsReach: Float @Composable @ReadOnlyComposable get() = LocalDensity.current.fontScale.coerceIn(1f, 1.6f)
+
+/** How wide a card is in a row that goes on past the edge ([Shelf]): [usual], or wider for somebody whose words are big, with the next one still looking in. */
+@Composable
+@ReadOnlyComposable
+fun shelfCard(usual: Dp): Dp = minOf(usual * wordsReach, LocalAppWindow.current.pane - Shape.gutter * 2 - 40.dp).coerceAtLeast(usual)
+
+/** Words with only so much room, whatever size somebody has theirs (a tab's name, with three more beside it): at [most] times their usual size. */
+@Composable
+fun NoBigger(most: Float, content: @Composable () -> Unit) {
+    val given = LocalDensity.current
+    val room = most.coerceAtLeast(1f)
+    CompositionLocalProvider(LocalDensity provides if (given.fontScale <= room) given else Density(given.density, room), content = content)
+}
+
+/** What's in a [Beside]: its share of the row, or the whole width once they're one under the other. */
+interface BesideScope {
+    fun Modifier.share(of: Float = 1f, fill: Boolean = true): Modifier
+}
+
+private object Under : BesideScope {
+    override fun Modifier.share(of: Float, fill: Boolean): Modifier = if (fill) fillMaxWidth() else this
+}
+
+private class Across(private val row: RowScope) : BesideScope {
+    override fun Modifier.share(of: Float, fill: Boolean): Modifier = with(row) { this@share.weight(of, fill) }
+}
+
+/** Things side by side (two boxes to fill in, a line and its button), or one under the other for somebody whose words are big. */
+@Composable
+fun Beside(
+    modifier: Modifier = Modifier, gap: Dp = 10.dp, align: Alignment.Vertical = Alignment.CenterVertically, under: Dp = gap, content: @Composable BesideScope.() -> Unit,
+) {
+    if (bigWords) {
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(under)) { Under.content() }
+    } else {
+        Row(modifier, horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = align) { remember(this) { Across(this) }.content() }
+    }
+}
 
 /** The page's margin, each side ([Shape.gutter]): a phone's, or what's left over once a wide window's page has its width. */
 val LocalGutter = compositionLocalOf { Layouts.gutter }
@@ -129,7 +184,7 @@ fun AppFrame(
                 bottomBar = {
                     Column(if (window.side) Modifier.fillMaxWidth().navigationBarsPadding() else Modifier, horizontalAlignment = Alignment.CenterHorizontally) {
                         tray()
-                        if (!window.side) TabBar(tab, unread, onTab)
+                        if (!window.side) TabBar(tab, unread, window.width, onTab)
                     }
                 },
                 contentWindowInsets = if (window.side) edges.only(WindowInsetsSides.Vertical + WindowInsetsSides.End) else edges,
@@ -163,10 +218,12 @@ fun Pane(spread: Spread, modifier: Modifier = Modifier, content: @Composable () 
 @Composable
 private fun SideMenu(current: Tab, unread: Int, window: AppWindow, list: String, onTab: (Tab) -> Unit, onList: () -> Unit) {
     val named = window.named
+    // wider for somebody whose words are big, and the longest name as big as that lets it be
+    val wide = if (named) Layouts.menuNamed * LocalDensity.current.fontScale.coerceIn(1f, 1.5f) else Layouts.menu * LocalDensity.current.fontScale.coerceIn(1f, 1.8f)
     Row(Modifier.fillMaxHeight()) {
         Column(
             Modifier.windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Vertical + WindowInsetsSides.Start))
-                .width(if (named) Layouts.menuNamed else Layouts.menu).fillMaxHeight().verticalScroll(rememberScrollState())
+                .width(wide).fillMaxHeight().verticalScroll(rememberScrollState())
                 .padding(horizontal = if (named) 16.dp else 8.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(if (named) 4.dp else 8.dp),
             horizontalAlignment = if (named) Alignment.Start else Alignment.CenterHorizontally,
@@ -183,7 +240,7 @@ private fun SideMenu(current: Tab, unread: Int, window: AppWindow, list: String,
                 Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(if (named) 4.dp else 8.dp),
                 horizontalAlignment = if (named) Alignment.Start else Alignment.CenterHorizontally,
             ) {
-                Tab.entries.forEach { t -> SideTab(t, t == current, if (t == Tab.Notifications) unread else 0, named) { onTab(t) } }
+                Tab.entries.forEach { t -> SideTab(t, t == current, if (t == Tab.Notifications) unread else 0, named, wide) { onTab(t) } }
             }
             Box(Modifier.size(8.dp))
             if (named) {
@@ -201,7 +258,7 @@ private fun SideMenu(current: Tab, unread: Int, window: AppWindow, list: String,
 }
 
 @Composable
-private fun SideTab(t: Tab, on: Boolean, unread: Int, named: Boolean, pick: () -> Unit) {
+private fun SideTab(t: Tab, on: Boolean, unread: Int, named: Boolean, wide: Dp, pick: () -> Unit) {
     val ink = if (on) C.ink else C.muted
     val icon = @Composable {
         if (unread > 0) {
@@ -223,11 +280,13 @@ private fun SideTab(t: Tab, on: Boolean, unread: Int, named: Boolean, pick: () -
         }
     } else {
         Column(
-            Modifier.width(Layouts.menu - 12.dp).clip(RoundedCornerShape(16.dp)).selectable(on, role = Role.Tab, onClick = pick).padding(vertical = 6.dp),
+            Modifier.width(wide - 12.dp).clip(RoundedCornerShape(16.dp)).selectable(on, role = Role.Tab, onClick = pick).padding(vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp), horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(Modifier.size(56.dp, 32.dp).background(if (on) C.panel2 else Color.Transparent, RoundedCornerShape(50)), contentAlignment = Alignment.Center) { icon() }
-            Text(t.title, style = T.small.copy(fontSize = 11.sp, lineHeight = 14.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold, color = ink), maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+            NoBigger((wide - 14.dp) / 70.dp) {
+                Text(t.title, style = T.small.copy(fontSize = 11.sp, lineHeight = 14.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold, color = ink), maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+            }
         }
     }
 }
@@ -255,6 +314,7 @@ fun TwoColumns(
     if (window.paired) {
         val gutter = Shape.gutter
         val width = minOf(Layouts.price, window.pane * 0.46f - gutter)
+        val main = window.pane - width - gutter * 2 - Layouts.between
         // the page's margin is each column's own, so a finger or a wheel anywhere across the page scrolls the one it's over
         Row(modifier.fillMaxSize()) {
             CompositionLocalProvider(LocalGutter provides 0.dp) {
@@ -263,19 +323,19 @@ fun TwoColumns(
                     Column(
                         Modifier.weight(0.56f).fillMaxHeight().verticalScroll(aside).padding(start = gutter, end = Layouts.between / 2, bottom = 32.dp),
                         verticalArrangement = space,
-                    ) { beside() }
+                    ) { InColumn(window.pane * 0.56f - gutter) { beside() } }
                 }
                 Column(
                     Modifier.weight(if (looking) 0.44f else 1f).fillMaxHeight().verticalScroll(scroll)
                         .padding(start = if (looking) Layouts.between / 2 else gutter, end = if (looking) gutter else Layouts.between / 2, bottom = 32.dp),
                     verticalArrangement = space,
-                ) { one(); more() }
+                ) { InColumn(if (looking) window.pane * 0.44f - gutter else main) { one(); more() } }
                 if (!looking) {
                     Column(
                         Modifier.width(width + gutter + Layouts.between / 2).fillMaxHeight().verticalScroll(aside)
                             .padding(start = Layouts.between / 2, end = gutter, bottom = 32.dp),
                         verticalArrangement = space,
-                    ) { beside() }
+                    ) { InColumn(width) { beside() } }
                 }
             }
         }
@@ -292,7 +352,7 @@ fun LazyGridScope.across(key: Any? = null, content: @Composable LazyGridItemScop
 
 /**
  * Boxes in as many columns as fit, each as wide as the next (a phone's one column, a tablet's two or more), line by line and
- * each its own height; [even]: as tall as the tallest on its line, for boxes with an edge; [packed]: each under the shortest
+ * each its own height (wider, and so fewer, for somebody whose words are big); [even]: as tall as the tallest on its line, for boxes with an edge; [packed]: each under the shortest
  * column so far, for boxes nobody reads in order; [most]: never more than that many across.
  */
 @Composable
@@ -300,10 +360,11 @@ fun CardGrid(
     modifier: Modifier = Modifier, min: Dp = Layouts.card, gap: Dp = 18.dp, rows: Dp = gap, even: Boolean = false, packed: Boolean = false,
     most: Int = Int.MAX_VALUE, content: @Composable () -> Unit,
 ) {
+    val least = min * wordsReach
     Layout(content, modifier.fillMaxWidth()) { boxes, limits ->
         val space = gap.roundToPx()
         val under = rows.roundToPx()
-        val n = ((limits.maxWidth + space) / (min.roundToPx() + space)).coerceAtLeast(1).coerceAtMost(most)
+        val n = ((limits.maxWidth + space) / (least.roundToPx() + space)).coerceAtLeast(1).coerceAtMost(most)
         val wide = (limits.maxWidth - space * (n - 1)) / n
         if (packed && n > 1) {
             val foot = IntArray(n)

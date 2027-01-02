@@ -109,11 +109,11 @@ fun SavedSearchesRow(items: List<SavedSearch>, shared: Shared, nav: Nav) {
                 w.first(items).forEach { s ->
                     Filled(
                         C.panel,
-                        Modifier.width(232.dp).fillMaxHeight().heightIn(min = 116.dp).clip(RoundedCornerShape(20.dp))
+                        Modifier.width(shelfCard(232.dp)).fillMaxHeight().heightIn(min = 116.dp).clip(RoundedCornerShape(20.dp))
                             .clickable(role = Role.Button) { nav.go(Route.Results(s.openQuery, s.label)) },
                         round = 20.dp, pad = PaddingValues(16.dp),
                     ) {
-                        Text(s.label, style = T.strong, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                        Text(s.label, style = T.strong, maxLines = lines(3), overflow = TextOverflow.Ellipsis)
                         Spacer(Modifier.weight(1f))
                         SavedCount(s.newCount, w)
                     }
@@ -138,11 +138,8 @@ fun SavedSearchList(list: List<SavedSearch>, shared: Shared, nav: Nav, delete: (
     Column {
         list.forEach { s ->
             Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(
-                    Modifier.weight(1f).clickable(role = Role.Button) { nav.go(Route.Results(s.openQuery, s.label)) }.padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Beside(Modifier.weight(1f).clickable(role = Role.Button) { nav.go(Route.Results(s.openQuery, s.label)) }.padding(vertical = 4.dp), gap = 12.dp, under = 6.dp) {
+                    Column(Modifier.share(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(s.label, style = T.strong)
                         Text("Saved ${MemberWords.day(s.createdAt)}", style = T.small)
                     }

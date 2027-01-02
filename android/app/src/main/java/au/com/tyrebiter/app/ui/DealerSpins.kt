@@ -308,7 +308,7 @@ private fun ListingRow(l: SpinListing, w: SpinMakeWords, open: () -> Unit) {
             AsyncImage(l.coverUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(l.title, style = T.strong, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(l.title, style = T.strong, maxLines = lines(2), overflow = TextOverflow.Ellipsis)
             facts(l, w).takeIf { it.isNotEmpty() }?.let { Text(it, style = T.small) }
             Text(l.spin?.let(w::line) ?: w.page["noSpin"], style = T.small.copy(color = if (l.spin != null) C.ink2 else C.muted))
             if (l.spots.all > 0) Text(w.line(l.spots), style = T.small.copy(color = C.ink2))

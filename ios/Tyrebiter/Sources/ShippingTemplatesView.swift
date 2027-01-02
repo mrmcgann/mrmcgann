@@ -92,7 +92,7 @@ struct ShippingTemplatesView: View {
             } else if using == t.id {
                 useOn(t, w)
             } else {
-                HStack(spacing: 10) {
+                Beside {
                     PillButton(title: w["edit"], kind: .white, wide: true, height: 46) { start(t, w) }
                     PillButton(title: w["use"], kind: .white, wide: true, height: 46) { Task { await use(t) } }
                 }

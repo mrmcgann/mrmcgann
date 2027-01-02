@@ -9,6 +9,7 @@ struct BidPanel: View {
     @Environment(MemberSession.self) private var member
     @Environment(Navigator.self) private var nav
     @Environment(\.openURL) private var openURL
+    @Environment(\.bigWords) private var big
     let listing: Listing
     let model: BidModel
     @State private var watchError: String?
@@ -98,7 +99,7 @@ struct BidPanel: View {
 
     private var priceRow: some View {
         let v = model.box.live
-        return HStack(alignment: .top) {
+        return Ends(.top) {
             // sold by an offer (migration 150): what it sold for stays between them, so there's no price to show
             if v.status != "sold" || model.box.shownPrice > 0 {
                 VStack(alignment: .leading, spacing: 2) {
@@ -107,9 +108,9 @@ struct BidPanel: View {
                         .litUp(model.moves)
                 }
             }
-            Spacer()
+        } second: {
             if v.status != "sold" {
-                VStack(alignment: .trailing, spacing: 2) {
+                VStack(alignment: big ? .leading : .trailing, spacing: 2) {
                     Text("Bids").font(Txt.small).foregroundStyle(Palette.muted)
                     Text("\(v.bidCount)").font(Txt.jakarta("ExtraBold", 34, .largeTitle)).foregroundStyle(Palette.ink)
                 }
@@ -135,16 +136,16 @@ struct BidPanel: View {
     @ViewBuilder
     private var openBox: some View {
         if let bn = model.box.buyNow {
-            HStack(spacing: 12) {
+            Ends(under: 10) {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(buy?.buyNow["label"] ?? "").font(Txt.label)
                     Text(Words.money(bn)).font(Txt.jakarta("ExtraBold", 26, .title)).tracking(-0.8)
                 }
                 .foregroundStyle(Palette.ink)
-                Spacer()
+            } second: {
                 Button { openBuy() } label: {
-                    Text(buy?.bid["buyNow"] ?? "").font(Txt.strong).foregroundStyle(Palette.onInk).padding(.horizontal, 20).frame(height: 48)
-                        .background(Palette.ink, in: Capsule())
+                    Text(buy?.bid["buyNow"] ?? "").font(Txt.strong).foregroundStyle(Palette.onInk).padding(.horizontal, 20).padding(.vertical, 8).frame(minHeight: 48)
+                        .background(Palette.ink, in: PillShape())
                 }
                 .buttonStyle(PressStyle())
             }
@@ -159,7 +160,7 @@ struct BidPanel: View {
             if model.withdrawing {
                 VStack(alignment: .leading, spacing: 10) {
                     AskedHere(buy?.bid["withdrawAsk"] ?? "", font: Txt.muted)
-                    HStack(spacing: 10) {
+                    Beside {
                         PillButton(title: "Withdraw it", kind: .danger, height: 42) { Task { await withdraw() } }
                             .disabled(model.busy)
                         PillButton(title: "Keep it", kind: .soft, height: 42) { model.withdrawing = false }
@@ -175,10 +176,10 @@ struct BidPanel: View {
         }
         Text(Words.bidUntilClose(hasReserve: lot.hasReserve)).font(Txt.small).foregroundStyle(Palette.muted)
         VStack(alignment: .leading, spacing: 6) {
-            HStack {
+            Ends {
                 // what winning costs, worded as the confirming step words it (the amount said once, beside it)
                 Text(app.bidding.words[model.draft.auto(side) ? "payAuto" : "pay"]).font(Txt.strong)
-                Spacer()
+            } second: {
                 Text(Words.money(model.draft.typed(side) > 0 ? model.draft.typed(side) : side.next)).font(Txt.price)
             }
             .foregroundStyle(Palette.ink)
@@ -200,8 +201,8 @@ struct BidPanel: View {
                 Text(Words.soldLine(mine: mine, price: v.soldPrice)).font(Txt.strong).foregroundStyle(Palette.ink)
                 if mine, let invoice = model.me?.invoiceId {
                     NavigationLink(value: Route.purchase(id: invoice)) {
-                        Text(buy?.seePurchase ?? "").font(Txt.strong).foregroundStyle(Palette.onInk).padding(.horizontal, 20).frame(height: 48)
-                            .background(Palette.ink, in: Capsule())
+                        Text(buy?.seePurchase ?? "").font(Txt.strong).foregroundStyle(Palette.onInk).padding(.horizontal, 20).padding(.vertical, 8).frame(minHeight: 48)
+                            .background(Palette.ink, in: PillShape())
                     }
                     .buttonStyle(PressStyle())
                 }
@@ -221,8 +222,8 @@ struct BidPanel: View {
                 if let next = listing.relist {
                     Text(closed["relisted"]).font(Txt.strong).foregroundStyle(Palette.ink)
                     NavigationLink(value: Route.listing(id: next)) {
-                        Text(closed["seeNew"]).font(Txt.strong).foregroundStyle(Palette.onInk).padding(.horizontal, 20).frame(height: 48)
-                            .background(Palette.ink, in: Capsule())
+                        Text(closed["seeNew"]).font(Txt.strong).foregroundStyle(Palette.onInk).padding(.horizontal, 20).padding(.vertical, 8).frame(minHeight: 48)
+                            .background(Palette.ink, in: PillShape())
                     }
                     .buttonStyle(PressStyle())
                 }
@@ -254,7 +255,7 @@ struct BidPanel: View {
             if model.offerAsk {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(Words.offerAsk(BidModel.digits(model.offerAmount))).font(Txt.muted).foregroundStyle(Palette.ink)
-                    HStack(spacing: 10) {
+                    Beside {
                         PillButton(title: model.busy ? "Sending…" : offer["send"], height: 42) { Task { await sendOffer() } }
                             .disabled(model.busy)
                         PillButton(title: "Change it", kind: .white, height: 42) { model.offerAsk = false }
@@ -498,22 +499,27 @@ struct BidHistoryView: View {
 
 /// One bid: a made-up name, blurred (never who they are), how much, and when. The amount and the time have their room first.
 struct BidLine: View {
+    @Environment(\.bigWords) private var big
     let bidder: String
     let auto: Bool
     let amount: Double
     let time: String
 
     var body: some View {
-        HStack(spacing: 8) {
-            HStack(spacing: 4) {
-                Text(bidder).font(Txt.muted).foregroundStyle(Palette.ink).lineLimit(1).blur(radius: 4)
-                if auto { Text("· auto").font(Txt.small).foregroundStyle(Palette.muted).layoutPriority(1) }
+        // (when it was goes under it, for somebody whose words are big)
+        Beside(gap: 8, under: 2) {
+            HStack(spacing: 8) {
+                HStack(spacing: 4) {
+                    Text(bidder).font(Txt.muted).foregroundStyle(Palette.ink).lineLimit(1).blur(radius: 4)
+                    if auto { Text("· auto").font(Txt.small).foregroundStyle(Palette.muted).layoutPriority(1) }
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(auto ? "Bidder (name hidden), auto" : "Bidder (name hidden)")
+                Spacer(minLength: 0)
+                Text(Words.money(amount)).font(Txt.strong).foregroundStyle(Palette.ink).layoutPriority(1)
             }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(auto ? "Bidder (name hidden), auto" : "Bidder (name hidden)")
-            Spacer(minLength: 0)
-            Text(Words.money(amount)).font(Txt.strong).foregroundStyle(Palette.ink).layoutPriority(1)
-            Text(time).font(Txt.small).foregroundStyle(Palette.muted).multilineTextAlignment(.trailing).frame(minWidth: 100, alignment: .trailing).layoutPriority(1)
+            Text(time).font(Txt.small).foregroundStyle(Palette.muted).multilineTextAlignment(big ? .leading : .trailing)
+                .frame(minWidth: 100, alignment: big ? .leading : .trailing).layoutPriority(1)
         }
     }
 }
@@ -634,9 +640,9 @@ struct ConfirmBidSheet: View {
             (Text(c.lead + " ") + Text(w["binding"]).font(Txt.strong).foregroundColor(Palette.ink))
                 .font(Txt.body).foregroundStyle(Palette.ink2)
             VStack(alignment: .leading, spacing: 6) {
-                HStack {
+                Ends {
                     Text(c.pay).font(Txt.strong)
-                    Spacer()
+                } second: {
                     Text(Words.money(typed)).font(Txt.price)
                 }
                 .foregroundStyle(Palette.ink)

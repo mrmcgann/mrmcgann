@@ -217,6 +217,7 @@ final class HelpModel {
 /// words are the websites' (HELP_PAGE). A link to a section (#h-feedback) opens at it.
 struct HelpView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.bigWords) private var big
     @Environment(Navigator.self) private var nav
     let anchor: String?
     @State private var model = HelpModel()
@@ -294,7 +295,8 @@ struct HelpView: View {
     /// A tile for each section, in the help centre's colours, each a tap away.
     private func tiles(_ help: HelpDoc, _ w: HelpWords?, _ reader: ScrollViewProxy) -> some View {
         let colours = w?.tiles ?? []
-        return LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+        // (two across, or one for somebody whose words are big)
+        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: big ? 1 : 2), spacing: 12) {
             ForEach(Array(help.sections.enumerated()), id: \.offset) { i, s in
                 let colour = colours.isEmpty ? "sun" : colours[i % colours.count]
                 Button { withAnimation { reader.scrollTo(s.id, anchor: .top) } } label: {

@@ -65,7 +65,7 @@ struct NearField: View {
                 }
                 .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             }
-            HStack(spacing: 12) {
+            Beside(gap: 12) {
                 SelectBox(label: words["distance"], options: words.within, selected: current) { v in
                     chosen = v
                     if near != nil { set(["within": v == words.defaultWithin ? "" : v]) }

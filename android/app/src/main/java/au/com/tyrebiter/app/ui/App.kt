@@ -39,6 +39,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
@@ -352,7 +353,9 @@ fun UpdateScreen(shared: Shared, store: String?) {
 
 /** The four tabs along the bottom, with how many notifications they haven't seen. */
 @Composable
-fun TabBar(current: Tab, unread: Int = 0, onSelect: (Tab) -> Unit) {
+fun TabBar(current: Tab, unread: Int = 0, width: Dp = 412.dp, onSelect: (Tab) -> Unit) {
+    // each has a quarter of the window, less what's between them: the longest name as big as that lets it be
+    val most = (width - 24.dp) / Tab.entries.size / 70.dp
     NavigationBar(containerColor = C.bg, tonalElevation = 0.dp) {
         Tab.entries.forEach { t ->
             val on = t == current
@@ -368,7 +371,11 @@ fun TabBar(current: Tab, unread: Int = 0, onSelect: (Tab) -> Unit) {
                         Glyph(t.icon, color = if (on) C.ink else C.muted)
                     }
                 },
-                label = { Text(t.title, style = T.small.copy(fontSize = 11.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold, color = if (on) C.ink else C.muted), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                label = {
+                    NoBigger(most) {
+                        Text(t.title, style = T.small.copy(fontSize = 11.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold, color = if (on) C.ink else C.muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                },
                 colors = NavigationBarItemDefaults.colors(indicatorColor = C.panel),
             )
         }

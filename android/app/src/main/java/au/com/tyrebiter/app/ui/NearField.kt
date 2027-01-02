@@ -130,8 +130,8 @@ fun NearField(
                 }
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            SelectBox(words["distance"], words.within, current, Modifier.weight(1f)) { v ->
+        Beside(gap = 12.dp) {
+            SelectBox(words["distance"], words.within, current, Modifier.share()) { v ->
                 chosen = v
                 if (near != null) change(mapOf("within" to if (v == words.defaultWithin) "" else v))
             }

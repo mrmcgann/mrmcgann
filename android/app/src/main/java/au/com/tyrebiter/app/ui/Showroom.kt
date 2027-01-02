@@ -241,13 +241,14 @@ private fun VersionsTable(v: NewCarVersions, shared: Shared) {
         val names = v.rows.map { (it["name"] as? kotlinx.serialization.json.JsonPrimitive)?.content.orEmpty() }
         val round = RoundedCornerShape(20.dp)
         val scroll = rememberScrollState()
+        val least = 150.dp * wordsReach
         BoxWithConstraints(Modifier.fillMaxWidth().clip(round).border(1.dp, C.line, round)) {
-            val beside = maxWidth >= 150.dp + 150.dp * names.size
-            val one = if (beside) ((maxWidth - 150.dp) / names.size).coerceAtMost(300.dp) else 150.dp
+            val beside = maxWidth >= least + least * names.size
+            val one = if (beside) ((maxWidth - least) / names.size).coerceAtMost(300.dp) else least
             val cell = Modifier.width(one).padding(horizontal = 14.dp)
             Column {
                 Row(Modifier.fillMaxWidth().background(C.panel).then(if (beside) Modifier else Modifier.horizontalScroll(scroll)).padding(vertical = 14.dp)) {
-                    if (beside) Text(w["version"], style = T.label, modifier = Modifier.width(150.dp).padding(horizontal = 14.dp))
+                    if (beside) Text(w["version"], style = T.label, modifier = Modifier.width(least).padding(horizontal = 14.dp))
                     names.forEach { Text(it, style = T.strong, modifier = cell) }
                 }
                 rows.forEach { r ->
@@ -256,7 +257,7 @@ private fun VersionsTable(v: NewCarVersions, shared: Shared) {
                     HorizontalDivider(color = C.line)
                     if (!beside) Text(r.label, style = T.small.copy(fontWeight = FontWeight.SemiBold), modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 10.dp))
                     Row(Modifier.fillMaxWidth().then(if (beside) Modifier else Modifier.horizontalScroll(scroll)).padding(top = if (beside) 11.dp else 3.dp, bottom = 11.dp)) {
-                        if (beside) Text(r.label, style = T.label.copy(color = C.ink2), modifier = Modifier.width(150.dp).padding(horizontal = 14.dp))
+                        if (beside) Text(r.label, style = T.label.copy(color = C.ink2), modifier = Modifier.width(least).padding(horizontal = 14.dp))
                         r.cells.forEach { Text(it ?: "–", style = style, modifier = cell) }
                     }
                 }

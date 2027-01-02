@@ -139,10 +139,7 @@ fun BuyBox(listing: Listing, model: BidModel, shared: Shared, nav: Nav, modifier
             msg?.let { Notice(it.text, ok = it.ok) }
             HorizontalDivider(color = C.line)
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(w["pay"], style = T.strong, modifier = Modifier.weight(1f))
-                    Text(Words.money(qty * price), style = T.price)
-                }
+                Ends(first = { Text(w["pay"], style = T.strong) }) { Text(Words.money(qty * price), style = T.price) }
                 Text(BuyLines.payWays(payList, listing.trade.gstStatus == "inc", buy.bid["noFees"]), style = T.small)
                 Text(
                     BuyLines.deliveryLines(

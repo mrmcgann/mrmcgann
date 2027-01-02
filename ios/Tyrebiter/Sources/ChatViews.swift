@@ -248,7 +248,7 @@ struct ChatView: View {
         @Bindable var model = model
         let ready = !model.busy && !model.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let send: () -> Void = { if ready { Task { await model.send(app.api, lot: lot, words: w, member: member) } } }
-        return HStack(alignment: .bottom, spacing: 8) {
+        return Beside(.bottom, gap: 8) {
             TextField(w?.word("placeholder") ?? "", text: $model.draft, axis: .vertical)
                 .lineLimit(1...6)
                 .font(Txt.body)
@@ -407,16 +407,16 @@ struct ChatsView: View {
                 .filled(Palette.night, radius: 12)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                HStack {
-                    Text(c.store.name).font(Txt.strong).foregroundStyle(Palette.ink).lineLimit(1)
-                    Spacer(minLength: 8)
+                Ends(gap: 8, under: 0) {
+                    Text(c.store.name).font(Txt.strong).foregroundStyle(Palette.ink).lines(1)
+                } second: {
                     Text(ChatLines.when(c.lastAt, zone: .current)).font(Txt.small).foregroundStyle(Palette.muted)
                 }
-                Text(c.title).font(Txt.label).foregroundStyle(Palette.ink2).lineLimit(1)
-                HStack {
+                Text(c.title).font(Txt.label).foregroundStyle(Palette.ink2).lines(1)
+                Ends(gap: 8) {
                     Text(w.map { ChatLines.lastLine(c.last, store: c.store.name, words: $0) } ?? "")
-                        .font(c.unread > 0 ? Txt.strong : Txt.small).foregroundStyle(c.unread > 0 ? Palette.ink : Palette.muted).lineLimit(1)
-                    Spacer(minLength: 8)
+                        .font(c.unread > 0 ? Txt.strong : Txt.small).foregroundStyle(c.unread > 0 ? Palette.ink : Palette.muted).lines(1)
+                } second: {
                     if c.unread > 0 {
                         Text("\(c.unread)").font(Txt.eyebrow).foregroundStyle(.white).padding(.horizontal, 7).frame(minWidth: 22, minHeight: 22)
                             .background(Palette.blueFill, in: Capsule())

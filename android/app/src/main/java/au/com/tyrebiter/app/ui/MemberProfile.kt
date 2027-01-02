@@ -106,7 +106,7 @@ fun MemberProfileContent(m: MemberProfile, page: Int, favourite: FavouriteState?
             Column(Modifier.padding(horizontal = Shape.gutter), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (m.feedback.isEmpty()) Text(if (page > 1) "No feedback on this page." else "No feedback yet.", style = T.strong)
                 m.feedback.forEach { f -> FeedbackCard(f, m.name, shared) }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (page > 1) PillButton("Newer", { turn(page - 1) }, kind = ButtonKind.Soft, height = 44.dp)
                     if (m.feedback.size == 20) PillButton("Older", { turn(page + 1) }, kind = ButtonKind.Soft, height = 44.dp)
                 }

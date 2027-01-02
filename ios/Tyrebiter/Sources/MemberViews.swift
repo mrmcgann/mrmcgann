@@ -63,9 +63,9 @@ struct NotificationsView: View {
             if let link = n.link { nav.open(link: link) }
         } label: {
             VStack(alignment: .leading, spacing: 6) {
-                HStack(alignment: .firstTextBaseline) {
+                Ends(.firstTextBaseline, under: 2) {
                     Text(n.title).font(Txt.strong).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
-                    Spacer(minLength: 8)
+                } second: {
                     TimelineView(.periodic(from: .now, by: 60)) { _ in
                         Text(Words.ago(n.createdAt, now: app.now())).font(Txt.small).foregroundStyle(Palette.muted)
                     }
@@ -129,6 +129,7 @@ final class AlertsModel {
 /// watch takes, and this phone's own permission for alerts.
 struct AlertsView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.bigWords) private var big
     @Environment(MemberSession.self) private var member
     @Environment(\.openURL) private var openURL
     @State private var model = AlertsModel()
@@ -192,27 +193,47 @@ struct AlertsView: View {
 
     private var kinds: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Spacer()
-                Text("Push").font(Txt.label).frame(width: 60)
-                Text("Email").font(Txt.label).frame(width: 60)
+            if !big {
+                HStack {
+                    Spacer()
+                    Text("Push").font(Txt.label).fixedSize().frame(width: 60)
+                    Text("Email").font(Txt.label).fixedSize().frame(width: 60)
+                }
+                .foregroundStyle(Palette.muted)
+                .padding(.bottom, 4)
             }
-            .foregroundStyle(Palette.muted)
-            .padding(.bottom, 4)
             ForEach(app.words.alerts?.rows ?? [], id: \.value) { row in
-                HStack(spacing: 8) {
-                    Text(row.label).font(Txt.body).foregroundStyle(Palette.ink).frame(maxWidth: .infinity, alignment: .leading)
-                    // a business's automatic reply only ever comes by email (migration 79): no push switch for it
-                    if app.words.alerts?.emailOnly.contains(row.value) == true {
-                        Color.clear.frame(width: 60, height: 1).accessibilityHidden(true)
+                // a business's automatic reply only ever comes by email (migration 79): no push switch for it
+                let pushed = app.words.alerts?.emailOnly.contains(row.value) != true
+                VStack(alignment: .leading, spacing: 6) {
+                    if big {
+                        // for somebody whose words are big, each switch on a line under it with its name
+                        Text(row.label).font(Txt.body).foregroundStyle(Palette.ink)
+                        if pushed { named("Push", toggle(row.value, "push", row.label)) }
+                        named("Email", toggle(row.value, "email", row.label))
                     } else {
-                        toggle(row.value, "push", row.label).frame(width: 60)
+                        HStack(spacing: 8) {
+                            Text(row.label).font(Txt.body).foregroundStyle(Palette.ink).frame(maxWidth: .infinity, alignment: .leading)
+                            if pushed {
+                                toggle(row.value, "push", row.label).frame(width: 60)
+                            } else {
+                                Color.clear.frame(width: 60, height: 1).accessibilityHidden(true)
+                            }
+                            toggle(row.value, "email", row.label).frame(width: 60)
+                        }
                     }
-                    toggle(row.value, "email", row.label).frame(width: 60)
                 }
                 .padding(.vertical, 10)
                 .overlay(alignment: .bottom) { Divider() }
             }
+        }
+    }
+
+    private func named(_ name: String, _ one: some View) -> some View {
+        HStack {
+            Text(name).font(Txt.label).foregroundStyle(Palette.muted).accessibilityHidden(true)
+            Spacer(minLength: 8)
+            one
         }
     }
 

@@ -9,29 +9,38 @@ struct AppWindow: Equatable, Sendable {
     let width: CGFloat
     let height: CGFloat
     let pane: CGFloat
+    /// How many times the usual somebody's words are (`DynamicTypeSize.times`): big ones need the room two columns would share.
+    let words: CGFloat
 
-    init(width: CGFloat = 390, height: CGFloat = 844, beside: CGFloat = 0) {
+    init(width: CGFloat = 390, height: CGFloat = 844, beside: CGFloat = 0, words: CGFloat = 1) {
         self.width = width
         self.height = height
+        self.words = words
         pane = max(0, width - AppWindow.menu(width, height) - beside)
     }
+
+    /// The page's room, as their words fill it. (iOS's sizes up to its biggest ordinary one change nothing.)
+    private var room: CGFloat { pane / max(1, words / DynamicTypeSize.xxxLarge.times) }
 
     /// The tabs go down the side.
     var side: Bool { width >= Layouts.side }
     /// And have their names beside them.
     var named: Bool { AppWindow.named(width, height) }
     /// A screen has room for two columns.
-    var two: Bool { pane >= Layouts.two }
+    var two: Bool { room >= Layouts.two }
     /// A listing's photos and its price go side by side: with room for two columns, or in a window that's wider than it's
     /// tall, where a photo right across would be all there was to see (a phone on its side, a folding one opened out).
-    var paired: Bool { two || (pane >= Layouts.side && width > height) }
+    var paired: Bool { two || (room >= Layouts.side && width > height) }
     /// Too low for the logo over the side menu's tabs: a phone on its side.
     var low: Bool { height < Layouts.low }
     /// How wide the side menu is, if there is one.
     var menu: CGFloat { AppWindow.menu(width, height) }
 
     /// With My Tyrebiter's menu beside its pages.
-    var withMenu: AppWindow { AppWindow(width: width, height: height, beside: Layouts.account) }
+    var withMenu: AppWindow { AppWindow(width: width, height: height, beside: Layouts.account, words: words) }
+
+    /// How wide a card is in a row that goes on past the edge: wider for big words, with the next one still looking in from the side.
+    func card(_ usual: CGFloat) -> CGFloat { max(usual, min(usual * min(max(words, 1), 1.8), pane - Metrics.gutter * 2 - 40)) }
 
     /// The page's margin each side beyond a phone's own (`Metrics.gutter`, which every screen has already): a little more in
     /// a wide window, then whatever's left over once its words and boxes are as wide as they should be.
@@ -160,7 +169,31 @@ private struct ClearOfWindowControls: ViewModifier {
 /// each its own height. `even`: offered the height of the tallest on its line, for boxes with an edge (they fill it with
 /// `maxHeight: .infinity`); `packed`: each under the shortest column so far, for boxes nobody reads in order; `most`: never
 /// more than that many across.
-struct CardGrid: Layout {
+struct CardGrid<Content: View>: View {
+    @Environment(\.dynamicTypeSize) private var size
+    private let least: CGFloat
+    private let gap: CGFloat
+    private let rows: CGFloat?
+    private let even: Bool
+    private let packed: Bool
+    private let most: Int
+    private let content: Content
+
+    init(min least: CGFloat = Layouts.card, gap: CGFloat = 18, rows: CGFloat? = nil, even: Bool = false, packed: Bool = false, most: Int = .max, @ViewBuilder content: () -> Content) {
+        self.least = least
+        self.gap = gap
+        self.rows = rows
+        self.even = even
+        self.packed = packed
+        self.most = most
+        self.content = content()
+    }
+
+    // (somebody whose words are big has fewer across, each with room for them)
+    var body: some View { GridBoxes(min: least * size.reach, gap: gap, rows: rows, even: even, packed: packed, most: most) { content } }
+}
+
+private struct GridBoxes: Layout {
     var min: CGFloat = Layouts.card
     var gap: CGFloat = 18
     var rows: CGFloat?

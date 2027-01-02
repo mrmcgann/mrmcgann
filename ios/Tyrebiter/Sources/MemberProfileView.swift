@@ -96,7 +96,7 @@ struct MemberProfileView: View {
                             Text(model.page > 1 ? "No feedback on this page." : "No feedback yet.").font(Txt.strong).foregroundStyle(Palette.ink)
                         }
                         ForEach(m.feedback) { f in row(f, m.name) }
-                        HStack(spacing: 10) {
+                        Beside {
                             if model.page > 1 { PillButton(title: "Newer", kind: .soft, height: 44) { model.page -= 1 } }
                             if m.feedback.count == 20 { PillButton(title: "Older", kind: .soft, height: 44) { model.page += 1 } }
                         }
@@ -136,7 +136,7 @@ struct MemberProfileView: View {
         let from = f.fromRole == "buyer" ? "their buyer" : "their seller"
         let parts = ["From \(from) \(f.fromName ?? "")", f.lotTitle, Words.dateLong(f.createdAt)].compactMap { $0 }
         return VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Beside(.firstTextBaseline, gap: 8) {
                 TagView(label: r?.label ?? f.rating, colour: Palette.tone(tone), ink: Palette.onTone(tone))
                 Text(f.comment).font(Txt.body).foregroundStyle(Palette.ink)
             }

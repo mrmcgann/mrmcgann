@@ -35,10 +35,11 @@ data class AskRequest(val kind: String, val text: String, val n: Long = System.n
 @Composable
 fun DealerServices(tiles: List<ServiceTile>, words: ServiceWords, modifier: Modifier = Modifier, onAsk: ((ServiceTile) -> Unit)? = null) {
     Column(modifier.fillMaxWidth().testTag("dealer-services"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        tiles.chunked(2).forEach { row ->
+        val across = if (bigWords) 1 else 2
+        tiles.chunked(across).forEach { row ->
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { t -> ServiceTileView(t, words, onAsk, Modifier.weight(1f).fillMaxHeight()) }
-                if (row.size == 1) Spacer(Modifier.weight(1f))
+                if (row.size < across) Spacer(Modifier.weight(1f))
             }
         }
         if (tiles.any { it.key == "warranties" }) Text(words.warranty, style = T.small)

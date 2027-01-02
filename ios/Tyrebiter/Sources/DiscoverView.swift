@@ -116,9 +116,9 @@ struct DiscoverView: View {
         VStack(alignment: .leading, spacing: 14) {
             // the logo and starting a listing are on the side menu in a wide window
             if !window.side {
-                HStack {
+                Ends(under: 12) {
                     Wordmark()
-                    Spacer()
+                } second: {
                     PillButton(title: app.words.header["list"] ?? "", icon: .plus, height: 40) { nav.go(.listItem(id: nil)) }
                 }
                 .padding(.horizontal, Metrics.gutter)
@@ -126,14 +126,17 @@ struct DiscoverView: View {
             NavigationLink(value: Route.search) {
                 HStack(spacing: 10) {
                     Glyph(ico: .search)
-                    Text(app.words.search?["placeholder"] ?? "Search").font(Txt.body).lineLimit(1)
+                    Text(app.words.search?["placeholder"] ?? "Search").font(Txt.body).lines(1).multilineTextAlignment(.leading)
                     Spacer()
                 }
                 .foregroundStyle(Palette.muted)
-                .padding(.horizontal, 20)
-                .frame(height: 56)
-                .background(Palette.card, in: Capsule())
-                .overlay(Capsule().stroke(Palette.line, lineWidth: 1))
+                .padding(.leading, 20)
+                // (clear of the camera)
+                .padding(.trailing, 52)
+                .padding(.vertical, 8)
+                .frame(minHeight: 56)
+                .background(Palette.card, in: PillShape())
+                .overlay(PillShape().stroke(Palette.line, lineWidth: 1))
                 .shadow(color: .black.opacity(0.06), radius: 12, y: 4)
             }
             .buttonStyle(PressStyle())
@@ -155,7 +158,7 @@ struct DiscoverView: View {
             NavigationLink(value: item.route) {
                 Text(item.label).font(Txt.label).foregroundStyle(Palette.ink)
                     .padding(.horizontal, 14).padding(.vertical, 9)
-                    .soft(in: Capsule())
+                    .soft(in: PillShape())
             }
             .buttonStyle(PressStyle())
         }

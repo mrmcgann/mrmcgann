@@ -13,6 +13,7 @@ import UIKit
 /// is. Every word is the website's (shared.json "words.sell", and "words.mine" for editing).
 struct ListItemView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.dynamicTypeSize) private var size
     @Environment(MemberSession.self) private var member
     @Environment(Navigator.self) private var nav
     @Environment(\.dismiss) private var dismiss
@@ -191,7 +192,7 @@ struct ListItemView: View {
             if !folded {
                 Text(w?.list["orChoose"] ?? "").font(Txt.label).foregroundStyle(Palette.ink).padding(.top, 4)
                 // three across on a phone, so all sixteen are nearly in sight
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 10)], spacing: 10) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 100 * size.reach), spacing: 10)], spacing: 10) {
                     ForEach(app.shared.categories) { c in
                         Button {
                             listOpen = true
@@ -745,13 +746,13 @@ struct ListItemView: View {
                 guard !busy else { return }
                 Task { await action() }
             }
-            HStack {
+            Ends(under: 12) {
                 Button(at > 0 ? "‹ \(w?.list["back"] ?? "")" : (w?.done["cancel"] ?? "")) {
                     problem = nil
                     if at > 0 { step = order[at - 1] } else { dismiss() }
                 }
                 .font(Txt.strong).foregroundStyle(Palette.blue)
-                Spacer()
+            } second: {
                 if id != nil, at > 0 {
                     Button(w?.done["later"] ?? "") {
                         Task { if await save(then: nil) { dismiss() } }
@@ -881,7 +882,7 @@ private struct IdeaRow: View {
     let on: Bool
 
     var body: some View {
-        HStack(spacing: 14) {
+        Beside(gap: 14) {
             CarArt(type: art)
                 .padding(.horizontal, 8)
                 .frame(width: 104, height: 70)
@@ -937,13 +938,15 @@ struct RadioRow: View {
         Button(action: pick) {
             HStack(spacing: 12) {
                 Circle().strokeBorder(on ? Palette.blue : Palette.muted, lineWidth: on ? 7 : 2).frame(width: 22, height: 22)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(label).font(Txt.body).foregroundStyle(Palette.ink)
-                    if let under, !under.isEmpty { Text(under).font(Txt.small).foregroundStyle(Palette.muted) }
+                Ends {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(label).font(Txt.body).foregroundStyle(Palette.ink)
+                        if let under, !under.isEmpty { Text(under).font(Txt.small).foregroundStyle(Palette.muted) }
+                    }
+                    .multilineTextAlignment(.leading)
+                } second: {
+                    if let detail, !detail.isEmpty { Text(detail).font(Txt.strong).foregroundStyle(Palette.ink) }
                 }
-                .multilineTextAlignment(.leading)
-                Spacer(minLength: 8)
-                if let detail, !detail.isEmpty { Text(detail).font(Txt.strong).foregroundStyle(Palette.ink).multilineTextAlignment(.trailing) }
             }
             .padding(14)
             .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -1027,12 +1030,13 @@ struct PhotosStep<Nav: View>: View {
             } else if room == 0 {
                 Text(video != nil ? (vw?.noRoom(max) ?? "") : Words.listPhotosMost(max)).font(Txt.small).foregroundStyle(Palette.muted)
             } else {
-                HStack(spacing: 10) {
+                Beside {
                     PhotosPicker(selection: $picked, maxSelectionCount: room, matching: .images) { [choose] in
                         Label(choose, systemImage: "photo.on.rectangle")
                             .font(Txt.strong).foregroundStyle(Palette.onInk)
+                            .padding(.horizontal, 12).padding(.vertical, 8)
                             .frame(maxWidth: .infinity, minHeight: 52)
-                            .background(Palette.ink, in: Capsule())
+                            .background(Palette.ink, in: PillShape())
                     }
                     .disabled(adding > 0)
                     if UIImagePickerController.isSourceTypeAvailable(.camera) {
@@ -1073,9 +1077,9 @@ struct PhotosStep<Nav: View>: View {
             Text(vw["title"]).font(Txt.h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             Text(vw["lede"]).font(Txt.muted).foregroundStyle(Palette.muted)
             if let id = video {
-                HStack(spacing: 14) {
+                Ends(under: 8) {
                     Button("▶ " + vw["open"]) { if let u = VideoWords.watch(id) { openURL(u) } }.font(Txt.strong).foregroundStyle(Palette.blue)
-                    Spacer(minLength: 0)
+                } second: {
                     PillButton(title: videoBusy == "remove" ? vw["removing"] : vw["remove"], kind: .soft, height: 44) { Task { await saveVideo("", doing: "remove") } }
                         .disabled(videoBusy != nil)
                 }

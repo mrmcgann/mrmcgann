@@ -185,6 +185,7 @@ func aloud(_ words: String, inTurn: Bool = false) {
 /// on as many lines as they need in a wide window, where a mouse can't swipe.
 struct ChipRow<Value: Hashable>: View {
     @Environment(\.appWindow) private var window
+    @Environment(\.bigWords) private var big
     let choices: [(value: Value, label: String)]
     let selected: Value
     var colour: Color = Palette.ink
@@ -204,7 +205,8 @@ struct ChipRow<Value: Hashable>: View {
     }
 
     var body: some View {
-        if window.side {
+        // (and for big words, where a phone's row would show one of them at a time)
+        if window.side || (big && choices.count <= 12) {
             FlowLayout(spacing: 8) { chips }
         } else {
             ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: 8) { chips } }.scrollClipDisabled(edges)
@@ -245,9 +247,11 @@ private struct ChoiceChip: View {
             Text(label)
                 .font(Txt.label)
                 .foregroundStyle(on ? onColour : Palette.ink)
+                .multilineTextAlignment(.leading)
                 .padding(.horizontal, 16)
+                .padding(.vertical, 6)
                 .frame(minHeight: 40)
-                .soft(on ? colour : nil, in: Capsule())
+                .soft(on ? colour : nil, in: PillShape(corner: 20))
         }
         .buttonStyle(PressStyle())
         .accessibilityAddTraits(on ? .isSelected : [])
@@ -330,7 +334,7 @@ struct CopyButton: View {
                 copied = false
             }
         } label: {
-            Text(copied ? "Copied" : "Copy").font(Txt.label).foregroundStyle(copied ? Palette.okInk : Palette.blue)
+            Text(copied ? "Copied" : "Copy").font(Txt.label).foregroundStyle(copied ? Palette.okInk : Palette.blue).fixedSize()
                 .padding(.horizontal, 12).frame(minHeight: 34)
                 .soft(copied ? Palette.okBg : nil, in: Capsule())
         }

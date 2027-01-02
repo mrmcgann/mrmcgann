@@ -328,6 +328,7 @@ struct ValueMyCarView: View {
 /// What it's worth: the middle price big, the other two at the ends of a line with the middle marked on it, and where they
 /// come from; or that too few have sold to say.
 private struct Worth: View {
+    @Environment(\.bigWords) private var big
     let view: ValueView
     let words: ValueWords
     let isnt: String
@@ -355,10 +356,10 @@ private struct Worth: View {
                 }
                 .frame(height: 26)
                 .accessibilityHidden(true)
-                HStack(alignment: .top) {
+                Ends(.top, under: 8) {
                     end(prices.low, p["low"], .leading)
-                    Spacer(minLength: 12)
-                    end(prices.high, p["high"], .trailing)
+                } second: {
+                    end(prices.high, p["high"], big ? .leading : .trailing)
                 }
             }
             ForEach(view.lines, id: \.self) { Text($0).font(Txt.body).foregroundStyle(Palette.ink) }

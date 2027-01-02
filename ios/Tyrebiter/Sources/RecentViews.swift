@@ -167,9 +167,9 @@ struct RecentlyViewedView: View {
                 }
             }
         } else {
-            HStack {
+            Ends {
                 Text(w?.countLine(kept.items.count) ?? "").font(Txt.muted).foregroundStyle(Palette.muted)
-                Spacer()
+            } second: {
                 Button { model.asking = .clear } label: { Text(w?.word("clear") ?? "").font(Txt.strong).foregroundStyle(Palette.blue) }
                     .buttonStyle(PressStyle())
             }
@@ -187,7 +187,7 @@ struct RecentlyViewedView: View {
     private func ask(_ question: String?, yes: String?, no: String?, _ go: @escaping () async -> Void) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             AskedHere(question ?? "")
-            HStack(spacing: 10) {
+            Beside {
                 PillButton(title: yes ?? "", kind: .dark, height: 44) { Task { await go() } }
                     .disabled(model.busy)
                 PillButton(title: no ?? "", kind: .soft, height: 44) { model.asking = nil }

@@ -82,14 +82,14 @@ struct ReportsView: View {
         return Button { nav.push(.report(id: r.id)) } label: {
             VStack(spacing: 14) {
                 Divider()
-                HStack(spacing: 12) {
+                Ends(under: 8) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(r.what).font(Txt.strong).foregroundStyle(Palette.ink)
                         if !day.isEmpty { Text(day).font(Txt.small).foregroundStyle(Palette.muted) }
                         if r.sale?.refunded == true { Text(app.words.services?["refunded"] ?? "").font(Txt.small).foregroundStyle(Palette.muted) }
                     }
                     .multilineTextAlignment(.leading)
-                    Spacer(minLength: 8)
+                } second: {
                     TagView(label: w.map("status")[r.status] ?? "", colour: r.status == "ready" ? Palette.mint : Palette.panel)
                 }
             }

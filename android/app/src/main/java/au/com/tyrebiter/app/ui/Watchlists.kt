@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -216,7 +217,7 @@ fun WatchlistsScreen(shared: Shared, nav: Nav) {
                     .background(C.night, RoundedCornerShape(18.dp)).padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text(text, style = T.label.copy(color = Color.White), maxLines = 2, modifier = Modifier.weight(1f))
+                Text(text, style = T.label.copy(color = Color.White), maxLines = lines(2), modifier = Modifier.weight(1f))
                 undo?.let { item ->
                     TextLink("Undo", {
                         undo = null
@@ -251,9 +252,12 @@ fun WatchlistsContent(data: Watchlist?, failed: Boolean, shared: Shared, nav: Na
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         Text("Watchlists.", style = T.d2, modifier = Modifier.semantics { heading() })
-        SecondaryTabRow(selectedTabIndex = part, modifier = Modifier.widthIn(max = Spread.Form.max), containerColor = C.bg, contentColor = C.ink, divider = { HorizontalDivider(color = C.line) }) {
-            listOf("Watchlist", "Searches", "Sellers").forEachIndexed { i, label ->
-                Tab(part == i, { part = i }, text = { Text(label, style = T.label.copy(color = if (part == i) C.ink else C.muted)) })
+        val parts = listOf("Watchlist", "Searches", "Sellers")
+        if (bigWords) {
+            ChipWrap(parts.mapIndexed { i, label -> i to label }, part) { part = it }
+        } else {
+            SecondaryTabRow(selectedTabIndex = part, modifier = Modifier.widthIn(max = Spread.Form.max), containerColor = C.bg, contentColor = C.ink, divider = { HorizontalDivider(color = C.line) }) {
+                parts.forEachIndexed { i, label -> Tab(part == i, { part = i }, text = { Text(label, style = T.label.copy(color = if (part == i) C.ink else C.muted)) }) }
             }
         }
         when {
@@ -287,7 +291,7 @@ private fun WatchlistPart(data: Watchlist, shared: Shared, nav: Nav, actions: Wa
             Text(MemberWords.outbidOn(board.outbid.size), style = T.title)
             board.outbid.take(3).forEach { i ->
                 Column(Modifier.fillMaxWidth().clickable(role = Role.Button) { nav.go(Route.Listing(i.id)) }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(i.lot.title, style = T.strong, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(i.lot.title, style = T.strong, maxLines = lines(1), overflow = TextOverflow.Ellipsis)
                     Text("Now ${Words.money(i.lot.currentBid)} · ${Bidding(shared.words.buy.bidding).yours(i.side.myMax ?: 0.0, i.side.myAuto)} · ${rememberCountdown(i.lot.endsAt)}", style = T.small.copy(color = C.ink))
                 }
             }
@@ -359,7 +363,7 @@ fun WatchCard(item: WatchItem, board: WatchBoard, shared: Shared, nav: Nav, acti
             Stage(lot, shared, Modifier.size(112.dp, 84.dp).clip(RoundedCornerShape(16.dp)), artWidth = 0.85f)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Tag(state.t, Tone.of(state.tone), Modifier.then(if (state.tone == "#FFFFFF") Modifier.border(1.dp, C.line, RoundedCornerShape(50)) else Modifier), ink = Tone.on(state.tone))
-                Text(lot.title, style = T.strong, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(lot.title, style = T.strong, maxLines = lines(2), overflow = TextOverflow.Ellipsis)
                 if (live && lot.isAsking) {
                     // an asking price (migration 64): its price, and how long it's listed
                     val w = shared.words.buy.asking
@@ -439,7 +443,7 @@ fun WatchCard(item: WatchItem, board: WatchBoard, shared: Shared, nav: Nav, acti
             }
         }
         if (item.side.watched) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Ends(align = Alignment.CenterVertically, first = {
                 Row(
                     Modifier.clickable(role = Role.Button, onClick = note).padding(vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -447,7 +451,7 @@ fun WatchCard(item: WatchItem, board: WatchBoard, shared: Shared, nav: Nav, acti
                     Glyph(Ico.Doc, size = 16.dp, color = C.blue)
                     Text(if (item.side.note == null) shared.words.watch.noteAdd else "Edit note", style = T.label.copy(color = C.blue))
                 }
-                Box(Modifier.weight(1f))
+            }) {
                 Row(
                     Modifier.clickable(role = Role.Button) { actions.remove(item) }.padding(vertical = 6.dp)
                         .semantics(mergeDescendants = true) { contentDescription = "Remove ${lot.title} from your watchlist" },
@@ -489,7 +493,7 @@ fun NoteDialog(item: WatchItem, shared: Shared, close: () -> Unit, saved: (Strin
             )
             Text(words.watch.noteHint["idle"].orEmpty(), style = T.small)
             error?.let { Notice(it) }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 PillButton(if (busy) words.watch.noteHint["saving"] ?: "Saving…" else "Save note", {
                     busy = true
                     scope.launch {
@@ -518,9 +522,9 @@ private fun Sellers(list: List<FavouriteSeller>, shared: Shared, nav: Nav, actio
     if (list.isEmpty()) Empty("No favourite sellers.", shared.words.watch.sellersEmpty)
     list.forEach { s ->
         Column {
-            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Beside(Modifier.fillMaxWidth().padding(vertical = 8.dp), gap = 12.dp, under = 6.dp) {
                 Column(
-                    Modifier.weight(1f).clickable(role = Role.Button) { nav.go(Route.Member(s.name)) },
+                    Modifier.share().clickable(role = Role.Button) { nav.go(Route.Member(s.name)) },
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Text(s.name, style = T.strong)

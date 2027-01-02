@@ -242,12 +242,12 @@ struct PurchaseBackground: View {
                 Text(check.isStolen ? w["title"] : w.sale("title")).font(Txt.h).tracking(-0.4).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                 if !check.isStolen { Text(w.sale("lead")).font(Txt.body).foregroundStyle(Palette.ink) }
                 if let vin = background.vin, !vin.isEmpty {
-                    HStack(spacing: 8) {
+                    Ends {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(w.sale("vin")).font(Txt.small).foregroundStyle(Palette.muted)
                             Text(vin).font(Txt.strong).foregroundStyle(Palette.ink).textSelection(.enabled).accessibilityIdentifier("purchase-vin")
                         }
-                        Spacer(minLength: 8)
+                    } second: {
                         CopyButton(value: vin, label: w.sale("vin"))
                     }
                 } else if !check.isStolen {

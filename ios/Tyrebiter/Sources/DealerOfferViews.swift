@@ -139,10 +139,10 @@ struct FinanceOfferPanel: View {
             Text("\(offer.tag): \(offer.title)").font(Txt.title).accessibilityAddTraits(.isHeader)
             VStack(spacing: 0) {
                 ForEach(offer.rows) { r in
-                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Ends(.firstTextBaseline, under: 0) {
                         Text(r.label).font(Txt.muted).foregroundStyle(Palette.muted)
-                        Spacer(minLength: 0)
-                        Text(r.value).font(Txt.strong).multilineTextAlignment(.trailing)
+                    } second: {
+                        Text(r.value).font(Txt.strong)
                     }
                     .padding(.vertical, 9)
                     .accessibilityElement(children: .combine)

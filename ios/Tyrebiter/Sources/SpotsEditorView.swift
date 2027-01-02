@@ -290,7 +290,7 @@ struct SpotsEditorView: View {
         ForEach(Array(here.enumerated()), id: \.element.id) { n, h in
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .top, spacing: 12) {
-                    Text("\(n + 1)").font(Txt.jakarta("ExtraBold", 13, .caption)).foregroundStyle(.white)
+                    Text("\(n + 1)").font(Txt.jakarta("ExtraBold", 13, .caption)).foregroundStyle(.white).noBigger()
                         .frame(width: 28, height: 28).background(spotColour(h.view()), in: Circle())
                         .onBright()
                         .accessibilityHidden(true)
@@ -301,13 +301,13 @@ struct SpotsEditorView: View {
                 }
                 if model.asking == h.id {
                     AskedHere(Words.fill(s["removeAsk"], ["label": h.label]))
-                    HStack(spacing: 10) {
+                    Beside {
                         PillButton(title: s["removeYes"], kind: .danger, wide: true, height: 46) { Task { await model.remove(h, w, app.api, member) } }
                         PillButton(title: s["removeNo"], kind: .white, wide: true, height: 46) { model.asking = nil }
                     }
                     .disabled(model.busy)
                 } else {
-                    HStack(spacing: 10) {
+                    Beside {
                         if page.can { PillButton(title: s["change"], kind: .white, wide: true, height: 46) { model.change(h, app.shared.words.insides) } }
                         PillButton(title: s["remove"], kind: .white, wide: true, height: 46) { model.asking = h.id }
                     }

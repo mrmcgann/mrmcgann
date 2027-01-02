@@ -21,6 +21,7 @@ object Layouts {
     val gutterWide = 32.dp
     val card = 240.dp
     val sheet = 560.dp
+    val beside = 310.dp
 }
 
 /** How far a screen's words and boxes may spread. */

@@ -125,7 +125,7 @@ private struct SheetSize: ViewModifier {
     let height: CGFloat
 
     func body(content: Content) -> some View {
-        if #available(iOS 18.0, *) { content.presentationSizing(FormSize(height: height)) } else { content }
+        if #available(iOS 18.0, *) { content.environment(\.column, Layouts.sheet).presentationSizing(FormSize(height: height)) } else { content }
     }
 }
 

@@ -651,7 +651,7 @@ struct SpinOverlay: View {
                     Text("\(taker.count)").font(Txt.jakarta("ExtraBold", 120, .largeTitle)).foregroundStyle(.white).shadow(radius: 12)
                 }
                 HStack(alignment: .top, spacing: 12) {
-                    PillButton(title: a["cancel"], kind: .white, height: 44, action: close)
+                    PillButton(title: a["cancel"], kind: .white, height: 44, action: close).fixedSize()
                     ZStack(alignment: .top) {
                         Color.clear.frame(height: 1)
                         if let says {
@@ -675,7 +675,7 @@ struct SpinOverlay: View {
                     if going {
                         Text(walking ? w.app("round", ["pct": "\(Int(taker.part * 100))"]) : w.pictures(taker.taken))
                             .font(Txt.strong).foregroundStyle(Palette.ink)
-                            .padding(.horizontal, 14).padding(.vertical, 7).background(.white.opacity(0.92), in: Capsule())
+                            .padding(.horizontal, 14).padding(.vertical, 7).background(.white.opacity(0.92), in: PillShape())
                     }
                     if !across { ring }
                 }
@@ -683,8 +683,9 @@ struct SpinOverlay: View {
             }
             .padding(16)
         }
-        // over the camera's picture it's the same day and night
+        // over the camera's picture it's the same day and night, and its words stop growing where they'd hide it
         .onBright()
+        .noBigger(.accessibility1)
         .onChange(of: says, initial: true) { _, now in say(now?.text) }
         .onChange(of: taker.count) { _, now in if now > 0 { say("\(now)") } }
     }
@@ -699,7 +700,7 @@ struct SpinOverlay: View {
     private func lensButton(_ widest: Double) -> some View {
         let zoom = String(format: "%.1f×", widest)
         return Button { lens(!wide) } label: {
-            Text(zoom).font(Txt.jakarta("Bold", 15, .body)).foregroundStyle(Palette.ink)
+            Text(zoom).font(Txt.jakarta("Bold", 15, .body)).foregroundStyle(Palette.ink).noBigger(.xLarge)
                 .frame(width: 48, height: 48).background(wide ? Palette.sun : .white, in: Circle())
         }
         .buttonStyle(PressStyle())
@@ -766,7 +767,7 @@ private struct ShutterRing: View {
             }
             .accessibilityHidden(true)
             Button(action: go) {
-                Text(going ? stop : start).font(Txt.jakarta("Bold", 18, .body)).foregroundStyle(going ? .white : Palette.ink)
+                Text(going ? stop : start).font(Txt.jakarta("Bold", 18, .body)).foregroundStyle(going ? .white : Palette.ink).noBigger()
                     .frame(width: 84, height: 84).background(going ? Palette.badFill : .white.opacity(can ? 1 : 0.4), in: Circle())
             }
             .buttonStyle(PressStyle())
@@ -816,7 +817,7 @@ struct SpinLook: View {
     }
 
     var body: some View {
-        Beside { _ in
+        TwoParts { _ in
             SpinTurn(pictures, frame: $frame, reverse: reverse, title: of.title)
                 .aspectRatio(16 / 9, contentMode: .fit)
                 .clipShape(RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
@@ -856,7 +857,7 @@ struct SpinLook: View {
 /// Two parts of a page over the whole screen: side by side when it's wider than it's tall, the first staying in sight as the
 /// second's read, else one under the other. They're the same two either way, so what's been turned or typed stays. The first is
 /// told how tall it can be while they're side by side.
-struct Beside<First: View, Second: View>: View {
+struct TwoParts<First: View, Second: View>: View {
     let first: (CGFloat?) -> First
     let second: Second
 

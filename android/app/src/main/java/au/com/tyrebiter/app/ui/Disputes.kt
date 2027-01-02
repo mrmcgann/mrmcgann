@@ -469,9 +469,9 @@ private fun Writing(message: ReportMessage, label: String, hint: String, picture
             }
         }
         if (message.room > 0) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PillButton(if (message.preparing) "…" else w["addPictures"], actions.choose, Modifier.weight(1f), kind = ButtonKind.Soft, enabled = !message.preparing)
-                actions.camera?.let { PillButton(shared.words.sell.photos["camera"], it, Modifier.weight(1f), kind = ButtonKind.Soft, icon = Ico.Camera, enabled = !message.preparing) }
+            Beside(gap = 10.dp) {
+                PillButton(if (message.preparing) "…" else w["addPictures"], actions.choose, Modifier.share(), kind = ButtonKind.Soft, enabled = !message.preparing)
+                actions.camera?.let { PillButton(shared.words.sell.photos["camera"], it, Modifier.share(), kind = ButtonKind.Soft, icon = Ico.Camera, enabled = !message.preparing) }
             }
         }
         message.problem?.let { Notice(it) }

@@ -188,12 +188,12 @@ private struct BookingCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top, spacing: 10) {
+            Ends(.top, gap: 10, under: 8) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(partner.name).font(Txt.h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                     if let places { Text(places).font(Txt.small).foregroundStyle(Palette.muted) }
                 }
-                Spacer(minLength: 0)
+            } second: {
                 if partner.sample || partner.sponsored { TagView(label: words.card[partner.sample ? "example" : "sponsored"], colour: Palette.panel) }
             }
             if let blurb = partner.blurb, !blurb.isEmpty { Text(blurb).font(Txt.body).foregroundStyle(Palette.ink) }
@@ -215,8 +215,8 @@ struct DetailLine: View {
     let value: String
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            Text(label).font(Txt.muted).foregroundStyle(Palette.muted).frame(width: 124, alignment: .leading)
+        Beside(.top, gap: 12, under: 0) {
+            Text(label).font(Txt.muted).foregroundStyle(Palette.muted).wide(124)
             Text(value).font(Txt.jakarta("SemiBold", 15, .subheadline)).foregroundStyle(Palette.ink).frame(maxWidth: .infinity, alignment: .leading)
         }
         // as many lines as each needs: one that only just fits is cut short otherwise ("Compliance pla…")

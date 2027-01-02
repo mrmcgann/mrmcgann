@@ -65,7 +65,7 @@ struct ShippingParts<Each: View>: View {
         ForEach(rows.indices, id: \.self) { i in
             if let each {
                 VStack(alignment: .leading, spacing: 12) {
-                    HStack(alignment: .bottom, spacing: 10) { cost(i) }
+                    Beside(.bottom, under: 12) { cost(i) }
                     each(i)
                     remove(i)
                 }
@@ -73,7 +73,7 @@ struct ShippingParts<Each: View>: View {
                 .filled(Palette.panel, radius: 22)
             } else {
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack(alignment: .bottom, spacing: 8) {
+                    Beside(.bottom, gap: 8) {
                         cost(i)
                         cross(i)
                     }
@@ -102,7 +102,7 @@ struct ShippingParts<Each: View>: View {
     private func cost(_ i: Int) -> some View {
         let row = change.row(i)
         FieldBox(label: tw?["where"] ?? "", text: row.label, placeholder: list["shipWhere"])
-        FieldBox(label: "\(tw?["cost"] ?? "") ($)", text: row.cost, kind: .decimal).frame(width: 96)
+        FieldBox(label: "\(tw?["cost"] ?? "") ($)", text: row.cost, kind: .decimal).wide(96)
     }
 
     private func remove(_ i: Int) -> some View {

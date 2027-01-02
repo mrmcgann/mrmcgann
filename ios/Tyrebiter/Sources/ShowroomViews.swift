@@ -321,18 +321,20 @@ private struct ModelTile: View {
 private struct VersionsTable: View {
     @Environment(AppModel.self) private var app
     @Environment(\.appWindow) private var window
+    @Environment(\.dynamicTypeSize) private var size
     let versions: NewCarVersions
     let words: ShowroomWords
 
-    private let label: CGFloat = 150
+    /// How wide a column is at least: what each line is, or a version.
+    private var least: CGFloat { 150 * size.reach }
 
     var body: some View {
         let rows = words.rows(versions)
         if !rows.isEmpty {
             let n = CGFloat(versions.rows.count)
             let room = window.pane - (window.margin(.full) + Metrics.gutter) * 2
-            let beside = room >= label + 150 * n
-            let one = beside ? min(300, floor((room - label) / n)) : 150
+            let beside = room >= least + least * n
+            let one = beside ? min(300, floor((room - least) / n)) : least
             VStack(alignment: .leading, spacing: 14) {
                 ShowroomTitle(text: words["versions"])
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -356,7 +358,7 @@ private struct VersionsTable: View {
 
     private func names(_ beside: Bool, _ one: CGFloat) -> some View {
         HStack(alignment: .top, spacing: 0) {
-            if beside { Text(words["version"]).font(Txt.label).foregroundStyle(Palette.ink).padding(.horizontal, 14).frame(width: label, alignment: .leading) }
+            if beside { Text(words["version"]).font(Txt.label).foregroundStyle(Palette.ink).padding(.horizontal, 14).frame(width: least, alignment: .leading) }
             ForEach(versions.rows.indices, id: \.self) { i in
                 Text(versions.rows[i].name).font(Txt.strong).foregroundStyle(Palette.ink).padding(.horizontal, 14).frame(width: one, alignment: .leading)
             }
@@ -373,7 +375,7 @@ private struct VersionsTable: View {
                     .visualEffect { text, geo in text.offset(x: geo.bounds(of: .scrollView(axis: .horizontal))?.minX ?? 0) }
             }
             HStack(alignment: .top, spacing: 0) {
-                if beside { Text(r.label).font(Txt.label).foregroundStyle(Palette.ink2).padding(.horizontal, 14).frame(width: label, alignment: .leading) }
+                if beside { Text(r.label).font(Txt.label).foregroundStyle(Palette.ink2).padding(.horizontal, 14).frame(width: least, alignment: .leading) }
                 ForEach(r.cells.indices, id: \.self) { i in
                     Text(r.cells[i] ?? "–").font(price ? Txt.title : Txt.muted).foregroundStyle(Palette.ink).padding(.horizontal, 14).frame(width: one, alignment: .leading)
                 }

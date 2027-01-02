@@ -250,7 +250,7 @@ struct SpinViewer: View {
                             .font(Txt.jakarta("Bold", 14, .subheadline)).foregroundStyle(Palette.ink)
                             .padding(.horizontal, 14).padding(.vertical, 8).background(.white, in: Capsule())
                     }
-                    Button("Close") { dismiss() }
+                    Button { dismiss() } label: { Text("Close").fixedSize() }
                         .font(Txt.strong).foregroundStyle(.white)
                         .padding(.horizontal, 14).frame(minHeight: 44).background(.white.opacity(0.14), in: Capsule())
                 }
@@ -290,8 +290,9 @@ struct SpinViewer: View {
                 }
             }
         }
-        // a viewer's black, with its buttons, cards and notes white on it: the same day and night
+        // a viewer's black, with its buttons, cards and notes white on it: the same day and night, and the buttons stop growing where they'd hide what they're for
         .onBright()
+        .noBigger(.accessibility2)
         .statusBarHidden()
         .task { await pictures.load() }
         .task(id: playing) {

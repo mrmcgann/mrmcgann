@@ -181,13 +181,13 @@ struct NativeAdCard: View {
                                 .frame(width: 28, height: 28)
                                 .background(.white)
                                 .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                            Text(copy.name).font(Txt.label).foregroundStyle(Palette.ink2).lineLimit(1)
+                            Text(copy.name).font(Txt.label).foregroundStyle(Palette.ink2).lines(1)
                         }
-                        Text(copy.headline).font(Txt.title).foregroundStyle(Palette.ink).lineLimit(2)
-                        Text(copy.body).font(Txt.muted).foregroundStyle(Palette.ink2).lineLimit(3)
+                        Text(copy.headline).font(Txt.title).foregroundStyle(Palette.ink).lines(2)
+                        Text(copy.body).font(Txt.muted).foregroundStyle(Palette.ink2).lines(3)
                         Text(copy.cta).font(Txt.label).foregroundStyle(Palette.onInk)
                             .padding(.horizontal, 16).frame(minHeight: 36)
-                            .background(Palette.ink, in: Capsule())
+                            .background(Palette.ink, in: PillShape())
                             .padding(.top, 4)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)

@@ -63,7 +63,7 @@ struct CompareTick: View {
                 .foregroundStyle(on ? Palette.onInk : Palette.ink)
                 .padding(.horizontal, 16)
                 .frame(minHeight: 40)
-                .soft(on ? Palette.ink : nil, in: Capsule())
+                .soft(on ? Palette.ink : nil, in: PillShape())
             }
             .buttonStyle(PressStyle())
             .accessibilityLabel(w?.tickLabel(title) ?? title)
@@ -84,7 +84,7 @@ struct CompareTray: View {
         let w = app.words.compare
         let list = comparing.picks
         if !list.isEmpty {
-            HStack(spacing: 12) {
+            Beside(gap: 12) {
                 Text("\(list.count) \(w?.tray(list.count) ?? "")").font(Txt.label).foregroundStyle(.white)
                 Button { comparing.set([]) } label: { Text(w?["clear"] ?? "").font(Txt.strong).foregroundStyle(.white.opacity(0.8)) }
                     .buttonStyle(PressStyle())
@@ -95,7 +95,7 @@ struct CompareTray: View {
             .padding(.leading, 18)
             .padding(.trailing, 6)
             .frame(minHeight: 52)
-            .background(Palette.night, in: Capsule())
+            .background(Palette.night, in: PillShape())
             .padding(12)
             .accessibilityElement(children: .contain)
             .accessibilityLabel(w?["trayLabel"] ?? "")
@@ -126,6 +126,9 @@ struct CompareView: View {
     @Environment(Comparing.self) private var comparing
     @Environment(Navigator.self) private var nav
     @Environment(\.appWindow) private var window
+    @Environment(\.dynamicTypeSize) private var size
+    /// what each row is goes on a line over it, not in a column of its own
+    @Environment(\.bigWords) private var over
     let ids: [Int64]
     @State private var model = CompareModel()
     @State private var removed: [Int64] = []
@@ -155,9 +158,12 @@ struct CompareView: View {
 
     /// How wide each listing's column is: its share of the room there is, or on a phone going on past the edge.
     private func column(_ n: Int) -> CGFloat {
-        let room = window.pane - 2 * (Metrics.gutter + window.margin(.full)) - 120
-        return min(max(room / CGFloat(max(n, 1)) - 12, 190), 300)
+        let room = window.pane - 2 * (Metrics.gutter + window.margin(.full)) - label
+        return min(max(room / CGFloat(max(n, 1)) - 12, over ? 250 : 190), 300)
     }
+
+    /// How wide the column is that says what each row is.
+    private var label: CGFloat { over ? 0 : 120 * size.reach }
 
     private func table(_ cards: [CardLot], _ facts: [JSON], _ page: [String: String]) -> some View {
         let one = column(cards.count)
@@ -181,14 +187,14 @@ struct CompareView: View {
                     ScrollView(.horizontal, showsIndicators: true) {
                         Grid(alignment: .topLeading, horizontalSpacing: 12, verticalSpacing: 0) {
                             GridRow {
-                                Color.clear.frame(width: 120, height: 1)
+                                if !over { Color.clear.frame(width: label, height: 1) }
                                 ForEach(cards) { l in
                                     VStack(alignment: .leading, spacing: 8) {
                                         NavigationLink(value: Route.listing(id: l.id)) {
                                             VStack(alignment: .leading, spacing: 8) {
                                                 Stage(lot: l).aspectRatio(4.0 / 3.0, contentMode: .fit)
                                                     .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                                                Text(l.title).font(Txt.strong).foregroundStyle(Palette.ink).lineLimit(3)
+                                                Text(l.title).font(Txt.strong).foregroundStyle(Palette.ink).lines(3)
                                             }
                                         }
                                         .buttonStyle(PressStyle())
@@ -205,8 +211,14 @@ struct CompareView: View {
                             }
                             ForEach(rows) { r in
                                 Divider().gridCellUnsizedAxes(.horizontal).padding(.vertical, 10)
+                                if over {
+                                    // (it stays where it is while the line under it goes along)
+                                    Text(r.label).font(Txt.label).foregroundStyle(Palette.ink).padding(.bottom, 4)
+                                        .visualEffect { text, geo in text.offset(x: max(0, (geo.bounds(of: .scrollView(axis: .horizontal))?.minX ?? 0) + Metrics.gutter)) }
+                                        .gridCellUnsizedAxes(.horizontal)
+                                }
                                 GridRow {
-                                    Text(r.label).font(Txt.label).foregroundStyle(Palette.ink).frame(width: 120, alignment: .leading)
+                                    if !over { Text(r.label).font(Txt.label).foregroundStyle(Palette.ink).frame(width: label, alignment: .leading) }
                                     ForEach(r.cells.indices, id: \.self) { i in
                                         let c = r.cells[i] ?? ""
                                         Text(c.isEmpty ? page["notSupplied"] ?? "" : c).font(Txt.body)

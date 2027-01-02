@@ -528,10 +528,10 @@ private struct FactRow: View {
     let value: String
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline) {
+        Ends(.firstTextBaseline, under: 0) {
             Text(label).font(Txt.muted).foregroundStyle(Palette.muted)
-            Spacer(minLength: 12)
-            Text(value).font(Txt.jakarta("Bold", 15, .subheadline)).foregroundStyle(Palette.ink).multilineTextAlignment(.trailing)
+        } second: {
+            Text(value).font(Txt.jakarta("Bold", 15, .subheadline)).foregroundStyle(Palette.ink)
         }
         .padding(.vertical, 2)
         .accessibilityElement(children: .combine)

@@ -3,6 +3,7 @@ package au.com.tyrebiter.app.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -237,7 +238,7 @@ private fun AdsBox(kept: RecentlyViewed, w: AdWords, busy: Boolean, setAds: (Boo
 private fun AskBox(question: String, yes: String, no: String, busy: Boolean, go: () -> Unit, keep: () -> Unit) {
     Filled(C.panel, Modifier.fillMaxWidth(), pad = PaddingValues(16.dp), gap = 12.dp) {
         Asked(question)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             PillButton(yes, go, kind = ButtonKind.Dark, enabled = !busy, height = 44.dp)
             PillButton(no, keep, kind = ButtonKind.Soft, height = 44.dp)
         }

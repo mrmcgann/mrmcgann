@@ -118,11 +118,11 @@ private struct LotCardFace: View {
                 }
             VStack(alignment: .leading, spacing: 3) {
                 if !lot.place.isEmpty { Text(placeLine.uppercased()).font(Txt.eyebrow).tracking(0.4).foregroundStyle(Palette.muted) }
-                Text(lot.title).font(Txt.title).foregroundStyle(Palette.ink).lineLimit(2)
+                Text(lot.title).font(Txt.title).foregroundStyle(Palette.ink).lines(2)
                 if live && lot.cardSubtitle, let sub = lot.subtitle, !sub.isEmpty {
-                    Text(sub).font(Txt.muted).foregroundStyle(Palette.ink2).lineLimit(1)
+                    Text(sub).font(Txt.muted).foregroundStyle(Palette.ink2).lines(1)
                 }
-                if let spec = Words.cardSpec(lot, app.shared) { Text(spec).font(Txt.small).foregroundStyle(Palette.muted).lineLimit(1) }
+                if let spec = Words.cardSpec(lot, app.shared) { Text(spec).font(Txt.small).foregroundStyle(Palette.muted).lines(1) }
                 if lot.isAsking {
                     // in full; plus GST with the full price under it, drawn the same; or on application (migration 164)
                     let ask = lot.askingView(app.words.buy)
@@ -187,7 +187,7 @@ struct StoreTag: View {
                 .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(Palette.line, lineWidth: 1))
                 .accessibilityHidden(true)
             }
-            Text(store.name).font(Txt.label).foregroundStyle(Palette.ink).lineLimit(1)
+            Text(store.name).font(Txt.label).foregroundStyle(Palette.ink).lines(1)
         }
         .padding(.top, 2)
     }
@@ -225,6 +225,7 @@ struct MiniCardView: View {
 
 private struct MiniCardFace: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.appWindow) private var window
     let lot: CardLot
     let featured: Bool
 
@@ -252,7 +253,7 @@ private struct MiniCardFace: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Stage(lot: lot, artWidth: 0.8)
-                .frame(width: 220, height: 148)
+                .frame(width: window.card(220), height: 148)
                 .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                 .overlay(alignment: .topLeading) {
                     if featured { TagView(label: app.shared.words.featured, colour: Palette.ink, ink: Palette.onInk).padding(10) }
@@ -261,11 +262,11 @@ private struct MiniCardFace: View {
                     if lot.spin { TagView(label: app.shared.words.spin("tag"), colour: Palette.ink, ink: Palette.onInk).padding(10) }
                 }
                 .padding(.bottom, 6)
-            Text(lot.title).font(Txt.jakarta("Bold", 15, .subheadline)).foregroundStyle(Palette.ink).lineLimit(2)
+            Text(lot.title).font(Txt.jakarta("Bold", 15, .subheadline)).foregroundStyle(Palette.ink).lines(2)
             Text(buyNowOnly ? Words.money(lot.buyNowPrice) : lot.priceText(app.words.buy)).font(Txt.price).foregroundStyle(Palette.ink)
-            Text(line).font(Txt.small).foregroundStyle(Palette.muted).lineLimit(1)
+            Text(line).font(Txt.small).foregroundStyle(Palette.muted).lines(1)
         }
-        .frame(width: 220, alignment: .leading)
+        .frame(width: window.card(220), alignment: .leading)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
@@ -273,6 +274,7 @@ private struct MiniCardFace: View {
 
 /// A category on Discover: its colour, its silhouette, what's live in it.
 struct CategoryTile: View {
+    @Environment(\.dynamicTypeSize) private var size
     let category: TyrebiterKit.Category
     let live: Int?
     /// As wide as its column, its whole name (on two lines when it needs them) and no count: List an item's own list.
@@ -282,20 +284,23 @@ struct CategoryTile: View {
 
     var body: some View {
         let ink = Palette.onBackdrop(category.backdrop)
-        VStack(alignment: .leading, spacing: 0) {
+        // as tall as its name needs, for somebody whose words are big
+        let grows = size >= .xxLarge
+        VStack(alignment: .leading, spacing: grows ? 4 : 0) {
             CarArt(type: category.silhouette)
                 .padding(.horizontal, 2)
+                .frame(height: grows ? 52 : nil)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             if fills {
-                Text(category.short).font(Txt.label).foregroundStyle(ink).lineLimit(2, reservesSpace: true).multilineTextAlignment(.leading)
+                Text(category.short).font(Txt.label).foregroundStyle(ink).lineLimit(grows ? 4 : 2, reservesSpace: !grows).multilineTextAlignment(.leading)
             } else {
-                Text(category.short).font(Txt.jakarta("ExtraBold", 15, .subheadline)).foregroundStyle(ink).lineLimit(1)
+                Text(category.short).font(Txt.jakarta("ExtraBold", 15, .subheadline)).foregroundStyle(ink).lines(1).multilineTextAlignment(.leading)
                 Text(live.map { "\(Words.count($0)) live" } ?? " ").font(Txt.jakarta("Medium", 12, .caption)).foregroundStyle(ink.opacity(0.75))
             }
         }
         .padding(.horizontal, fills ? 10 : 12).padding(.vertical, 12)
-        .frame(width: fills || wide ? nil : 136, height: 122)
-        .frame(maxWidth: fills || wide ? .infinity : nil)
+        .frame(width: fills || wide ? nil : 136 * size.reach, height: grows ? nil : 122)
+        .frame(maxWidth: fills || wide ? .infinity : nil, minHeight: 122, maxHeight: grows ? .infinity : nil)
         .background(Palette.backdrop(category.backdrop), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(category.label), \(live ?? 0) live")

@@ -62,7 +62,8 @@ struct Wordmark: View {
     var body: some View {
         HStack(spacing: 8) {
             LogoMark()
-            Text("tyrebiter").font(Txt.jakarta("ExtraBold", 22, .title2)).tracking(-0.8).foregroundStyle(Palette.ink)
+            // (a logo: big enough to read, and never broken in two)
+            Text("tyrebiter").font(Txt.jakarta("ExtraBold", 22, .title2)).tracking(-0.8).foregroundStyle(Palette.ink).fixedSize().noBigger(.accessibility1)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Tyrebiter")
@@ -82,7 +83,7 @@ struct TagView: View {
             .foregroundStyle(ink ?? Palette.on(colour))
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
-            .background(colour, in: Capsule())
+            .background(colour, in: PillShape(corner: 16))
     }
 }
 
@@ -127,13 +128,15 @@ struct PillButton: View {
         Button(action: action) {
             HStack(spacing: 6) {
                 if let icon { Glyph(ico: icon, size: 18) }
-                Text(title).font(Txt.strong).lineLimit(1)
+                // on as many lines as it needs: what a button does is never cut short
+                Text(title).font(Txt.strong).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             }
             .foregroundStyle(enabled ? fg : Palette.muted)
             .padding(.horizontal, 20)
+            .padding(.vertical, 8)
             .frame(maxWidth: wide ? .infinity : nil, minHeight: height)
-            .soft(enabled ? bg : Palette.panel2, in: Capsule())
-            .contentShape(Capsule())
+            .soft(enabled ? bg : Palette.panel2, in: PillShape())
+            .contentShape(PillShape())
         }
         .buttonStyle(PressStyle())
     }

@@ -425,14 +425,16 @@ struct HowMany: View {
 
     var body: some View {
         let w = app.words.buy?.buyOnly ?? WordSet()
-        HStack(spacing: 12) {
+        Ends(under: 8) {
             Text(label).font(Txt.strong).foregroundStyle(Palette.ink)
-            Spacer()
-            step("−", label: w["fewer"], enabled: quantity > 1) { quantity -= 1 }
-            Text("\(quantity)").font(Txt.jakarta("ExtraBold", 22, .title2)).monospacedDigit().foregroundStyle(Palette.ink)
-                .frame(minWidth: 44)
-                .accessibilityLabel("\(label) \(quantity)")
-            step("+", label: w["more"], enabled: quantity < most) { quantity += 1 }
+        } second: {
+            HStack(spacing: 12) {
+                step("−", label: w["fewer"], enabled: quantity > 1) { quantity -= 1 }
+                Text("\(quantity)").font(Txt.jakarta("ExtraBold", 22, .title2)).monospacedDigit().foregroundStyle(Palette.ink)
+                    .frame(minWidth: 44)
+                    .accessibilityLabel("\(label) \(quantity)")
+                step("+", label: w["more"], enabled: quantity < most) { quantity += 1 }
+            }
         }
     }
 

@@ -265,14 +265,14 @@ fun Notice(text: String, modifier: Modifier = Modifier, ok: Boolean = false) {
  * A row of choices, one picked (chips, as the website's): an amount, a reminder, why someone's here. Not [enabled]: what
  * stays as it is (a live listing's state, say), greyed. With [edges] (straight on the page, not in a box), what doesn't fit
  * goes on to the edge of the screen, past the page's margin. In a wide window they go on as many lines as they need instead,
- * because a mouse can't swipe a row along.
+ * because a mouse can't swipe a row along, and so they do for somebody whose words are big, where hardly any would be in sight.
  */
 @Composable
 fun <V> ChipRow(
     choices: List<Pair<V, String>>, selected: V, modifier: Modifier = Modifier, colour: Color = C.ink, onColour: Color = C.on(colour), enabled: Boolean = true,
     edges: Boolean = false, pick: (V) -> Unit,
 ) {
-    if (LocalAppWindow.current.side) {
+    if (LocalAppWindow.current.side || (bigWords && choices.size <= 12)) {
         ChipWrap(choices, selected, modifier.alpha(if (enabled) 1f else 0.6f), colour, onColour, enabled, pick)
         return
     }

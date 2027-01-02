@@ -247,7 +247,6 @@ import au.com.tyrebiter.app.ui.StoresContent
 import au.com.tyrebiter.app.ui.T
 import au.com.tyrebiter.app.ui.Tab
 import au.com.tyrebiter.app.ui.TemplatesModel
-import au.com.tyrebiter.app.ui.TyrebiterTheme
 import au.com.tyrebiter.app.ui.ValueContent
 import au.com.tyrebiter.app.ui.ValueModel
 import au.com.tyrebiter.app.ui.WaitingView
@@ -285,8 +284,9 @@ private const val NIGHT = Configuration.UI_MODE_NIGHT_YES
 /** A tablet's or a Chromebook's screen, drawn coarser than a phone's (as it is), so its pictures stay a sensible size. */
 private const val BIG = "spec:width=1280dp,height=800dp,dpi=240"
 
-/** A phone's, drawn coarser still: for somebody whose words are set as big as Android makes them (twice the size), which makes every screen long. */
-private const val COARSE = "spec:width=412dp,height=915dp,dpi=160"
+/** A phone's, for somebody whose words are set as big as Android makes them (twice the size), which makes every screen long: half of each measure, and
+ *  [Drawn] makes it a phone's again. */
+private const val COARSE = "spec:width=206dp,height=458dp,dpi=320"
 
 // fixed moments: the Saturday afternoon the browsing answers were saved, and the Friday afternoon the member's were
 private val browsing = Instant.parse("2026-12-12T06:00:00Z")
@@ -316,7 +316,7 @@ private fun Frame(
     val session = remember { MemberSession(api).also { it.show(member) } }
     // the times in Brisbane, whatever the build machine's own zone
     CompositionLocalProvider(LocalNow provides { now }, LocalZone provides ZoneId.of("Australia/Brisbane"), LocalMember provides session) {
-        TyrebiterTheme {
+        Drawn {
             AppFrame(tab, unread, shared.words.header["list"].orEmpty(), onTab = {}, onList = {}, top = top) {
                 Front(tab, on, rememberSaveableStateHolder(), shared, nav) { content() }
             }
@@ -326,7 +326,7 @@ private fun Frame(
 
 @PreviewTest
 @Preview(name = "Discover", widthDp = 412, heightDp = 2400, showBackground = true)
-@Preview(name = "Discover, twice the size", widthDp = 412, heightDp = 4600, device = COARSE, showBackground = true, fontScale = 2f)
+@Preview(name = "Discover, twice the size", widthDp = 206, heightDp = 2300, device = COARSE, showBackground = true, fontScale = 2f)
 @Preview(name = "Discover, at night", widthDp = 412, heightDp = 2400, showBackground = true, uiMode = NIGHT)
 @Preview(name = "Discover, on a tablet held upright", widthDp = 800, heightDp = 1280, device = BIG, showBackground = true)
 @Composable
@@ -341,7 +341,7 @@ fun DiscoverPreview() = Frame(Tab.Discover) {
  */
 @PreviewTest
 @Preview(name = "Discover, for a member", widthDp = 412, heightDp = 3200, showBackground = true)
-@Preview(name = "Discover, for a member, twice the size", widthDp = 412, heightDp = 5600, device = COARSE, showBackground = true, fontScale = 2f)
+@Preview(name = "Discover, for a member, twice the size", widthDp = 206, heightDp = 2800, device = COARSE, showBackground = true, fontScale = 2f)
 @Preview(name = "Discover, on a tablet", widthDp = 1280, heightDp = 3000, device = BIG, showBackground = true)
 @Composable
 fun DiscoverMemberPreview() = Frame(Tab.Discover) {
@@ -404,7 +404,7 @@ private fun searchPage(): SearchPage = TyrebiterApi.json.decodeFromString(Search
 
 @PreviewTest
 @Preview(name = "Search results", widthDp = 412, heightDp = 1800, showBackground = true)
-@Preview(name = "Search results, twice the size", widthDp = 412, heightDp = 3400, device = COARSE, showBackground = true, fontScale = 2f)
+@Preview(name = "Search results, twice the size", widthDp = 206, heightDp = 1700, device = COARSE, showBackground = true, fontScale = 2f)
 @Preview(name = "Search results, at night", widthDp = 412, heightDp = 1300, showBackground = true, uiMode = NIGHT)
 @Preview(name = "Search results, on a tablet", widthDp = 1280, heightDp = 800, device = BIG, showBackground = true)
 @Preview(name = "Search results, on a tablet, at night", widthDp = 1280, heightDp = 800, device = BIG, showBackground = true, uiMode = NIGHT)
@@ -517,7 +517,7 @@ fun ResultsPhotoPreview() = Frame(Tab.Discover) {
 
 @PreviewTest
 @Preview(name = "Search filters", widthDp = 412, heightDp = 2600, showBackground = true)
-@Preview(name = "Search filters, twice the size", widthDp = 412, heightDp = 4900, device = COARSE, showBackground = true, fontScale = 2f)
+@Preview(name = "Search filters, twice the size", widthDp = 206, heightDp = 2450, device = COARSE, showBackground = true, fontScale = 2f)
 @Preview(name = "Search filters, at night", widthDp = 412, heightDp = 1500, showBackground = true, uiMode = NIGHT)
 @Composable
 fun FiltersPreview() = Frame(Tab.Discover) {
@@ -595,7 +595,7 @@ fun ListingPhotosPreview() = Frame(Tab.Discover) {
 @Preview(name = "Photos, full screen", widthDp = 412, heightDp = 915, showBackground = true)
 @Preview(name = "Photos, full screen, on a tablet", widthDp = 1280, heightDp = 800, device = BIG, showBackground = true)
 @Composable
-fun PhotosPreview() = TyrebiterTheme {
+fun PhotosPreview() = Drawn {
     WithPhotos {
         BoxWithConstraints { PhotoPages(List(9) { "https://tyrebiter.invalid/$it.jpg" }, rememberPagerState(2) { 9 }, maxWidth >= Layouts.side, {}) }
     }
@@ -603,7 +603,7 @@ fun PhotosPreview() = TyrebiterTheme {
 
 @PreviewTest
 @Preview(name = "Listing, asking price", widthDp = 412, heightDp = 3000, showBackground = true)
-@Preview(name = "Listing, asking price, twice the size", widthDp = 412, heightDp = 5600, device = COARSE, showBackground = true, fontScale = 2f)
+@Preview(name = "Listing, asking price, twice the size", widthDp = 206, heightDp = 2800, device = COARSE, showBackground = true, fontScale = 2f)
 @Composable
 fun AskingPreview() = Frame(Tab.Discover, members, me()) {
     // the same listing put up with an asking price (migration 64): contacted, not bid on
@@ -650,7 +650,7 @@ fun ListingChatPreview() = Frame(Tab.Discover, members, me()) {
  */
 @PreviewTest
 @Preview(name = "Chat with a business", widthDp = 412, heightDp = 1300, showBackground = true)
-@Preview(name = "Chat with a business, twice the size", widthDp = 412, heightDp = 2500, device = COARSE, showBackground = true, fontScale = 2f)
+@Preview(name = "Chat with a business, twice the size", widthDp = 206, heightDp = 1250, device = COARSE, showBackground = true, fontScale = 2f)
 @Preview(name = "Chat with a business, at night", widthDp = 412, heightDp = 1300, showBackground = true, uiMode = NIGHT)
 @Preview(name = "Chat with a business, on a tablet", widthDp = 1280, heightDp = 800, device = BIG, showBackground = true)
 @Composable
@@ -662,7 +662,7 @@ fun ChatPreview() = Frame(Tab.Account, Instant.parse("2026-12-25T05:10:00Z"), me
 /** The same chat, its team's message reading like a known scam (migration 186): what it reads like, what to do, and the two answers; and once it's reported. */
 @PreviewTest
 @Preview(name = "Chat, a message that reads like a scam", widthDp = 412, heightDp = 1700, showBackground = true)
-@Preview(name = "Chat, a message that reads like a scam, twice the size", widthDp = 412, heightDp = 3200, device = COARSE, showBackground = true, fontScale = 2f)
+@Preview(name = "Chat, a message that reads like a scam, twice the size", widthDp = 206, heightDp = 1600, device = COARSE, showBackground = true, fontScale = 2f)
 @Preview(name = "Chat, a message that reads like a scam, at night", widthDp = 412, heightDp = 1700, showBackground = true, uiMode = NIGHT)
 @Composable
 fun ScamWarningPreview() = Frame(Tab.Account, Instant.parse("2026-12-25T05:10:00Z"), me(), on = listOf(Route.Account, Route.Chats, Route.Chat(1))) {
@@ -783,7 +783,7 @@ fun CounterOfferPreview() = Frame(Tab.Discover, members, me()) {
 
 @PreviewTest
 @Preview(name = "Listing, make an offer", widthDp = 412, heightDp = 1500, showBackground = true)
-@Preview(name = "Listing, make an offer, twice the size", widthDp = 412, heightDp = 2800, device = COARSE, showBackground = true, fontScale = 2f)
+@Preview(name = "Listing, make an offer, twice the size", widthDp = 206, heightDp = 1400, device = COARSE, showBackground = true, fontScale = 2f)
 @Composable
 fun MakeOfferPreview() = Frame(Tab.Discover, members) {
     // the same listing for someone who hasn't made one, logged out: that it takes offers
@@ -840,7 +840,7 @@ fun StolenPreview() = Frame(Tab.Discover, checking, me()) {
 /** The step an offer's made in (it opens over the listing): how much, how they'd get it, what it comes to and the rules. */
 @PreviewTest
 @Preview(name = "Make an offer, how much", widthDp = 412, heightDp = 1100, showBackground = true)
-@Preview(name = "Make an offer, how much, twice the size", widthDp = 412, heightDp = 2100, device = COARSE, showBackground = true, fontScale = 2f)
+@Preview(name = "Make an offer, how much, twice the size", widthDp = 206, heightDp = 1050, device = COARSE, showBackground = true, fontScale = 2f)
 @Composable
 fun MakeOfferStepPreview() = Frame(Tab.Discover, members, me()) {
     val listing = offersLot()
@@ -873,7 +873,7 @@ fun SpinHotspotsPreview() {
     // on (its pictures aren't fetched in a screenshot): the dots, the tow bar's card open (with its video), and the list
     val spin = TyrebiterApi.parseListing(fixture("lot-spots.json")).bundle.spin!!
     val words = shared.words.spots
-    TyrebiterTheme {
+    Drawn {
         OnBlack {
             Box(Modifier.align(Alignment.Center).fillMaxWidth().aspectRatio(spin.width.toFloat() / spin.height).background(Color(0xFF1F1F22))) {
                 SpotDots(spin.spots.mapIndexedNotNull { n, s -> Spots.at(s, 18, spin.frames)?.let { (x, y) -> SpotPlaced(s, n + 1, x, y) } }, 41, {})
@@ -900,7 +900,7 @@ fun VideoPreview() = Frame(Tab.Discover, members, me()) {
 /** The first step (register section 105): her title typed, the two things it could be, and the ute picked with the list folded away. */
 @PreviewTest
 @Preview(name = "List an item, every category", widthDp = 412, heightDp = 1300, showBackground = true)
-@Preview(name = "List an item, every category, twice the size", widthDp = 412, heightDp = 2500, device = COARSE, showBackground = true, fontScale = 2f)
+@Preview(name = "List an item, every category, twice the size", widthDp = 206, heightDp = 1250, device = COARSE, showBackground = true, fontScale = 2f)
 @Preview(name = "List an item, every category, at night", widthDp = 412, heightDp = 1300, showBackground = true, uiMode = NIGHT)
 @Composable
 fun CategoriesPreview() = Frame(Tab.Account, members, me()) {
@@ -935,7 +935,7 @@ fun TitleIdeasPreview() = Frame(Tab.Account, members, me(), on = listOf(Route.Ac
 
 @PreviewTest
 @Preview(name = "List an item, photos and video", widthDp = 412, heightDp = 1100, showBackground = true)
-@Preview(name = "List an item, photos and video, twice the size", widthDp = 412, heightDp = 2100, device = COARSE, showBackground = true, fontScale = 2f)
+@Preview(name = "List an item, photos and video, twice the size", widthDp = 206, heightDp = 1050, device = COARSE, showBackground = true, fontScale = 2f)
 @Composable
 fun ListItemVideoPreview() = Frame(Tab.Account, members, me()) {
     // her ute's photos step with a video added (migration 124): it's opened on YouTube or taken off from here
@@ -976,7 +976,7 @@ private fun Bidding(scroll: ScrollState) = Frame(Tab.Discover, members, me()) {
 
 @PreviewTest
 @Preview(name = "Listing, bidding", widthDp = 412, heightDp = 3000, showBackground = true)
-@Preview(name = "Listing, bidding, twice the size", widthDp = 412, heightDp = 5600, device = COARSE, showBackground = true, fontScale = 2f)
+@Preview(name = "Listing, bidding, twice the size", widthDp = 206, heightDp = 2800, device = COARSE, showBackground = true, fontScale = 2f)
 @Preview(name = "Listing, bidding, at night", widthDp = 412, heightDp = 1700, showBackground = true, uiMode = NIGHT)
 @Composable
 fun BiddingPreview() = Bidding(rememberScrollState())
@@ -984,7 +984,7 @@ fun BiddingPreview() = Bidding(rememberScrollState())
 /** The steps before a bid is placed (each opens over the listing): a bid, all of which goes in, and an auto-bid. */
 @PreviewTest
 @Preview(name = "Confirm a bid", widthDp = 412, heightDp = 1500, showBackground = true)
-@Preview(name = "Confirm a bid, twice the size", widthDp = 412, heightDp = 2800, device = COARSE, showBackground = true, fontScale = 2f)
+@Preview(name = "Confirm a bid, twice the size", widthDp = 206, heightDp = 1400, device = COARSE, showBackground = true, fontScale = 2f)
 @Composable
 fun ConfirmBidPreview() = Frame(Tab.Discover, members, me()) {
     val buy = shared.words.buy
@@ -1012,7 +1012,7 @@ fun ConfirmBidNightPreview() = Frame(Tab.Discover, members, me()) {
 
 @PreviewTest
 @Preview(name = "Listing, the seller and questions", widthDp = 412, heightDp = 2000, showBackground = true)
-@Preview(name = "Listing, the seller and questions, twice the size", widthDp = 412, heightDp = 3800, device = COARSE, showBackground = true, fontScale = 2f)
+@Preview(name = "Listing, the seller and questions, twice the size", widthDp = 206, heightDp = 1900, device = COARSE, showBackground = true, fontScale = 2f)
 @Composable
 fun QuestionsPreview() = Bidding(rememberScrollState(Int.MAX_VALUE))
 
@@ -1038,7 +1038,7 @@ fun RecentlyViewedPreview() = Frame(Tab.Account, now = members, member = me(), o
 
 @PreviewTest
 @Preview(name = "Purchase, to pay", widthDp = 412, heightDp = 1400, showBackground = true)
-@Preview(name = "Purchase, to pay, twice the size", widthDp = 412, heightDp = 2700, device = COARSE, showBackground = true, fontScale = 2f)
+@Preview(name = "Purchase, to pay, twice the size", widthDp = 206, heightDp = 1350, device = COARSE, showBackground = true, fontScale = 2f)
 @Preview(name = "Purchase, to pay, at night", widthDp = 412, heightDp = 1400, showBackground = true, uiMode = NIGHT)
 @Preview(name = "Purchase, to pay, on a tablet", widthDp = 1280, heightDp = 900, device = BIG, showBackground = true)
 @Composable
@@ -1055,7 +1055,7 @@ fun PurchasePaidPreview() = Frame(Tab.Account, members, me()) {
 
 @PreviewTest
 @Preview(name = "Purchase, shipping", widthDp = 412, heightDp = 1600, showBackground = true)
-@Preview(name = "Purchase, shipping, twice the size", widthDp = 412, heightDp = 3000, device = COARSE, showBackground = true, fontScale = 2f)
+@Preview(name = "Purchase, shipping, twice the size", widthDp = 206, heightDp = 1500, device = COARSE, showBackground = true, fontScale = 2f)
 @Composable
 fun PurchaseShippingPreview() = Frame(Tab.Account, members, me()) {
     // three by courier (migration 90, the reference site's shipping): the way chosen, $25 each, where it's going, and the total
@@ -1112,7 +1112,7 @@ fun WatchlistsPreview() = Frame(Tab.Watchlists) {
 
 @PreviewTest
 @Preview(name = "Sign in", widthDp = 412, heightDp = 915, showBackground = true)
-@Preview(name = "Sign in, twice the size", widthDp = 412, heightDp = 1700, device = COARSE, showBackground = true, fontScale = 2f)
+@Preview(name = "Sign in, twice the size", widthDp = 206, heightDp = 850, device = COARSE, showBackground = true, fontScale = 2f)
 @Composable
 fun SignInPreview() = Frame(Tab.Account) {
     SignInForm(shared, "", {}, { _, _ -> }, {})
@@ -1124,12 +1124,12 @@ fun SignInPreview() = Frame(Tab.Account) {
 @Composable
 fun LogInTabletPreview() {
     val session = remember { MemberSession(api) }
-    CompositionLocalProvider(LocalMember provides session) { TyrebiterTheme { AuthFlow(Route.SignIn, shared, nav, {}) {} } }
+    CompositionLocalProvider(LocalMember provides session) { Drawn { AuthFlow(Route.SignIn, shared, nav, {}) {} } }
 }
 
 @PreviewTest
 @Preview(name = "Join", widthDp = 412, heightDp = 1200, showBackground = true)
-@Preview(name = "Join, twice the size", widthDp = 412, heightDp = 2300, device = COARSE, showBackground = true, fontScale = 2f)
+@Preview(name = "Join, twice the size", widthDp = 206, heightDp = 1150, device = COARSE, showBackground = true, fontScale = 2f)
 @Preview(name = "Join, at night", widthDp = 412, heightDp = 1200, showBackground = true, uiMode = NIGHT)
 @Composable
 fun JoinPreview() = Frame(Tab.Account) {
@@ -1138,7 +1138,7 @@ fun JoinPreview() = Frame(Tab.Account) {
 
 @PreviewTest
 @Preview(name = "Your details", widthDp = 412, heightDp = 2600, showBackground = true)
-@Preview(name = "Your details, twice the size", widthDp = 412, heightDp = 4900, device = COARSE, showBackground = true, fontScale = 2f)
+@Preview(name = "Your details, twice the size", widthDp = 206, heightDp = 2450, device = COARSE, showBackground = true, fontScale = 2f)
 @Preview(name = "Your details, at night", widthDp = 412, heightDp = 2600, showBackground = true, uiMode = NIGHT)
 @Composable
 fun DetailsPreview() = Frame(Tab.Account, members, me()) {
@@ -1147,7 +1147,7 @@ fun DetailsPreview() = Frame(Tab.Account, members, me()) {
 
 @PreviewTest
 @Preview(name = "My Tyrebiter", widthDp = 412, heightDp = 2100, showBackground = true)
-@Preview(name = "My Tyrebiter, twice the size", widthDp = 412, heightDp = 4000, device = COARSE, showBackground = true, fontScale = 2f)
+@Preview(name = "My Tyrebiter, twice the size", widthDp = 206, heightDp = 2000, device = COARSE, showBackground = true, fontScale = 2f)
 @Preview(name = "My Tyrebiter, at night", widthDp = 412, heightDp = 2100, showBackground = true, uiMode = NIGHT)
 @Preview(name = "My Tyrebiter, on a tablet", widthDp = 1280, heightDp = 960, device = BIG, showBackground = true)
 @Composable
@@ -1163,7 +1163,7 @@ fun MyTyrebiterPreview() {
 
 @PreviewTest
 @Preview(name = "Watchlist", widthDp = 412, heightDp = 2300, showBackground = true)
-@Preview(name = "Watchlist, twice the size", widthDp = 412, heightDp = 4400, device = COARSE, showBackground = true, fontScale = 2f)
+@Preview(name = "Watchlist, twice the size", widthDp = 206, heightDp = 2200, device = COARSE, showBackground = true, fontScale = 2f)
 @Preview(name = "Watchlist, at night", widthDp = 412, heightDp = 1400, showBackground = true, uiMode = NIGHT)
 @Preview(name = "Watchlist, on a tablet", widthDp = 1280, heightDp = 1000, device = BIG, showBackground = true)
 @Composable
@@ -1176,7 +1176,7 @@ fun WatchlistPreview() {
 
 @PreviewTest
 @Preview(name = "Notifications", widthDp = 412, heightDp = 1100, showBackground = true)
-@Preview(name = "Notifications, twice the size", widthDp = 412, heightDp = 2100, device = COARSE, showBackground = true, fontScale = 2f)
+@Preview(name = "Notifications, twice the size", widthDp = 206, heightDp = 1050, device = COARSE, showBackground = true, fontScale = 2f)
 @Preview(name = "Notifications, at night", widthDp = 412, heightDp = 1100, showBackground = true, uiMode = NIGHT)
 @Composable
 fun NotificationsPreview() = Frame(Tab.Notifications, members, me()) {
@@ -1185,7 +1185,7 @@ fun NotificationsPreview() = Frame(Tab.Notifications, members, me()) {
 
 @PreviewTest
 @Preview(name = "Balance", widthDp = 412, heightDp = 3000, showBackground = true)
-@Preview(name = "Balance, twice the size", widthDp = 412, heightDp = 5600, device = COARSE, showBackground = true, fontScale = 2f)
+@Preview(name = "Balance, twice the size", widthDp = 206, heightDp = 2800, device = COARSE, showBackground = true, fontScale = 2f)
 @Preview(name = "Balance, at night", widthDp = 412, heightDp = 3000, showBackground = true, uiMode = NIGHT)
 @Preview(name = "Balance, on a tablet", widthDp = 1280, heightDp = 800, device = BIG, showBackground = true)
 @Composable
@@ -1208,7 +1208,7 @@ private fun cardsDown(): Me = me().let { m ->
 /** Tia's saved cards (migration 132), as the API answered (tests/fixtures/api/cards.json): one in date, one expiring, one expired, its removal asked on the screen. */
 @PreviewTest
 @Preview(name = "Saved cards", widthDp = 412, heightDp = 1500, showBackground = true)
-@Preview(name = "Saved cards, twice the size", widthDp = 412, heightDp = 2800, device = COARSE, showBackground = true, fontScale = 2f)
+@Preview(name = "Saved cards, twice the size", widthDp = 206, heightDp = 1400, device = COARSE, showBackground = true, fontScale = 2f)
 @Composable
 fun SavedCardsPreview() = Frame(Tab.Account, members, me()) {
     val mine = TyrebiterApi.json.decodeFromString(SavedCards.serializer(), fixture("cards.json"))
@@ -1295,7 +1295,7 @@ fun ListItemOnApplicationPreview() = Listing("price", business = true, ways = li
 
 @PreviewTest
 @Preview(name = "List an item, asking price", widthDp = 412, heightDp = 1000, showBackground = true)
-@Preview(name = "List an item, asking price, twice the size", widthDp = 412, heightDp = 1900, device = COARSE, showBackground = true, fontScale = 2f)
+@Preview(name = "List an item, asking price, twice the size", widthDp = 206, heightDp = 950, device = COARSE, showBackground = true, fontScale = 2f)
 @Composable
 fun ListItemPricePreview() = Listing("price")
 
@@ -1334,7 +1334,7 @@ fun ListItemPriceTestPreview() = Listing(
 /** A business's listing fee with every way to pay it (migrations 82 and 132; tests/fixtures/api/plan-account.json): on its monthly account, from a balance that's short, with either saved card or with a new one. */
 @PreviewTest
 @Preview(name = "List an item, how to pay", widthDp = 412, heightDp = 2000, showBackground = true)
-@Preview(name = "List an item, how to pay, twice the size", widthDp = 412, heightDp = 3800, device = COARSE, showBackground = true, fontScale = 2f)
+@Preview(name = "List an item, how to pay, twice the size", widthDp = 206, heightDp = 1900, device = COARSE, showBackground = true, fontScale = 2f)
 @Preview(name = "List an item, how to pay, at night", widthDp = 412, heightDp = 2000, showBackground = true, uiMode = NIGHT)
 @Composable
 fun ListItemPayPreview() = Listing("confirm", planViewOf(TyrebiterApi.json.decodeFromString(PlanAnswer.serializer(), fixture("plan-account.json"))), business = true)
@@ -1438,7 +1438,7 @@ fun ShippingTemplatePreview() = Frame(Tab.Account, members, me()) {
 /** Filing a dispute report (migration 96; tests/fixtures/api/dispute-form.json): what's wrong, why some can't be chosen yet, what's happened, and two pictures. */
 @PreviewTest
 @Preview(name = "File a dispute report", widthDp = 412, heightDp = 1900, showBackground = true)
-@Preview(name = "File a dispute report, twice the size", widthDp = 412, heightDp = 3600, device = COARSE, showBackground = true, fontScale = 2f)
+@Preview(name = "File a dispute report, twice the size", widthDp = 206, heightDp = 1800, device = COARSE, showBackground = true, fontScale = 2f)
 @Preview(name = "File a dispute report, at night", widthDp = 412, heightDp = 1900, showBackground = true, uiMode = NIGHT)
 @Composable
 fun FileDisputePreview() = Frame(Tab.Account, reporting, me()) {
@@ -1514,7 +1514,7 @@ private fun asked(): List<SellerQuestion> = TyrebiterApi.json.parseToJsonElement
 
 @PreviewTest
 @Preview(name = "My listings", widthDp = 412, heightDp = 1500, showBackground = true)
-@Preview(name = "My listings, twice the size", widthDp = 412, heightDp = 2800, device = COARSE, showBackground = true, fontScale = 2f)
+@Preview(name = "My listings, twice the size", widthDp = 206, heightDp = 1400, device = COARSE, showBackground = true, fontScale = 2f)
 @Preview(name = "My listings, on a tablet", widthDp = 1280, heightDp = 900, device = BIG, showBackground = true)
 @Composable
 fun MyListingsPreview() = Frame(Tab.Account, members, me(), on = listOf(Route.Account, Route.MyListings())) {
@@ -1524,7 +1524,7 @@ fun MyListingsPreview() = Frame(Tab.Account, members, me(), on = listOf(Route.Ac
 
 @PreviewTest
 @Preview(name = "My listing, live auction", widthDp = 412, heightDp = 2000, showBackground = true)
-@Preview(name = "My listing, live auction, twice the size", widthDp = 412, heightDp = 3800, device = COARSE, showBackground = true, fontScale = 2f)
+@Preview(name = "My listing, live auction, twice the size", widthDp = 206, heightDp = 1900, device = COARSE, showBackground = true, fontScale = 2f)
 @Composable
 fun MyListingLivePreview() = Frame(Tab.Account, members, me()) {
     val live = mine().first { it.id == 10717L }
@@ -1533,7 +1533,7 @@ fun MyListingLivePreview() = Frame(Tab.Account, members, me()) {
 
 @PreviewTest
 @Preview(name = "My listing, sold", widthDp = 412, heightDp = 1600, showBackground = true)
-@Preview(name = "My listing, sold, twice the size", widthDp = 412, heightDp = 3000, device = COARSE, showBackground = true, fontScale = 2f)
+@Preview(name = "My listing, sold, twice the size", widthDp = 206, heightDp = 1500, device = COARSE, showBackground = true, fontScale = 2f)
 @Preview(name = "My listing, sold, at night", widthDp = 412, heightDp = 1600, showBackground = true, uiMode = NIGHT)
 @Composable
 fun MyListingSoldPreview() = Frame(Tab.Account, members, me()) {
@@ -1605,7 +1605,7 @@ fun InspectionsPreview() = Frame(Tab.Discover, checking) {
 /** The workshops near Toowoomba, nearest first, and a company that books one online. */
 @PreviewTest
 @Preview(name = "Find a mechanic", widthDp = 412, heightDp = 1900, showBackground = true)
-@Preview(name = "Find a mechanic, twice the size", widthDp = 412, heightDp = 3600, device = COARSE, showBackground = true, fontScale = 2f)
+@Preview(name = "Find a mechanic, twice the size", widthDp = 206, heightDp = 1800, device = COARSE, showBackground = true, fontScale = 2f)
 @Composable
 fun MechanicsPreview() = Frame(Tab.Discover, checking) {
     val found = TyrebiterApi.json.decodeFromString(Workshops.serializer(), fixture("mechanics.json"))
@@ -1632,7 +1632,7 @@ private fun ValueModel.worthIt(buying: Boolean = false) {
 /** Value my car (migration 161): what it is, what ones like it sold for, starting a listing with it, and what changes it. */
 @PreviewTest
 @Preview(name = "Value my car", widthDp = 412, heightDp = 2700, showBackground = true)
-@Preview(name = "Value my car, twice the size", widthDp = 412, heightDp = 5100, device = COARSE, showBackground = true, fontScale = 2f)
+@Preview(name = "Value my car, twice the size", widthDp = 206, heightDp = 2550, device = COARSE, showBackground = true, fontScale = 2f)
 @Preview(name = "Value my car, at night", widthDp = 412, heightDp = 1700, showBackground = true, uiMode = NIGHT)
 @Preview(name = "Value my car, on a tablet", widthDp = 1280, heightDp = 1100, device = BIG, showBackground = true)
 @Composable
@@ -1738,7 +1738,7 @@ fun StoresPreview() = Frame(Tab.Discover, shopping) {
 
 @PreviewTest
 @Preview(name = "A store", widthDp = 412, heightDp = 3400, showBackground = true)
-@Preview(name = "A store, twice the size", widthDp = 412, heightDp = 5600, device = COARSE, showBackground = true, fontScale = 2f)
+@Preview(name = "A store, twice the size", widthDp = 206, heightDp = 2800, device = COARSE, showBackground = true, fontScale = 2f)
 @Preview(name = "A store, at night", widthDp = 412, heightDp = 2150, showBackground = true, uiMode = NIGHT)
 @Preview(name = "A store, on a tablet", widthDp = 1280, heightDp = 1700, device = BIG, showBackground = true)
 @Composable
@@ -1748,7 +1748,7 @@ fun StorePreview() = Frame(Tab.Discover, shopping) {
 
 @PreviewTest
 @Preview(name = "Compare", widthDp = 412, heightDp = 1400, showBackground = true)
-@Preview(name = "Compare, twice the size", widthDp = 412, heightDp = 2700, device = COARSE, showBackground = true, fontScale = 2f)
+@Preview(name = "Compare, twice the size", widthDp = 206, heightDp = 1350, device = COARSE, showBackground = true, fontScale = 2f)
 @Preview(name = "Compare, on a tablet", widthDp = 1280, heightDp = 900, device = BIG, showBackground = true)
 @Composable
 fun ComparePreview() = Frame(Tab.Discover, shopping) {
@@ -1767,7 +1767,7 @@ fun TermsPreview() = Frame(Tab.Account, shopping) {
 
 @PreviewTest
 @Preview(name = "Help", widthDp = 412, heightDp = 2200, showBackground = true)
-@Preview(name = "Help, twice the size", widthDp = 412, heightDp = 4200, device = COARSE, showBackground = true, fontScale = 2f)
+@Preview(name = "Help, twice the size", widthDp = 206, heightDp = 2100, device = COARSE, showBackground = true, fontScale = 2f)
 @Preview(name = "Help, at night", widthDp = 412, heightDp = 1300, showBackground = true, uiMode = NIGHT)
 @Preview(name = "Help, on a tablet", widthDp = 1280, heightDp = 800, device = BIG, showBackground = true)
 @Composable
@@ -1782,7 +1782,7 @@ private fun financeLot() = TyrebiterApi.parseListing(fixture("lot-finance.json")
 
 @PreviewTest
 @Preview(name = "Finance", widthDp = 412, heightDp = 3400, showBackground = true)
-@Preview(name = "Finance, twice the size", widthDp = 412, heightDp = 5600, device = COARSE, showBackground = true, fontScale = 2f)
+@Preview(name = "Finance, twice the size", widthDp = 206, heightDp = 2800, device = COARSE, showBackground = true, fontScale = 2f)
 @Preview(name = "Finance, at night", widthDp = 412, heightDp = 1700, showBackground = true, uiMode = NIGHT)
 @Composable
 fun FinancePreview() = Frame(Tab.Discover, shopping) {
@@ -1846,7 +1846,7 @@ fun SecurityPreview() = Frame(Tab.Account, shopping, me()) {
 fun FreshCheckPreview() {
     val session = remember { MemberSession(api).also { it.show(me()) } }
     CompositionLocalProvider(LocalMember provides session) {
-        TyrebiterTheme {
+        Drawn {
             Raised {
                 SheetPage("${shared.words.label("checkTitle")}.", {}) {
                     FreshCheckBody(SecondStepCheck("t1", listOf("sms", "recovery"), "•••• ••• 678", "whatsapp", listOf("whatsapp", "sms")), null, shared, {}, {}) {}
@@ -2012,7 +2012,7 @@ fun DealerSpinPreview() = Frame(Tab.Account, spinning, dealer(), on = listOf(Rou
 @PreviewTest
 @Preview(name = "Take a spin, how it works", widthDp = 412, heightDp = 860, showBackground = true)
 @Composable
-fun SpinHowPreview() = TyrebiterTheme {
+fun SpinHowPreview() = Drawn {
     SpinHow(SpinOf(10720, "2019 Toyota HiLux SR5", null), shared.words.spinMake, true, true, false, {}, allowed = false, refused = false, {}, {}, {})
 }
 
@@ -2036,7 +2036,7 @@ private fun walked(round: Double, tilt: Double = 0.0, side: Boolean = true): Spi
 }
 
 @Composable
-private fun OverTheCamera(taker: SpinTaker) = TyrebiterTheme {
+private fun OverTheCamera(taker: SpinTaker) = Drawn {
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         Image(remember { spinPicture(12) }, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
         SpinOverlay(taker, true, 0.5f, false, {}, false, shared.words.spinMake) {}
@@ -2075,7 +2075,7 @@ fun SpinUprightPreview() = OverTheCamera(remember { walked(0.0, side = false) })
 @Preview(name = "Take a spin, look at it", widthDp = 412, heightDp = 860, showBackground = true)
 @Preview(name = "Take a spin, look at it, on a phone on its side", widthDp = 860, heightDp = 400, showBackground = true)
 @Composable
-fun SpinLookPreview() = TyrebiterTheme {
+fun SpinLookPreview() = Drawn {
     WithSpin {
         SpinLook(List(36) { File("/tmp/$it.jpg") }, SpinOf(10720, "2019 Toyota HiLux SR5", null), false, true, shared, false, null, {}, {}, {})
     }
@@ -2112,7 +2112,7 @@ fun SpotsEditorPreview() = Frame(Tab.Account, spinning, dealer(), on = listOf(Ro
 @PreviewTest
 @Preview(name = "The inside, how to take it", widthDp = 412, heightDp = 900, showBackground = true)
 @Composable
-fun InsideHowPreview() = TyrebiterTheme { InsideHow("2019 Toyota HiLux SR5", false, null, shared, {}, {}) }
+fun InsideHowPreview() = Drawn { InsideHow("2019 Toyota HiLux SR5", false, null, shared, {}, {}) }
 
 /** Reviews & advice has something to read, and the New Car Showroom is ours (migration 168): both are in the menus. */
 private val showing = AppConfig(reading = true, showroom = Showroom.Ours, vehicle = AppConfig.Vehicle(report = 24.95, inspections = true, mechanics = true))

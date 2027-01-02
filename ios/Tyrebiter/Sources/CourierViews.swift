@@ -45,7 +45,7 @@ private struct PlaceFields: View {
         let w = app.words.courier?.form ?? WordSet()
         VStack(alignment: .leading, spacing: 12) {
             FieldBox(label: w["suburb"], text: $party.suburb, kind: .suburb)
-            HStack(alignment: .top, spacing: 10) {
+            Beside(.top, under: 14) {
                 PickBox(label: w["state"], options: (app.words.sell?.states ?? []).map { FilterOption(value: $0, label: $0) }, selected: party.state, none: w["state"]) { party.state = $0 }
                 FieldBox(label: w["postcode"], text: $party.postcode, kind: .postcode)
                     .onChange(of: party.postcode) { _, now in if now.count > 4 { party.postcode = String(now.prefix(4)) } }
@@ -80,6 +80,7 @@ struct CourierAsk {
 /// prices, and the ways to put them on the listing or template, which stay the seller's to change.
 struct CourierEstimateBox: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.bigWords) private var big
     @Environment(MemberSession.self) private var member
     let ask: CourierAsk
     /// Prices that have been asked for already, opened out (a picture's).
@@ -160,10 +161,24 @@ struct CourierEstimateBox: View {
         let w = c.estimate
         Text(c.asked(e)).font(Txt.small).foregroundStyle(Palette.muted)
         VStack(spacing: 0) {
-            line(w.list("columns"), font: Txt.small, colour: Palette.muted)
+            let columns = w.list("columns")
+            if !big { line(columns, font: Txt.small, colour: Palette.muted) }
             ForEach(e.states, id: \.state) { s in
+                let cells = [c.state(s.state), c.cell(s, regional: false), c.cell(s, regional: true)]
                 Divider()
-                line([c.state(s.state), c.cell(s, regional: false), c.cell(s, regional: true)], font: Txt.muted, colour: Palette.ink)
+                if !big {
+                    line(cells, font: Txt.muted, colour: Palette.ink)
+                } else {
+                    // for somebody whose words are big, each price on a line of its own with what it's for
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(cells[0]).font(Txt.label)
+                        ForEach(1..<cells.count, id: \.self) { n in Text("\(n < columns.count ? columns[n] : ""): \(cells[n])").font(Txt.muted) }
+                    }
+                    .foregroundStyle(Palette.ink)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 8)
+                    .accessibilityElement(children: .combine)
+                }
             }
         }
         ForEach(e.choices) { way in
@@ -360,9 +375,9 @@ struct CouriersView: View {
             VStack(alignment: .leading, spacing: 14) {
                 Divider()
                 VStack(alignment: .leading, spacing: 6) {
-                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Ends(.firstTextBaseline, under: 0) {
                         Text(b.contents).font(Txt.strong).foregroundStyle(Palette.ink)
-                        Spacer(minLength: 0)
+                    } second: {
                         if let price = b.price { Text(Words.moneyAuto(price)).font(Txt.strong).foregroundStyle(Palette.ink) }
                     }
                     Text("\(b.route), \(b.carrier)").font(Txt.small).foregroundStyle(Palette.muted)
@@ -472,12 +487,12 @@ struct CourierView: View {
             .accessibilityIdentifier("courier-now")
 
             if ["booked", "collected", "delivered"].contains(b.status) {
-                HStack(alignment: .center, spacing: 12) {
+                Ends {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(w["tracking"]).font(Txt.small).foregroundStyle(Palette.muted)
                         Text(b.number ?? w["noTracking"]).font(b.number == nil ? Txt.body : Txt.title).foregroundStyle(Palette.ink).textSelection(.enabled)
                     }
-                    Spacer(minLength: 0)
+                } second: {
                     if let number = b.number { CopyButton(value: number, label: w["tracking"]) }
                 }
             }

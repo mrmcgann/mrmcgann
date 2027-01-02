@@ -10,11 +10,13 @@ struct RootView: View {
     /// The window's own size, whatever it's in: the app lays itself out by it (`AppWindow`), never by the device.
     @State private var size = CGSize(width: 390, height: 844)
 
-    private var window: AppWindow { AppWindow(width: size.width, height: size.height) }
+    @Environment(\.dynamicTypeSize) private var words
+
+    private var window: AppWindow { AppWindow(width: size.width, height: size.height, words: words.times) }
 
     var body: some View {
         if app.mustUpdate {
-            UpdateView()
+            UpdateView().environment(\.appWindow, window)
         } else {
             VStack(spacing: 0) {
                 // Tyrebiter can't be reached, they're offline, or what's on the screen isn't new
@@ -49,7 +51,7 @@ struct RootView: View {
         }
         .onOpenURL { nav.open(link: $0) }
         .sheet(item: $nav.sheet) { sheet in
-            AuthFlow(start: sheet).asksAboutSharing(true)
+            AuthFlow(start: sheet).asksAboutSharing(true).environment(\.appWindow, window)
         }
     }
 

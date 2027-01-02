@@ -55,9 +55,9 @@ struct PurchasesView: View {
     private func row(_ p: PurchaseItem) -> some View {
         let tag = p.tag
         return VStack(alignment: .leading, spacing: 6) {
-            HStack {
+            Ends {
                 Text(p.ref).font(Txt.strong).foregroundStyle(Palette.ink)
-                Spacer()
+            } second: {
                 TagView(label: tag.text, colour: Palette.tone(tag.tone), ink: Palette.onTone(tag.tone))
             }
             Text(p.what).font(Txt.title).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
@@ -275,11 +275,13 @@ struct PurchaseView: View {
     }
 
     private func payRow(_ label: String, _ value: String) -> some View {
-        HStack(spacing: 8) {
+        Ends(under: 2) {
             Text(label).font(Txt.muted).foregroundStyle(Palette.muted)
-            Spacer(minLength: 8)
-            Text(value).font(Txt.strong).foregroundStyle(Palette.ink).textSelection(.enabled)
-            CopyButton(value: value, label: label)
+        } second: {
+            Beside(gap: 8, under: 6) {
+                Text(value).font(Txt.strong).foregroundStyle(Palette.ink).textSelection(.enabled)
+                CopyButton(value: value, label: label)
+            }
         }
         .padding(.vertical, 10)
         .overlay(alignment: .bottom) { Divider() }
@@ -426,7 +428,7 @@ struct FeedbackBox: View {
                 if let r = t.reply {
                     Text("Your reply: \(r)").font(Txt.muted).foregroundStyle(Palette.muted)
                 } else {
-                    HStack(spacing: 8) {
+                    Beside(gap: 8) {
                         TextField("Reply (once, and anyone can read it)", text: $reply)
                             .font(Txt.body)
                             .padding(.horizontal, 14).frame(minHeight: 46)

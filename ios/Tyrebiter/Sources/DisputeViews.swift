@@ -470,11 +470,12 @@ private struct Writing: View {
                 }
             }
             if room > 0 {
-                HStack(spacing: 10) {
+                Beside {
                     PhotosPicker(selection: $picked, maxSelectionCount: room, matching: .images) { [choose] in
                         Text(choose).font(Txt.strong).foregroundStyle(Palette.ink)
+                            .padding(.horizontal, 12).padding(.vertical, 8)
                             .frame(maxWidth: .infinity, minHeight: 52)
-                            .soft(in: Capsule())
+                            .soft(in: PillShape())
                     }
                     if UIImagePickerController.isSourceTypeAvailable(.camera) {
                         PillButton(title: app.words.sell?.photos["camera"] ?? "", kind: .soft, icon: .camera, wide: true) { camera = true }

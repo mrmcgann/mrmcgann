@@ -163,14 +163,14 @@ struct MyListingRow: View {
 
     var body: some View {
         let st = w?.status(of: listing) ?? StatusWords(label: listing.status, colour: "panel")
-        HStack(spacing: 14) {
+        Beside(gap: 14) {
             MyListingThumb(listing: listing)
                 .frame(width: 96, height: 72)
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             VStack(alignment: .leading, spacing: 5) {
                 Text(listing.title.isEmpty ? (app.shared.category(listing.category)?.label ?? "") : listing.title)
-                    .font(Txt.strong).foregroundStyle(Palette.ink).lineLimit(2).multilineTextAlignment(.leading)
-                Text(line).font(Txt.small).foregroundStyle(Palette.muted).lineLimit(2)
+                    .font(Txt.strong).foregroundStyle(Palette.ink).lines(2).multilineTextAlignment(.leading)
+                Text(line).font(Txt.small).foregroundStyle(Palette.muted).lines(2)
                 TagView(label: st.label, colour: Palette.named(st.colour))
             }
             Spacer(minLength: 0)

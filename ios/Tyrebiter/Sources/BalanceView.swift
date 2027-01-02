@@ -39,12 +39,12 @@ struct PayBox: View {
         let check = app.words.balance?.check ?? []
         VStack(alignment: .leading, spacing: 10) {
             ForEach(rows) { r in
-                HStack(spacing: 10) {
+                Ends {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(r.k).font(Txt.small).foregroundStyle(Palette.muted)
                         Text(r.v).font(r.highlight ? Txt.jakarta("ExtraBold", 20, .title3) : Txt.strong).foregroundStyle(Palette.ink).textSelection(.enabled)
                     }
-                    Spacer(minLength: 8)
+                } second: {
                     CopyButton(value: r.copy, label: r.k)
                 }
                 .padding(12)
@@ -171,9 +171,9 @@ struct TopUpBox: View {
     }
 
     private func sumRow(_ k: String, _ v: String, strong: Bool = false) -> some View {
-        HStack {
+        Ends(under: 0) {
             Text(k).font(strong ? Txt.strong : Txt.muted).foregroundStyle(strong ? Palette.ink : Palette.muted)
-            Spacer()
+        } second: {
             Text(v).font(strong ? Txt.price : Txt.strong).foregroundStyle(Palette.ink)
         }
     }
@@ -488,13 +488,13 @@ struct BalanceView: View {
                     } else {
                         VStack(spacing: 0) {
                             ForEach(b.entries) { e in
-                                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                                Ends(.firstTextBaseline) {
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(app.words.balance?.entries[e.kind] ?? e.kind).font(Txt.strong).foregroundStyle(Palette.ink)
                                         Text([Words.day(e.at), e.note].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
                                             .font(Txt.small).foregroundStyle(Palette.muted)
                                     }
-                                    Spacer()
+                                } second: {
                                     Text(e.amount < 0 ? signed(e.amount) : "+" + Words.moneyAuto(e.amount)).font(Txt.strong)
                                         .foregroundStyle(e.amount < 0 ? Palette.badInk : Palette.okInk)
                                 }
@@ -522,12 +522,12 @@ struct BalanceView: View {
                         Text("You can withdraw once your balance is \(Words.moneyAuto(rules.leastWithdrawal)) or more.").font(Txt.muted).foregroundStyle(Palette.muted)
                     }
                     ForEach(b.withdrawals.filter { $0.status != "requested" }) { x in
-                        HStack {
+                        Ends {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(x.status == "paid" ? "Paid to your bank" : "Cancelled").font(Txt.strong).foregroundStyle(Palette.ink)
                                 Text("\(Words.day(x.paidAt ?? x.at)) · account \(x.account)").font(Txt.small).foregroundStyle(Palette.muted)
                             }
-                            Spacer()
+                        } second: {
                             Text(Words.moneyAuto(x.payout)).font(Txt.strong).foregroundStyle(Palette.ink)
                         }
                     }
@@ -550,7 +550,7 @@ struct BalanceView: View {
         return VStack(alignment: .leading, spacing: 12) {
             FieldBox(label: "Amount", text: $wAmount, kind: .decimal, placeholder: "Up to \(Words.moneyAuto(b.balance))")
             FieldBox(label: "Name on the account", text: $wName, kind: .name)
-            HStack(alignment: .top, spacing: 12) {
+            Beside(.top, gap: 12, under: 14) {
                 FieldBox(label: "BSB", text: $wBsb, kind: .number, placeholder: "000-000")
                 FieldBox(label: "Account number", text: $wAccount, kind: .number)
             }

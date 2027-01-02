@@ -119,7 +119,7 @@ struct InsideMakerView: View {
             if model.photo == nil {
                 InsideHow(title: listing.title, w: w, reading: model.reading, error: model.error, picked: $picked, close: close)
             } else {
-                Beside { height in
+                TwoParts { height in
                     PhotoBox(height: height) { InsidePane(inside: SpinInside(url: "", small: "", heading: 0), title: listing.title, looking: model.looking, bare: true) }
                         .clipShape(RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
                 } second: {

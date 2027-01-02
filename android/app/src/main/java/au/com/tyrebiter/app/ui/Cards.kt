@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -98,7 +99,10 @@ fun LotCard(shown: CardLot, shared: Shared, onOpen: (Long) -> Unit, modifier: Mo
             Stage(lot, shared, Modifier.fillMaxWidth().then(if (LocalAppWindow.current.side) Modifier.aspectRatio(1.5f) else Modifier.height(if (compact) 170.dp else 220.dp)).clip(RoundedCornerShape(Shape.card)))
             if (live) TimeChip(lot, Modifier.align(Alignment.TopStart).padding(12.dp))
             mark?.let { Tag(it, C.blueFill, Modifier.align(Alignment.TopEnd).padding(12.dp)) }
-            Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            FlowRow(
+                Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (featured) Tag(shared.words.featured, C.ink)
                     // the 360° tag (migration 88)
@@ -110,11 +114,11 @@ fun LotCard(shown: CardLot, shared: Shared, onOpen: (Long) -> Unit, modifier: Mo
         }
         Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             if (lot.place.isNotEmpty()) Text(place.uppercase(), style = T.eyebrow)
-            Text(lot.title, style = T.title.copy(fontSize = if (compact) 17.sp else 19.sp, lineHeight = if (compact) 21.sp else 23.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(lot.title, style = T.title.copy(fontSize = if (compact) 17.sp else 19.sp, lineHeight = if (compact) 21.sp else 23.sp), maxLines = lines(2), overflow = TextOverflow.Ellipsis)
             if (live && lot.cardSubtitle && !lot.subtitle.isNullOrBlank()) {
-                Text(lot.subtitle, style = T.body.copy(fontSize = 15.sp, color = C.ink2), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(lot.subtitle, style = T.body.copy(fontSize = 15.sp, color = C.ink2), maxLines = lines(1), overflow = TextOverflow.Ellipsis)
             }
-            Words.cardSpec(lot, shared)?.let { Text(it, style = T.small, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            Words.cardSpec(lot, shared)?.let { Text(it, style = T.small, maxLines = lines(1), overflow = TextOverflow.Ellipsis) }
             PriceRow(if (ask?.onApplication == true) "" else label, price)
             ask?.full?.let { PriceRow(shared.words.buy.priceWays["includingLabel"], it) }
             sale?.let { Text(it.was, style = T.small, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End) }
@@ -146,7 +150,7 @@ fun StoreTag(store: CardStore) {
                 modifier = Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)).background(Color.White).border(1.dp, C.line, RoundedCornerShape(8.dp)),
             )
         }
-        Text(store.name, style = T.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(store.name, style = T.label, maxLines = lines(1), overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -204,7 +208,7 @@ fun MiniCard(shown: CardLot, shared: Shared, onOpen: (Long) -> Unit, featured: B
     val price = if (buyNowOnly) Words.money(lot.buyNowPrice) else lot.priceText(shared.words.buy)
     val onApplication = lot.isAsking && lot.askingView(shared.words.buy).onApplication
     Column(
-        Modifier.width(220.dp).clickable(role = Role.Button) { onOpen(lot.id) }
+        Modifier.width(shelfCard(220.dp)).clickable(role = Role.Button) { onOpen(lot.id) }
             .semantics(mergeDescendants = true) {
                 contentDescription = if (lot.soldByOffer) "${lot.title}, ${lot.priceLabel.lowercase()}"
                 else if (onApplication) "${lot.title}, ${price.lowercase()}"
@@ -217,10 +221,10 @@ fun MiniCard(shown: CardLot, shared: Shared, onOpen: (Long) -> Unit, featured: B
             if (featured) Tag(shared.words.featured, C.ink, Modifier.padding(10.dp))
             if (lot.spin) Tag(shared.words.spin("tag"), C.ink, Modifier.align(Alignment.BottomStart).padding(10.dp))
         }
-        Text(lot.title, style = T.strong.copy(fontSize = 15.sp, lineHeight = 19.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(lot.title, style = T.strong.copy(fontSize = 15.sp, lineHeight = 19.sp), maxLines = lines(2), overflow = TextOverflow.Ellipsis)
         Text(price, style = T.price)
         val what = if (lot.isAsking) askingLabel else if (buyNowOnly) "Buy Now" else if (lot.soldByOffer) lot.priceLabel else if (bid) "${lot.bidCount} bid${if (lot.bidCount == 1) "" else "s"}" else "Starting price"
-        Text((if (onApplication) "" else "$what · ") + (lot.suburb ?: lot.state ?: ""), style = T.small, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text((if (onApplication) "" else "$what · ") + (lot.suburb ?: lot.state ?: ""), style = T.small, maxLines = lines(1), overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -233,7 +237,7 @@ fun MiniCard(shown: CardLot, shared: Shared, onOpen: (Long) -> Unit, featured: B
 fun CategoryTile(label: String, backdropKey: String, silhouette: String, live: Int?, fills: Boolean = false, wide: Boolean = false, onOpen: () -> Unit) {
     val ink = onBackdrop(backdropKey)
     Column(
-        (if (fills || wide) Modifier.fillMaxWidth() else Modifier.width(136.dp)).height(122.dp).clip(RoundedCornerShape(22.dp)).background(backdrop(backdropKey))
+        (if (fills || wide) Modifier.fillMaxWidth() else Modifier.width(136.dp * wordsReach)).height(122.dp * wordsReach).clip(RoundedCornerShape(22.dp)).background(backdrop(backdropKey))
             .clickable(role = Role.Button, onClick = onOpen)
             .semantics(mergeDescendants = true) { contentDescription = if (live == null) label else "$label, $live live" }
             .padding(horizontal = if (fills) 10.dp else 12.dp, vertical = 12.dp),
@@ -241,9 +245,9 @@ fun CategoryTile(label: String, backdropKey: String, silhouette: String, live: I
     ) {
         CarArt(silhouette, Modifier.fillMaxWidth().padding(horizontal = 2.dp).weight(1f))
         if (fills) {
-            Text(label, style = T.label.copy(color = ink), minLines = 2, maxLines = 2)
+            Text(label, style = T.label.copy(color = ink), minLines = 2, maxLines = lines(2))
         } else {
-            Text(label, style = T.title.copy(fontSize = 15.sp, lineHeight = 19.sp, color = ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(label, style = T.title.copy(fontSize = 15.sp, lineHeight = 19.sp, color = ink), maxLines = lines(1), overflow = TextOverflow.Ellipsis)
             Text(if (live == null) " " else "${Words.count(live)} live", style = T.small.copy(fontSize = 12.sp, lineHeight = 15.sp, color = ink.copy(alpha = 0.75f)))
         }
     }

@@ -112,7 +112,7 @@ struct SignInForm: View {
             if ownSignIn {
                 PillButton(title: app.words.label("passkeyLogin"), kind: .soft, wide: true) { Task { await passkey() } }.disabled(busy)
             }
-            HStack(spacing: 6) {
+            Beside(gap: 6, under: 2) {
                 Text("New to Tyrebiter?").font(Txt.muted).foregroundStyle(Palette.muted)
                 Button("\(app.words.header["signUp"] ?? "") ›") { go(.join(step: 1), false) }.font(Txt.strong).foregroundStyle(Palette.blue)
             }
@@ -241,7 +241,7 @@ struct JoinFlow: View {
     private var account: some View {
         VStack(alignment: .leading, spacing: 18) {
             Text(words.join("accountTitle")).font(Txt.d2).tracking(-1.2).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
-            HStack(spacing: 6) {
+            Beside(gap: 6, under: 2) {
                 Text("Free to sign up. Already have an account?").font(Txt.muted).foregroundStyle(Palette.muted)
                 Button("\(words.header["logIn"] ?? "") ›") { nav.sheet = .signIn }.font(Txt.strong).foregroundStyle(Palette.blue)
             }
@@ -271,7 +271,7 @@ struct JoinFlow: View {
         return VStack(alignment: .leading, spacing: 6) {
             Text(Self.agreeParts.map { a[$0] ?? "" }.joined())
                 .font(Txt.small).foregroundStyle(Palette.ink2)
-            HStack(spacing: 14) {
+            Beside(gap: 14) {
                 Button(a["terms"] ?? "Terms") { openURL(app.web("/terms")) }.font(Txt.label).foregroundStyle(Palette.blue)
                 Button(a["privacy"] ?? "Privacy policy") { openURL(app.web("/privacy")) }.font(Txt.label).foregroundStyle(Palette.blue)
             }
@@ -548,7 +548,7 @@ struct MembershipChoice: View {
     @Binding var business: Bool
 
     var body: some View {
-        HStack(alignment: .top, spacing: 10) {
+        Beside(.top) {
             ForEach(kinds, id: \.value) { k in
                 let on = (k.value == "business") == business
                 Button { business = k.value == "business" } label: {
@@ -604,28 +604,21 @@ struct DetailsFields: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .top, spacing: 12) {
+            Beside(.top, gap: 12, under: 14) {
                 FieldBox(label: "First name", text: $details.firstName, error: errors["first_name"], kind: .givenName)
                 FieldBox(label: "Last name", text: $details.lastName, error: errors["last_name"], kind: .familyName)
             }
             if Birthday.asked(member.profile, details, refused: errors["dob"] != nil) { birthday }
             FieldBox(label: "Mobile", text: $details.mobile, error: errors["mobile"], kind: .phone, placeholder: "04xx xxx xxx")
             FieldBox(label: "Street address", text: $details.street, error: errors["street"], kind: .street)
-            HStack(alignment: .top, spacing: 12) {
+            Beside(.top, gap: 12, under: 14) {
                 FieldBox(label: "Suburb", text: $details.suburb, error: errors["suburb"], kind: .suburb)
                 VStack(alignment: .leading, spacing: 6) {
                     Text("State").font(Txt.label).foregroundStyle(Palette.ink)
-                    Picker("State", selection: $details.state) {
-                        ForEach(app.words.states, id: \.self) { Text($0).tag($0) }
-                    }
-                    .pickerStyle(.menu)
-                    .frame(maxWidth: .infinity, minHeight: 52)
-                    .padding(.horizontal, 6)
-                    .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .fieldEdge(wrong: errors["state"] != nil)
+                    SelectBox(label: "State", options: app.words.states.map { FilterOption(value: $0, label: $0) }, selected: details.state, wrong: errors["state"] != nil) { details.state = $0 }
                     if let e = errors["state"] { ProblemLine(text: e) }
                 }
-                .frame(width: 104)
+                .wide(104)
             }
             FieldBox(label: "Postcode", text: $details.postcode, error: errors["postcode"], kind: .postcode)
         }

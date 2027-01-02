@@ -70,7 +70,7 @@ struct PhotoSearchSheet: View {
                                 Text(problem == nil ? (w?["choose"] ?? "") : (w?["another"] ?? ""))
                                     .font(Txt.strong).foregroundStyle(Palette.ink)
                                     .frame(maxWidth: .infinity, minHeight: 52)
-                                    .soft(in: Capsule())
+                                    .soft(in: PillShape())
                             }
                         }
                         Text(w?["tips"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)

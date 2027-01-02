@@ -269,6 +269,7 @@ struct SecondStepView: View {
 /// the website, where its QR code can be scanned.
 struct SecurityView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.bigWords) private var big
     @Environment(MemberSession.self) private var member
     @Environment(\.openURL) private var openURL
     @Environment(\.dismiss) private var dismiss
@@ -356,10 +357,10 @@ struct SecurityView: View {
         Panel {
             Text(w("recoveryShow")).font(Txt.title).foregroundStyle(Palette.ink)
             Text(w("recoveryKeep")).font(Txt.muted).foregroundStyle(Palette.muted)
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 8) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: big ? 1 : 2), alignment: .leading, spacing: 8) {
                 ForEach(list, id: \.self) { Text($0).font(.system(.body, design: .monospaced)).foregroundStyle(Palette.ink).textSelection(.enabled) }
             }
-            HStack(spacing: 10) {
+            Beside {
                 PillButton(title: copied ? w("copied") : w("copy"), kind: .soft) {
                     // for this device alone, and not for long: whoever has one of these can get past the second step
                     UIPasteboard.general.setItems([[UTType.plainText.identifier: list.joined(separator: "\n")]], options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(600)])
@@ -424,7 +425,7 @@ struct SecurityView: View {
                 Panel(fill: Palette.panel) {
                     Text(w(smsTo.channel == "whatsapp" ? "whatsAppSent" : "smsSent", ["to": smsTo.to])).font(Txt.muted).foregroundStyle(Palette.ink)
                     FieldBox(label: app.words.label("code"), text: $smsCode, kind: .code, placeholder: "••••••")
-                    HStack(spacing: 10) {
+                    Beside {
                         PillButton(title: busy ? app.words.label("checking") : app.words.label("continue")) { Task { await verifySms() } }.disabled(busy)
                         PillButton(title: app.words.label("back"), kind: .white) { self.smsTo = nil }
                     }

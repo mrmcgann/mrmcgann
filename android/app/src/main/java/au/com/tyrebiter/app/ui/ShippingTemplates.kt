@@ -228,9 +228,9 @@ private fun TemplateBox(model: TemplatesModel, t: ShippingTemplate, shared: Shar
             }
             model.using == t.id -> UseOn(model, t)
             else -> {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    PillButton(w["edit"], { model.start(t) }, Modifier.weight(1f), kind = ButtonKind.White, height = 46.dp)
-                    PillButton(w["use"], { model.use(t) }, Modifier.weight(1.4f), kind = ButtonKind.White, height = 46.dp)
+                Beside(gap = 10.dp) {
+                    PillButton(w["edit"], { model.start(t) }, Modifier.share(), kind = ButtonKind.White, height = 46.dp)
+                    PillButton(w["use"], { model.use(t) }, Modifier.share(1.4f), kind = ButtonKind.White, height = 46.dp)
                 }
                 TextLink(w["remove"], { model.asking = t.id; model.using = null; model.said = null; model.error = null }, colour = C.badInk)
             }

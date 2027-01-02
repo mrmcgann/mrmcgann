@@ -94,7 +94,7 @@ struct AskingBox: View {
                 // a store's sale (migration 67): the price it was for the 28 days before, how much off, and its end
                 let sale = lot.sale(now: now)
                 if let sale {
-                    HStack(spacing: 8) {
+                    Beside(gap: 8) {
                         Text(sale.was).font(Txt.muted).foregroundStyle(Palette.muted)
                         if let off = sale.off { TagView(label: off, colour: Palette.sun) }
                     }
@@ -141,8 +141,8 @@ struct AskingBox: View {
             if let invoice = me?.invoiceId {
                 Text(Words.soldLine(mine: true, price: nil)).font(Txt.strong).foregroundStyle(Palette.ink)
                 NavigationLink(value: Route.purchase(id: invoice)) {
-                    Text(app.words.buy?.seePurchase ?? "").font(Txt.strong).foregroundStyle(Palette.onInk).padding(.horizontal, 20).frame(height: 48)
-                        .background(Palette.ink, in: Capsule())
+                    Text(app.words.buy?.seePurchase ?? "").font(Txt.strong).foregroundStyle(Palette.onInk).padding(.horizontal, 20).padding(.vertical, 8).frame(minHeight: 48)
+                        .background(Palette.ink, in: PillShape())
                 }
                 .buttonStyle(PressStyle())
             } else {
@@ -296,29 +296,11 @@ struct AskingBox: View {
         Text(e["viewingLead"]).font(Txt.small).foregroundStyle(Palette.muted)
         if let days = forms?.days, !days.isEmpty {
             Text(e["day"]).font(Txt.label).foregroundStyle(Palette.ink)
-            Picker(e["day"], selection: Binding(get: { day }, set: { pickDay($0) })) {
-                ForEach(days, id: \.day) { Text(Words.enquiryDay($0.day)).tag($0.day) }
-            }
-            .pickerStyle(.menu)
-            .tint(Palette.ink)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 8)
-            .frame(minHeight: 52)
-            .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .fieldEdge()
-            .accessibilityIdentifier("enquiry-day")
+            SelectBox(label: e["day"], options: days.map { FilterOption(value: $0.day, label: Words.enquiryDay($0.day)) }, selected: day) { pickDay($0) }
+                .accessibilityIdentifier("enquiry-day")
             Text(e["time"]).font(Txt.label).foregroundStyle(Palette.ink)
-            Picker(e["time"], selection: $time) {
-                ForEach(times, id: \.self) { Text(Words.enquiryTime($0)).tag($0) }
-            }
-            .pickerStyle(.menu)
-            .tint(Palette.ink)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 8)
-            .frame(minHeight: 52)
-            .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .fieldEdge()
-            .accessibilityIdentifier("enquiry-time")
+            SelectBox(label: e["time"], options: times.map { FilterOption(value: $0, label: Words.enquiryTime($0)) }, selected: time) { time = $0 }
+                .accessibilityIdentifier("enquiry-time")
             Text(e["zone"].replacingOccurrences(of: "{city}", with: app.shared.zone(forms?.state).name))
                 .font(Txt.small).foregroundStyle(Palette.muted)
         } else {
@@ -330,8 +312,8 @@ struct AskingBox: View {
     @ViewBuilder
     private var tradeIn: some View {
         Text(e["tradeLead"]).font(Txt.small).foregroundStyle(Palette.muted)
-        HStack(alignment: .top, spacing: 10) {
-            FieldBox(label: e["year"], text: $trade.year, kind: .number).frame(width: 96)
+        Beside(.top) {
+            FieldBox(label: e["year"], text: $trade.year, kind: .number).wide(96)
             FieldBox(label: e["make"], text: $trade.make)
         }
         FieldBox(label: e["model"], text: $trade.model)

@@ -9,7 +9,7 @@ struct FlowLayout: Layout {
         let width = proposal.width ?? .infinity
         var x: CGFloat = 0, y: CGFloat = 0, row: CGFloat = 0, widest: CGFloat = 0
         for s in subviews {
-            let size = s.sizeThatFits(.unspecified)
+            let size = fits(s, width)
             if x > 0 && x + size.width > width {
                 y += row + spacing
                 x = 0
@@ -25,7 +25,7 @@ struct FlowLayout: Layout {
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         var x = bounds.minX, y = bounds.minY, row: CGFloat = 0
         for s in subviews {
-            let size = s.sizeThatFits(.unspecified)
+            let size = fits(s, bounds.width)
             if x > bounds.minX && x + size.width > bounds.maxX {
                 y += row + spacing
                 x = bounds.minX
@@ -35,6 +35,12 @@ struct FlowLayout: Layout {
             x += size.width + spacing
             row = max(row, size.height)
         }
+    }
+
+    /// As wide as it likes, or on more lines where that's wider than there is.
+    private func fits(_ one: Subviews.Element, _ width: CGFloat) -> CGSize {
+        let size = one.sizeThatFits(.unspecified)
+        return size.width > width ? one.sizeThatFits(ProposedViewSize(width: width, height: nil)) : size
     }
 }
 
@@ -122,7 +128,7 @@ struct DescribeSheet: View {
                                                 .foregroundStyle(on ? Palette.onInk : Palette.ink)
                                                 .padding(.horizontal, 16)
                                                 .frame(minHeight: 40)
-                                                .soft(on ? Palette.ink : nil, in: Capsule())
+                                                .soft(on ? Palette.ink : nil, in: PillShape())
                                         }
                                         .buttonStyle(PressStyle())
                                         .disabled(busy)

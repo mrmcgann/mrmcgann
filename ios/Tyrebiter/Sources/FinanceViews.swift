@@ -73,13 +73,13 @@ private struct PartnerHead: View {
     let sponsored: String
 
     var body: some View {
-        HStack(alignment: .top, spacing: 10) {
+        Ends(.top, gap: 10, under: 8) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(partner.name).font(Txt.h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                 let about = FinanceLines.about(partner)
                 if !about.isEmpty { Text(about).font(Txt.small).foregroundStyle(Palette.muted) }
             }
-            Spacer(minLength: 0)
+        } second: {
             if partner.sponsored { TagView(label: sponsored, colour: Palette.panel) }
         }
     }
@@ -134,6 +134,7 @@ private func hint(_ s: String) -> some View {
 /// link's price or $25,000. The lenders are the API's; the words are the websites' (shared.json "finance").
 struct FinanceView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.bigWords) private var big
     @Environment(\.openURL) private var openURL
     let lotId: Int64?
     let startPrice: String?
@@ -259,9 +260,9 @@ struct FinanceView: View {
     }
 
     private func resultRow(_ label: String, _ value: String, last: Bool = false) -> some View {
-        HStack {
+        Ends(under: 0) {
             Text(label).font(Txt.muted).foregroundStyle(.white.opacity(0.7))
-            Spacer(minLength: 12)
+        } second: {
             Text(value).font(Txt.strong).foregroundStyle(.white)
         }
         .padding(.vertical, 12)
@@ -300,9 +301,9 @@ struct FinanceView: View {
             PartnerHead(partner: p, sponsored: w?.page["sponsored"] ?? "")
             // two by two, each row's pair the same height
             Grid(horizontalSpacing: 8, verticalSpacing: 8) {
-                ForEach(Array(stride(from: 0, to: cells.count, by: 2)), id: \.self) { row in
+                ForEach(Array(stride(from: 0, to: cells.count, by: big ? 1 : 2)), id: \.self) { row in
                     GridRow {
-                        ForEach(row..<min(row + 2, cells.count), id: \.self) { i in
+                        ForEach(row..<min(row + (big ? 1 : 2), cells.count), id: \.self) { i in
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(cells[i].0).font(Txt.jakarta("Bold", 12, .caption)).foregroundStyle(Palette.muted)
                                 Text(cells[i].1).font(Txt.price).foregroundStyle(Palette.ink)
@@ -463,11 +464,11 @@ struct InsuranceView: View {
             VStack(spacing: 0) {
                 let features = w?.features ?? []
                 ForEach(features.indices, id: \.self) { i in
-                    HStack(alignment: .top, spacing: 12) {
+                    Ends(.top, under: 0) {
                         Text(features[i].label).font(Txt.muted).foregroundStyle(Palette.muted)
-                        Spacer(minLength: 8)
+                    } second: {
                         Text(FinanceLines.feature(p.features[features[i].key], key: features[i].key, words: w))
-                            .font(Txt.jakarta("Bold", 15, .subheadline)).foregroundStyle(Palette.ink).multilineTextAlignment(.trailing)
+                            .font(Txt.jakarta("Bold", 15, .subheadline)).foregroundStyle(Palette.ink)
                     }
                     .padding(.vertical, 9)
                     .overlay(alignment: .bottom) { if i < features.count - 1 { Divider() } }
@@ -608,7 +609,7 @@ struct LeadSheet: View {
             }
             FieldBox(label: FinanceLines.leadPostcode(kind, needed: needPostcode), text: Binding(get: { postcode }, set: { postcode = digitsOnly($0) }), kind: .postcode)
             TickRow(on: $agree, text: AttributedString(FinanceLines.consent(partner, withVehicle: about?.isEmpty == false || lotId != nil, kindNoun: app.words.finance?.kindNoun ?? [:])))
-            HStack(spacing: 16) {
+            Beside(gap: 16) {
                 Button(lead["ourPrivacy"] ?? "") { openURL(app.web("/privacy")) }
                 if let theirs = partner.privacyURL.flatMap(URL.init(string:)) {
                     Button(FinanceLines.theirPrivacy(partner.name)) { openURL(theirs) }
@@ -623,10 +624,10 @@ struct LeadSheet: View {
     }
 
     private func row(_ label: String, _ value: String, last: Bool = false) -> some View {
-        HStack(alignment: .top, spacing: 16) {
+        Ends(.top, under: 0) {
             Text(label).font(Txt.muted).foregroundStyle(Palette.muted)
-            Spacer(minLength: 8)
-            Text(value).font(Txt.strong).foregroundStyle(Palette.ink).multilineTextAlignment(.trailing)
+        } second: {
+            Text(value).font(Txt.strong).foregroundStyle(Palette.ink)
         }
         .padding(.vertical, 12)
         .overlay(alignment: .bottom) { if !last { Divider() } }
@@ -676,7 +677,7 @@ struct FinanceBox: View {
             if let offer {
                 FinanceOfferPart(offer: offer, ask: ask)
             } else if let est = listing.finance {
-                HStack(spacing: 10) {
+                Beside {
                     figure(w?.box["repayments"] ?? "", Words.money(est.weekly) + " " + (w?.box["weekly"] ?? "") + "*")
                     figure(w?.box["comparisonFrom"] ?? "", Words.plain(est.comparisonRate) + "% p.a.*")
                 }

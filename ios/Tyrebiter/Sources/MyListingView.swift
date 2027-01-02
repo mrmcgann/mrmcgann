@@ -140,7 +140,7 @@ struct MyListingView: View {
     private func header(_ l: MyListing) -> some View {
         let st = w?.status(of: l) ?? StatusWords(label: l.status, colour: "panel")
         return VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 14) {
+            Beside(.top, gap: 14, under: 12) {
                 MyListingThumb(listing: l)
                     .frame(width: 120, height: 90)
                     .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
@@ -191,7 +191,7 @@ struct MyListingView: View {
             ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                 VStack(alignment: .leading, spacing: 2) {
                     Text(row.0).font(Txt.small).foregroundStyle(Palette.muted)
-                    Text(row.1).font(Txt.price).foregroundStyle(Palette.ink).lineLimit(2).minimumScaleFactor(0.8)
+                    Text(row.1).font(Txt.price).foregroundStyle(Palette.ink).lines(2).minimumScaleFactor(0.8)
                 }
                 .frame(maxWidth: .infinity, minHeight: 58, maxHeight: .infinity, alignment: .leading)
                 .padding(12)
@@ -407,7 +407,7 @@ struct MyListingView: View {
     @ViewBuilder
     private func decide(_ l: MyListing, kind: String, amount: Double, offer: SellerOffer?) -> some View {
         let d = w?.decide ?? WordSet()
-        HStack(spacing: 10) {
+        Beside {
             PillButton(title: Words.decideAccept(amount, referral: kind == "referral"), height: 44) {
                 deciding = Decision(action: "accept_\(kind)", offerId: offer?.id, text: Words.decideAcceptAsk(amount))
             }
@@ -418,7 +418,7 @@ struct MyListingView: View {
         if let ask = deciding, ask.offerId == offer?.id {
             VStack(alignment: .leading, spacing: 8) {
                 AskedHere(ask.text, font: Txt.body)
-                HStack(spacing: 10) {
+                Beside {
                     PillButton(title: busy ? "…" : d["yes"], height: 44) {
                         Task {
                             await act(ok: nil) { try await app.api.decide(lotId: l.id, action: ask.action, offerId: ask.offerId) } after: { deciding = nil }
@@ -852,7 +852,7 @@ struct ReserveBox: View {
                     if let ask {
                         VStack(alignment: .leading, spacing: 8) {
                             AskedHere(ask.text, font: Txt.body)
-                            HStack(spacing: 10) {
+                            Beside {
                                 PillButton(title: busy ? "…" : (app.words.mine?.decide["yes"] ?? ""), height: 44) { Task { await change(ask.to) } }
                                 PillButton(title: app.words.mine?.decide["no"] ?? "", kind: .white, height: 44) { self.ask = nil }
                             }

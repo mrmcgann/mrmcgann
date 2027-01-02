@@ -285,6 +285,23 @@ export const JOURNEYS = {
     await h.hears(/contacted|saved/i);
     assert.ok(await one(s, `select count(*)::int from dealer_leads where store_id = 900001 and status = 'contacted'`) > 0);
   } },
+
+  'one of our team deals with a report': { who: 'olive', go: async (h, { s }) => {
+    await h.goto('/admin/queue');
+    await h.hears(/queue/i);
+    await h.to('tab', /^Listing report/);
+    await h.key('Enter');
+    await h.at(/kind=report/);
+    await h.to('link', /^Open$/);
+    await h.key('Enter');
+    await h.at(/\/admin\/reports\?id=/);
+    const id = Number(new URL(await h.p.run('location.href')).searchParams.get('id'));
+    await h.to('button', /^Mark reviewed/);
+    await h.key('Enter');
+    await h.hears(/reviewed/i);
+    assert.equal(await one(s, 'select status from reports where id = $1', id), 'reviewed');
+    await h.placed('once it is done');
+  } },
 };
 
 /** All of them, or the ones named; what went wrong in each, and how far it got. */

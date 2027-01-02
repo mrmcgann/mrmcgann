@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -237,11 +238,13 @@ fun MyTyrebiterContent(me: Me, p: Profile, shared: Shared, nav: Nav, unread: Int
                     Box(Modifier.size(30.dp).background(if (r.ok) C.mint else C.panel2, CircleShape), contentAlignment = Alignment.Center) {
                         if (r.ok) Glyph(Ico.Check, size = 16.dp, color = C.on(C.mint)) else Text("${r.n}", style = T.label)
                     }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(r.label, style = T.strong)
-                        Text(r.detail, style = T.small)
+                    Beside(Modifier.weight(1f), gap = 12.dp, under = 8.dp) {
+                        Column(Modifier.share(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(r.label, style = T.strong)
+                            Text(r.detail, style = T.small)
+                        }
+                        PillButton(r.action, { nav.go(r.route) }, kind = if (r.ok) ButtonKind.Soft else ButtonKind.Blue, height = 40.dp)
                     }
-                    PillButton(r.action, { nav.go(r.route) }, kind = if (r.ok) ButtonKind.Soft else ButtonKind.Blue, height = 40.dp)
                 }
             }
         }
@@ -253,7 +256,7 @@ fun MyTyrebiterContent(me: Me, p: Profile, shared: Shared, nav: Nav, unread: Int
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Selling.", style = T.d3, modifier = Modifier.semantics { heading() })
             Text(shared.words.account.sellingLine, style = T.muted)
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 PillButton(shared.words.header["list"].orEmpty(), { nav.push(Route.ListItem()) }, icon = Ico.Plus, height = 46.dp)
                 PillButton("My listings", { nav.go(Route.MyListings()) }, kind = ButtonKind.Soft, height = 46.dp)
             }
@@ -378,7 +381,7 @@ fun DetailsScreen(shared: Shared, nav: Nav, fresh: Boolean = true) {
                     Field(ms.abn, abn, { abn = it }, hint = ms.abnHint, kind = FieldKind.Number)
                     CheckRow(ms.gst, gst) { gst = !gst }
                     if (!business) CheckRow(ms.switchAgree, agree) { agree = !agree }
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         PillButton(if (business) ms.save else ms.switchGo, {
                             if (!business && !agree) {
                                 message = ms.agreeError to false
@@ -416,7 +419,7 @@ fun DetailsScreen(shared: Shared, nav: Nav, fresh: Boolean = true) {
                 Text("Change email", style = T.title)
                 if (emailCodeSent) {
                     Field(w.label("code"), emailCode, { emailCode = it }, kind = FieldKind.Code, placeholder = "••••••")
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         PillButton(w.label("continue"), {
                             val digits = emailCode.filter(Char::isDigit)
                             if (digits.length != 6) {

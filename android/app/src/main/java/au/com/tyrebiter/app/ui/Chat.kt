@@ -444,14 +444,14 @@ private fun ChatRow(c: ChatLine, w: ChatWords, zone: java.time.ZoneId, now: java
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(c.store.name, style = T.strong, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    Text(c.store.name, style = T.strong, maxLines = lines(1), overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     Text(ChatLines.whenLine(c.lastAt, zone, now), style = T.small.copy(color = C.muted))
                 }
-                Text(c.title, style = T.label.copy(color = C.ink2), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(c.title, style = T.label.copy(color = C.ink2), maxLines = lines(1), overflow = TextOverflow.Ellipsis)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         ChatLines.lastLine(c.last, c.store.name, w), style = if (c.unread > 0) T.strong else T.small.copy(color = C.muted),
-                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+                        maxLines = lines(1), overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
                     )
                     if (c.unread > 0) {
                         Box(

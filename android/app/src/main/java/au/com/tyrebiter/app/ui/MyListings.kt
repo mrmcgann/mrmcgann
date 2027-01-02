@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -351,8 +352,8 @@ private fun MyListingRow(l: MyListing, shared: Shared, open: () -> Unit) {
     ) {
         MyListingThumb(l, shared, Modifier.size(width = 96.dp, height = 72.dp).clip(RoundedCornerShape(14.dp)))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(title(l, shared), style = T.strong, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(priceLine(l, w.words, shared.words.buy), style = T.small, maxLines = 2)
+            Text(title(l, shared), style = T.strong, maxLines = lines(2), overflow = TextOverflow.Ellipsis)
+            Text(priceLine(l, w.words, shared.words.buy), style = T.small, maxLines = lines(2))
             Tag(st.label, statusColour(st.colour))
         }
         Glyph(Ico.Chevron, size = 16.dp, color = C.muted)
@@ -780,14 +781,14 @@ private fun Facts(l: MyListing, words: WordSet, buy: BuyWords) {
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         rows.chunked(2).forEach { pair ->
-            EqualRow(across = 2) {
+            EqualRow(across = 2, always = true) {
                 pair.forEach { (k, v) ->
                     Filled(
                         C.panel, Modifier.heightIn(min = 58.dp).semantics(mergeDescendants = true) {},
                         round = 16.dp, pad = PaddingValues(12.dp), gap = 2.dp,
                     ) {
                         Text(k, style = T.small)
-                        Text(v, style = T.price, maxLines = 2)
+                        Text(v, style = T.price, maxLines = lines(2))
                     }
                 }
             }
@@ -799,14 +800,14 @@ private fun Facts(l: MyListing, words: WordSet, buy: BuyWords) {
 @Composable
 private fun Decide(amount: Double, offer: SellerOffer?, asking: Decision?, busy: Boolean, w: MineWords, ask: (Decision?) -> Unit, yes: (Decision) -> Unit) {
     val kind = if (offer == null) "referral" else "offer"
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         PillButton(MineLines.accept(amount, offer == null), { ask(Decision("accept_$kind", offer?.id, MineLines.acceptAsk(amount))) }, height = 44.dp)
         PillButton(w.decide["decline"], { ask(Decision("decline_$kind", offer?.id, MineLines.declineAsk(amount))) }, kind = ButtonKind.White, height = 44.dp)
     }
     if (asking != null && asking.offerId == offer?.id) {
         Filled(C.card, Modifier.fillMaxWidth(), round = 14.dp, pad = PaddingValues(12.dp), gap = 8.dp) {
             Asked(asking.text, style = T.body)
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 PillButton(if (busy) "…" else w.decide["yes"], { yes(asking) }, enabled = !busy, height = 44.dp)
                 PillButton(w.decide["no"], { ask(null) }, kind = ButtonKind.White, height = 44.dp)
             }
@@ -1166,7 +1167,7 @@ private fun ReserveBox(l: MyListing, shared: Shared, actions: MineActions) {
         ask?.let { (to, text) ->
             Filled(C.card, Modifier.fillMaxWidth(), round = 14.dp, pad = PaddingValues(12.dp), gap = 8.dp) {
                 Asked(text, style = T.body)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     PillButton(if (busy) "…" else mine.decide["yes"], { change(to) }, enabled = !busy, height = 44.dp)
                     PillButton(mine.decide["no"], { ask = null }, kind = ButtonKind.White, height = 44.dp)
                 }

@@ -98,10 +98,7 @@ fun DeliveryTotals(price: Double, choice: DeliveryChoice?, words: WordSet, quant
 
 @Composable
 private fun TotalRow(label: String, value: String, strong: Boolean) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, style = if (strong) T.strong else T.body, modifier = Modifier.weight(1f))
-        Text(value, style = if (strong) T.price else T.strong)
-    }
+    Ends(align = Alignment.CenterVertically, first = { Text(label, style = if (strong) T.strong else T.body) }) { Text(value, style = if (strong) T.price else T.strong) }
 }
 
 /** "Shipping: $75 ($25 each)" and the like: the words muted, the value bold. */

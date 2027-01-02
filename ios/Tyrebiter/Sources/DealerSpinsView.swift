@@ -254,14 +254,14 @@ struct DealerSpinsView: View {
 
     /// One of the listings: its photo, its stock number, and the spin it has.
     private func row(_ l: SpinListing, _ w: SpinMakeWords) -> some View {
-        HStack(spacing: 14) {
+        Beside(gap: 14) {
             RemotePhoto(url: l.coverURL, placeholder: Palette.panel2)
                 .frame(width: 104, height: 78)
                 .background(Palette.panel2)
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
-                Text(l.title).font(Txt.strong).foregroundStyle(Palette.ink).lineLimit(2)
+                Text(l.title).font(Txt.strong).foregroundStyle(Palette.ink).lines(2)
                 let facts = w.facts(l)
                 if !facts.isEmpty { Text(facts).font(Txt.small).foregroundStyle(Palette.muted) }
                 Text(l.spin.map(w.line) ?? w.page["noSpin"]).font(Txt.small).foregroundStyle(l.spin == nil ? Palette.muted : Palette.ink2)
@@ -317,12 +317,12 @@ private struct Waiting: View {
                 ProgressView(value: now.isBlurring ? 1 : now.gone).tint(Palette.ink).accessibilityHidden(true)
             } else if model.asking == ask {
                 AskedHere(a["removeAsk"])
-                HStack(spacing: 10) {
+                Beside {
                     PillButton(title: a["removeYes"], kind: .danger, wide: true, height: 46) { drop() }
                     PillButton(title: a["removeNo"], kind: .white, wide: true, height: 46) { model.asking = nil }
                 }
             } else {
-                HStack(spacing: 10) {
+                Beside {
                     if state == .stopped || state == .wifi {
                         PillButton(title: a[state == .wifi ? "now" : "retry"], kind: .dark, wide: true, height: 46) { Task { await work.again(spin) } }
                     }

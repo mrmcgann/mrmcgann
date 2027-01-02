@@ -209,6 +209,7 @@ final class StoreModel {
 /// open." when it isn't on show.
 struct StoreView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.bigWords) private var big
     @Environment(Navigator.self) private var nav
     @Environment(\.openURL) private var openURL
     @Environment(\.appWindow) private var window
@@ -303,7 +304,7 @@ struct StoreView: View {
             Picture(url: s.bannerURL, colour: storeFill(s.colour)).frame(height: 140).frame(maxWidth: .infinity)
                 .padding(.horizontal, -window.margin(.full))
                 .accessibilityHidden(true)
-            HStack(spacing: 16) {
+            Beside(gap: 16, under: 12) {
                 if s.logoURL != nil {
                     Picture(url: s.logoURL, colour: .white).frame(width: 72, height: 72)
                         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
@@ -353,7 +354,7 @@ struct StoreView: View {
                 Text(address).font(Txt.body).foregroundStyle(Palette.ink).textSelection(.enabled)
             }
             if !phone.isEmpty {
-                HStack(spacing: 4) {
+                Beside(gap: 4, under: 0) {
                     Text(w?["phone"] ?? "").font(Txt.body).foregroundStyle(Palette.ink)
                     Button { call(phone) } label: { Text(phone).font(Txt.strong).foregroundStyle(Palette.blue) }
                         .buttonStyle(PressStyle())
@@ -363,10 +364,10 @@ struct StoreView: View {
                 Button { openURL(url) } label: { Text(siteLabel).font(Txt.strong).foregroundStyle(Palette.blue) }
                     .buttonStyle(PressStyle())
             }
-            HStack(spacing: 4) {
+            Beside(gap: 4, under: 2) {
                 Text(Words.feedbackLine(page.summary)).font(Txt.body).foregroundStyle(Palette.ink)
                 if let member = page.member {
-                    Text("·").font(Txt.body).foregroundStyle(Palette.ink)
+                    if !big { Text("·").font(Txt.body).foregroundStyle(Palette.ink) }
                     NavigationLink(value: Route.member(name: member)) {
                         Text(w?["feedback"] ?? "").font(Txt.strong).foregroundStyle(Palette.blue)
                     }
@@ -381,8 +382,8 @@ struct StoreView: View {
                     (Text(w["hours"]).font(Txt.strong).foregroundColor(Palette.ink)
                         + Text(" · \(w["hoursZone"].replacingOccurrences(of: "{city}", with: app.shared.zone(s.state).name))").font(Txt.body).foregroundColor(Palette.muted))
                     ForEach(w.days, id: \.value) { d in
-                        HStack(alignment: .firstTextBaseline, spacing: 12) {
-                            Text(d.label).font(Txt.label).foregroundStyle(Palette.ink).frame(width: 110, alignment: .leading)
+                        Beside(.firstTextBaseline, gap: 12, under: 0) {
+                            Text(d.label).font(Txt.label).foregroundStyle(Palette.ink).wide(110)
                             Text(StoreLines.hoursLine(s.hours, day: d.value)).font(Txt.body).foregroundStyle(Palette.ink)
                         }
                     }

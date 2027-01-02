@@ -8,6 +8,7 @@ import TyrebiterKit
 /// is a tap away, and coming back picks up the new balance.
 struct PlanPickerView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.bigWords) private var big
     @Environment(MemberSession.self) private var member
     @Environment(Navigator.self) private var nav
     let lotId: Int64
@@ -108,10 +109,10 @@ struct PlanPickerView: View {
                     problem = nil
                 } label: {
                     VStack(alignment: .leading, spacing: 6) {
-                        HStack(alignment: .firstTextBaseline) {
+                        Ends(.firstTextBaseline, under: 2) {
                             Text(p.name).font(Txt.title).foregroundStyle(Palette.ink)
-                            Spacer()
-                            VStack(alignment: .trailing, spacing: 2) {
+                        } second: {
+                            VStack(alignment: big ? .leading : .trailing, spacing: 2) {
                                 Text(Words.moneyAuto(v.packagePrices[p.key] ?? 0)).font(Txt.price).foregroundStyle(Palette.ink)
                                 if let words = w?.priceTest, let usual = PriceTestLines.usual(price: v.packagePrices[p.key] ?? 0, usual: v.usualPackagePrices?[p.key], words: words) {
                                     Text(usual).font(Txt.small).foregroundStyle(Palette.muted)
@@ -161,16 +162,16 @@ struct PlanPickerView: View {
             Text(w?.plan["noPromise"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
             VStack(alignment: .leading, spacing: 6) {
                 if v.paid > 0 {
-                    HStack {
+                    Ends(under: 0) {
                         Text(v.covered.flatMap { $0.now ? w?.covered.paidBy($0.tier) : nil } ?? w?.plan["paid"] ?? "")
-                        Spacer()
+                    } second: {
                         Text(Words.moneyAuto(v.paid))
                     }
                     .font(Txt.body).foregroundStyle(Palette.muted)
                 }
-                HStack {
+                Ends(under: 0) {
                     Text(Words.planDue(due)).font(Txt.title)
-                    Spacer()
+                } second: {
                     Text(Words.moneyAuto(due)).font(Txt.price)
                 }
                 .foregroundStyle(Palette.ink)

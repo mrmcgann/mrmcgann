@@ -335,10 +335,11 @@ fun PurchaseContent(
 @Composable
 private fun PayRow(label: String, value: String, last: Boolean = false) {
     Column {
-        Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(label, style = T.muted, modifier = Modifier.weight(1f))
-            Text(value, style = T.strong)
-            CopyButton(value, label)
+        Ends(Modifier.padding(vertical = 10.dp), align = Alignment.CenterVertically, first = { Text(label, style = T.muted) }) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(value, style = T.strong, modifier = Modifier.weight(1f, fill = false))
+                CopyButton(value, label)
+            }
         }
         if (!last) HorizontalDivider(color = C.line)
     }

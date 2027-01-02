@@ -10,6 +10,7 @@ struct BuyBox: View {
     @Environment(AppModel.self) private var app
     @Environment(MemberSession.self) private var member
     @Environment(Navigator.self) private var nav
+    @Environment(\.bigWords) private var big
     let listing: Listing
     let model: BidModel
     @State private var qty = 1
@@ -41,14 +42,14 @@ struct BuyBox: View {
     var body: some View {
         let v = model.box.live
         VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .top) {
+            Ends(.top, under: 8) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(v.quantity > 1 ? "\(w["label"]) · \(w["each"])" : w["label"]).font(Txt.small).foregroundStyle(Palette.muted)
                     Text(Words.money(price)).font(Txt.jakarta("ExtraBold", 34, .largeTitle)).tracking(-1.5).foregroundStyle(Palette.ink)
                 }
-                Spacer()
+            } second: {
                 if !ended {
-                    VStack(alignment: .trailing, spacing: 2) {
+                    VStack(alignment: big ? .leading : .trailing, spacing: 2) {
                         Text(w["quantity"]).font(Txt.small).foregroundStyle(Palette.muted)
                         Text(Words.availableLine(left)).font(Txt.jakarta("ExtraBold", 22, .title2)).foregroundStyle(Palette.ink)
                     }
@@ -114,8 +115,8 @@ struct BuyBox: View {
         VStack(alignment: .leading, spacing: 14) {
             if left > 1 { HowMany(label: w["quantity"], most: left, quantity: $qty, fill: Palette.card) }
             Button { open() } label: {
-                Text(w["buy"]).font(Txt.strong).foregroundStyle(Palette.onInk).frame(maxWidth: .infinity).frame(height: 52)
-                    .background(Palette.ink, in: Capsule())
+                Text(w["buy"]).font(Txt.strong).foregroundStyle(Palette.onInk).padding(.vertical, 8).frame(maxWidth: .infinity, minHeight: 52)
+                    .background(Palette.ink, in: PillShape())
             }
             .buttonStyle(PressStyle())
         }
@@ -123,9 +124,9 @@ struct BuyBox: View {
         .filled(Palette.lime, radius: 18)
         if let m = msg { NoticeBox(text: m.text, ok: m.ok) }
         VStack(alignment: .leading, spacing: 6) {
-            HStack {
+            Ends {
                 Text(w["pay"]).font(Txt.strong)
-                Spacer()
+            } second: {
                 Text(Words.money(Double(qty) * price)).font(Txt.price)
             }
             .foregroundStyle(Palette.ink)

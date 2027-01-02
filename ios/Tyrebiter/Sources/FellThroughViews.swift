@@ -88,7 +88,7 @@ struct RefundsList: View {
             Text("\(w["title"]).").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             Text(w["lede"]).font(Txt.muted).foregroundStyle(Palette.muted)
             ForEach(refunds) { r in
-                HStack(alignment: .top, spacing: 12) {
+                Ends(.top) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(r.what).font(Txt.strong).foregroundStyle(Palette.ink)
                         Text("\(Refunds.whereLine(to: r.to, status: r.status, words: w)) · \(Words.day(r.at))").font(Txt.small)
@@ -98,7 +98,7 @@ struct RefundsList: View {
                             Text(paper.label).font(Txt.small).foregroundStyle(Palette.ink)
                         }
                     }
-                    Spacer(minLength: 8)
+                } second: {
                     Text(Words.money(r.amount, cents: true)).font(Txt.strong).foregroundStyle(Palette.ink)
                 }
                 .accessibilityElement(children: .combine)

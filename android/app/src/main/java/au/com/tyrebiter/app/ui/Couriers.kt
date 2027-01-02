@@ -115,9 +115,9 @@ private fun PlaceFields(p: CourierParty, shared: Shared, change: (CourierParty) 
     val w = shared.words.courier.form
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Field(w["suburb"], p.suburb, { change(p.copy(suburb = it.take(60))) }, kind = FieldKind.Suburb)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Pick(w["state"], shared.words.sell.states.map { FilterOption(it, it) }, p.state, w["state"], Modifier.weight(1f)) { change(p.copy(state = it)) }
-            Field(w["postcode"], p.postcode, { v -> change(p.copy(postcode = v.filter { it.isDigit() }.take(4))) }, Modifier.weight(1f), kind = FieldKind.Postcode)
+        Beside(align = Alignment.Top) {
+            Pick(w["state"], shared.words.sell.states.map { FilterOption(it, it) }, p.state, w["state"], Modifier.share()) { change(p.copy(state = it)) }
+            Field(w["postcode"], p.postcode, { v -> change(p.copy(postcode = v.filter { it.isDigit() }.take(4))) }, Modifier.share(), kind = FieldKind.Postcode)
         }
     }
 }
@@ -224,10 +224,21 @@ fun CourierEstimateBox(costs: CourierCosts, home: CourierParty, template: Boolea
         if (e == null) return@Filled
         Said(c.asked(e), T.small)
         Column {
-            Line(w.list("columns"), T.small)
+            val columns = w.list("columns")
+            val big = bigWords
+            if (!big) Line(columns, T.small)
             e.states.forEach { s ->
                 HorizontalDivider(color = C.line)
-                Line(listOf(c.state(s.state), c.cell(s, regional = false), c.cell(s, regional = true)), T.muted.copy(color = C.ink))
+                val cells = listOf(c.state(s.state), c.cell(s, regional = false), c.cell(s, regional = true))
+                if (!big) {
+                    Line(cells, T.muted.copy(color = C.ink))
+                } else {
+                    // for somebody whose words are big, each price on a line of its own with what it's for
+                    Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(cells[0], style = T.label)
+                        cells.drop(1).forEachIndexed { n, cell -> Text("${columns.getOrElse(n + 1) { "" }}: $cell", style = T.muted.copy(color = C.ink)) }
+                    }
+                }
             }
         }
         e.choices.forEach { way ->

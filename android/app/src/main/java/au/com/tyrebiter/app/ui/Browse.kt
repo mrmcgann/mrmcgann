@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -38,14 +39,14 @@ import au.com.tyrebiter.app.data.Words
 @Composable
 fun TopBar(title: String, nav: Nav, action: (@Composable () -> Unit)? = null) {
     val back = LocalWayBack.current
-    Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = maxOf(8.dp, Shape.gutter - 12.dp)), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = maxOf(8.dp, Shape.gutter - 12.dp)), verticalAlignment = Alignment.CenterVertically) {
         if (back) {
             Box(
                 Modifier.size(44.dp).clickable(role = Role.Button, onClickLabel = "Back", onClick = nav.back).semantics { contentDescription = "Back" },
                 contentAlignment = Alignment.Center,
             ) { Glyph(Ico.Back) }
         }
-        Text(title, style = T.title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = if (back) 4.dp else 12.dp, end = 4.dp))
+        Text(title, style = T.title, maxLines = lines(1), overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = if (back) 4.dp else 12.dp, end = 4.dp))
         action?.invoke()
     }
 }

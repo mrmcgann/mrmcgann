@@ -312,10 +312,7 @@ private fun Worth(v: ValueView, w: ValueWords, isnt: String, modifier: Modifier)
                     Box(Modifier.size(16.dp).background(C.ink, CircleShape))
                 }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                End(prices.low, w.page["low"], TextAlign.Start)
-                End(prices.high, w.page["high"], TextAlign.End)
-            }
+            Ends(first = { End(prices.low, w.page["low"], TextAlign.Start) }) { End(prices.high, w.page["high"], if (bigWords) TextAlign.Start else TextAlign.End) }
         }
         v.lines.forEach { Text(it, style = T.body) }
         if (prices != null) Text(isnt, style = T.small.copy(color = C.ink2))

@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -171,9 +172,9 @@ private fun SavedCardRow(
     ask: () -> Unit, remove: () -> Unit, keep: () -> Unit,
 ) {
     Filled(C.panel, Modifier.fillMaxWidth(), pad = PaddingValues(16.dp), gap = 12.dp) {
-        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Beside(gap = 14.dp, align = Alignment.Top) {
             CardFace(c.brand, c.last4, c.expired)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Column(Modifier.share(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(c.name, style = T.strong)
                 val funding = w.funding(c)
                 Text(
@@ -188,7 +189,7 @@ private fun SavedCardRow(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Asked(w.word("removeAsk", mapOf("card" to c.name)))
                 Text((if (autopay) w.word("removeAutoPay") + " " else "") + w.word("removeLead"), style = T.small)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     PillButton(if (busy) w.word("removing") else w.word("removeYes"), remove, kind = ButtonKind.Dark, enabled = !busy, height = 44.dp)
                     PillButton(w.word("keepIt"), keep, kind = ButtonKind.Soft, height = 44.dp)
                 }
@@ -210,6 +211,6 @@ fun CardFace(brand: String, last4: String, gone: Boolean = false) {
         Modifier.size(64.dp, 42.dp).background(Brush.linearGradient(colours), RoundedCornerShape(8.dp)).padding(6.dp).clearAndSetSemantics {},
         contentAlignment = Alignment.BottomEnd,
     ) {
-        Text(last4, style = T.small.copy(fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, color = if (gone) C.muted else Color.White))
+        NoBigger(1.4f) { Text(last4, style = T.small.copy(fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, color = if (gone) C.muted else Color.White)) }
     }
 }
