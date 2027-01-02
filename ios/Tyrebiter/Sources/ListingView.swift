@@ -275,7 +275,7 @@ struct ListingBody: View {
                 NavigationLink(value: Route.help(anchor: "h-scams")) {
                     Text(buy?.lot["safe"] ?? "").font(Txt.strong).foregroundStyle(Palette.blue)
                 }
-                .buttonStyle(PressStyle())
+                .buttonStyle(LinkStyle())
                 ReportButton(lotId: lot.id)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -457,7 +457,7 @@ struct ListingBody: View {
                     NavigationLink(value: Route.member(name: name)) {
                         Text(buy?.lot["sellerOther"] ?? "").font(Txt.strong).foregroundStyle(Palette.blue)
                     }
-                    .buttonStyle(PressStyle())
+                    .buttonStyle(LinkStyle())
                 }
             }
             // where the business is on our own map (migration 166), with directions; and that this one's kept somewhere else, when it is
@@ -478,7 +478,7 @@ struct ListingBody: View {
             NavigationLink(value: Route.store(slug: store.slug, cat: nil, q: nil)) {
                 Text(store.listings > 0 ? Words.seeAllLine(Double(store.listings), lot: words) : words["sellerOther"]).font(Txt.strong).foregroundStyle(Palette.blue)
             }
-            .buttonStyle(PressStyle())
+            .buttonStyle(LinkStyle())
         }
     }
 

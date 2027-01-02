@@ -170,7 +170,7 @@ struct BidPanel: View {
                 .filled(Palette.panel, radius: 14)
             } else {
                 Button("Withdraw my bid") { model.withdrawing = true }
-                    .font(Txt.strong).foregroundStyle(Palette.blue)
+                    .font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                     .disabled(model.busy)
             }
         }
@@ -651,7 +651,7 @@ struct ConfirmBidSheet: View {
             if let spare = c.spare {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(spare).font(Txt.muted).foregroundStyle(Palette.ink)
-                    Button(app.bidding.words["makeAuto"], action: makeAuto).font(Txt.strong).foregroundStyle(Palette.blue)
+                    Button(app.bidding.words["makeAuto"], action: makeAuto).font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(14)

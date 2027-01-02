@@ -118,7 +118,7 @@ struct SpotBar: View {
                     .accessibilityAddTraits(s.id == open ? .isSelected : [])
                 }
                 Button(shown ? (words?.word("hide") ?? "") : (words?.word("show") ?? "")) { shown.toggle() }
-                    .font(Txt.jakarta("Bold", 13, .caption)).foregroundStyle(.white).underline()
+                    .font(Txt.jakarta("Bold", 13, .caption)).foregroundStyle(.white).buttonStyle(LinkStyle()).underline()
                     .frame(minHeight: 36).padding(.horizontal, 8)
             }
             .padding(.horizontal, 16)

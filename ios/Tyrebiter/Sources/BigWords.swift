@@ -59,6 +59,15 @@ struct Beside<Content: View>: View {
     }
 }
 
+/// What's left over in a row of more than two things (`Beside`): between them, and nothing once they're one under the other.
+struct Apart: View {
+    @Environment(\.bigWords) private var under
+
+    var body: some View {
+        if !under { Spacer(minLength: 0) }
+    }
+}
+
 /// The arrow at the end of a row that opens something. Once what's in the row goes one under the other it would be on a line by itself, so it isn't drawn.
 struct RowArrow: View {
     @Environment(\.bigWords) private var under

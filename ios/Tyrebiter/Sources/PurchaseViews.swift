@@ -148,7 +148,7 @@ struct PurchaseView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text(dw["heading"]).font(Txt.strong).foregroundStyle(Palette.ink)
                 Text(line).font(Txt.body).foregroundStyle(Palette.ink)
-                Button(dw["see"]) { nav.push(.dispute(id: report.id)) }.font(Txt.strong).foregroundStyle(Palette.blue)
+                Button(dw["see"]) { nav.push(.dispute(id: report.id)) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)
@@ -157,7 +157,7 @@ struct PurchaseView: View {
         if d.canFileDispute() {
             VStack(alignment: .leading, spacing: 4) {
                 Text(dw["fileLead"]).font(Txt.small).foregroundStyle(Palette.muted)
-                Button(dw["file"]) { nav.push(.fileDispute(invoice: d.purchase.id)) }.font(Txt.strong).foregroundStyle(Palette.blue)
+                Button(dw["file"]) { nav.push(.fileDispute(invoice: d.purchase.id)) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
             }
         }
     }
@@ -176,7 +176,7 @@ struct PurchaseView: View {
                          : Words.purchaseBought(d.who, price: p.price)).font(Txt.body).foregroundStyle(Palette.ink)
                     Text("\(Words.purchaseGst(d.gstStatus == "inc")) Listing #\(p.lotId).").font(Txt.small).foregroundStyle(Palette.muted)
                     NavigationLink(value: Route.listing(id: p.lotId)) { Text("See the listing").font(Txt.strong).foregroundStyle(Palette.blue) }
-                        .buttonStyle(PressStyle())
+                        .buttonStyle(LinkStyle())
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(22)
@@ -275,14 +275,14 @@ struct PurchaseView: View {
     }
 
     private func payRow(_ label: String, _ value: String) -> some View {
-        Ends(under: 2) {
+        // (all in the one row: in a row of its own at the end of it, an account number gets half the width and is broken in two)
+        Beside(gap: 8, under: 4) {
             Text(label).font(Txt.muted).foregroundStyle(Palette.muted)
-        } second: {
-            Beside(gap: 8, under: 6) {
-                Text(value).font(Txt.strong).foregroundStyle(Palette.ink).textSelection(.enabled)
-                CopyButton(value: value, label: label)
-            }
+            Apart()
+            Text(value).font(Txt.strong).foregroundStyle(Palette.ink).textSelection(.enabled)
+            CopyButton(value: value, label: label)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 10)
         .overlay(alignment: .bottom) { Divider() }
     }
@@ -296,7 +296,7 @@ struct PurchaseView: View {
                 Button { if let url = URL(string: "tel:\(mobile.filter { $0.isNumber || $0 == "+" })") { openURL(url) } } label: {
                     Text(Words.phoneShown(mobile)).font(Txt.strong).foregroundStyle(Palette.blue)
                 }
-                .buttonStyle(PressStyle())
+                .buttonStyle(LinkStyle())
             }
             if let email = s.email, !email.isEmpty { Text(email).font(Txt.body).foregroundStyle(Palette.ink).textSelection(.enabled) }
         }
@@ -364,7 +364,7 @@ struct FeedbackBox: View {
                             comment = mine.comment
                             editing = true
                         }
-                        .font(Txt.strong).foregroundStyle(Palette.blue)
+                        .font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                     }
                 }
             }
@@ -373,7 +373,7 @@ struct FeedbackBox: View {
             if let theirs = view.theirs { theirsBox(theirs) }
             if let error { NoticeBox(text: error) }
             Button("How feedback works ›") { nav.go(.help(anchor: "h-feedback")) }
-                .font(Txt.label).foregroundStyle(Palette.blue)
+                .font(Txt.label).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)

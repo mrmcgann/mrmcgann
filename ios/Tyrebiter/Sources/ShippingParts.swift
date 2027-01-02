@@ -84,7 +84,7 @@ struct ShippingParts<Each: View>: View {
         }
         if each != nil { note(tw?["destLead"] ?? "") }
         if rows.count < (w?.shipMax ?? 10) {
-            Button(list["addShip"], action: change.add).font(Txt.strong).foregroundStyle(Palette.blue)
+            Button(list["addShip"], action: change.add).font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
         }
         note(list["shipHint"])
         if let courier { CourierEstimateBox(ask: courier) }
@@ -106,7 +106,7 @@ struct ShippingParts<Each: View>: View {
     }
 
     private func remove(_ i: Int) -> some View {
-        Button(list["remove"]) { change.remove(i) }.font(Txt.strong).foregroundStyle(Palette.badInk)
+        Button(list["remove"]) { change.remove(i) }.font(Txt.strong).foregroundStyle(Palette.badInk).buttonStyle(LinkStyle())
     }
 
     /// The same at the end of a listing's own line, as a cross: the word left "Courier Australia-wide" too little room.

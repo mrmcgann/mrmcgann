@@ -183,7 +183,7 @@ struct WatchlistsView: View {
                     Text("Sort: \(words?.sorts.first { $0.value == sort }?.label ?? "")").font(Txt.label)
                     Glyph(ico: .filter, size: 16)
                 }
-                .foregroundStyle(Palette.blue)
+                .foregroundStyle(Palette.blue).frame(minHeight: 40).contentShape(Rectangle())
             }
         }
         let live = board.live(tab, sort: sort)
@@ -248,7 +248,7 @@ struct WatchlistsView: View {
             HStack(spacing: 12) {
                 Text(toast).font(Txt.label).foregroundStyle(.white).lines(2)
                 Spacer(minLength: 8)
-                if undo != nil { Button("Undo") { putBack() }.font(Txt.strong).foregroundStyle(Palette.sun) }
+                if undo != nil { Button("Undo") { putBack() }.font(Txt.strong).foregroundStyle(Palette.sun).buttonStyle(LinkStyle()) }
             }
             .padding(16)
             .filled(Palette.night, radius: 18)
@@ -304,7 +304,7 @@ struct WatchlistsView: View {
                         }
                     }
                 } label: { Text("Remove").font(Txt.label).foregroundStyle(Palette.blue) }
-                .buttonStyle(PressStyle())
+                .buttonStyle(LinkStyle())
             }
             .padding(.vertical, 8)
             .overlay(alignment: .bottom) { Divider() }
@@ -398,7 +398,7 @@ struct WatchCard: View {
                 NavigationLink(value: Route.listing(id: item.id)) {
                     Text(line).font(Txt.label).foregroundStyle(Palette.blue).multilineTextAlignment(.leading)
                 }
-                .buttonStyle(PressStyle())
+                .buttonStyle(LinkStyle())
                 .accessibilityIdentifier("watch-price-offer")
             }
             if live && !lot.isAsking && !lot.isBuyOnly {
@@ -416,14 +416,14 @@ struct WatchCard: View {
                     Button(action: note) {
                         Label { Text(item.note == nil ? (app.words.watch?.noteAdd ?? "") : "Edit note").font(Txt.label) } icon: { Glyph(ico: .doc, size: 16) }
                     }
-                    .foregroundStyle(Palette.blue)
+                    .foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                 }
             } second: {
                 if item.watched {
                     Button(action: remove) {
                         Label { Text("Remove").font(Txt.label) } icon: { Glyph(ico: .heartOn, size: 16) }
                     }
-                    .foregroundStyle(Palette.muted)
+                    .foregroundStyle(Palette.muted).buttonStyle(LinkStyle())
                 }
             }
             .buttonStyle(PressStyle())
@@ -498,7 +498,7 @@ struct WatchCard: View {
             ChipRow(choices: (w?.short ?? []).map { (value: $0.hours ?? 0, label: $0.label) }, selected: current, colour: Palette.sky, onColour: Palette.brightInk) { h in
                 set(h == 0 ? nil : h, always: false)
             }
-            Button(w?.always ?? "") { set(item.reminder, always: true) }.font(Txt.small).foregroundStyle(Palette.blue)
+            Button(w?.always ?? "") { set(item.reminder, always: true) }.font(Txt.small).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
         }
     }
 

@@ -90,8 +90,11 @@ device is set: words as big as they go, Bold Text, Increase Contrast, dark and R
 - More contrast is `STRONG` in `src/lib/appLooks.ts`, the Android app's too: `Color.look()` gives it while Increase Contrast is on.
 - `tests/unit/appaccess.test.mjs` holds most of this. To see it, the workflow "iPhone pictures" draws every screen with `text`
   ("accessibility-extra-large") or `strong`, and with `audit` opens each one and asks Apple's own checks about it
-  (`Audit/AuditTests.swift`; `AUDIT=1 Pictures/draw.sh` on a Mac): what's too small to press, cut off, too pale or has no name. What's
-  meant to be as it is goes in `fine`, with why.
+  (`Audit/AuditTests.swift`; `AUDIT=1 Pictures/draw.sh` on a Mac): what's too small to press, or has no name. What's meant to be as it
+  is goes in `fine`, with why.
+- A link (words that do something) is `.buttonStyle(LinkStyle())`: its words line up however many lines they need, and it can be pressed
+  a little way round them. Everything else that's pressed is `PressStyle`, all of it and not only what's drawn, and a pill over a
+  picture is `ViewerPill`. Padding or a background put on the button itself can't be pressed: it goes in the button's label.
 
 **What to say in App Store Connect** (the app's page, Accessibility). Each is a claim, so each is made only once somebody has done
 what people come for with it, on a device: found something and read its listing, bid, bought, started a listing, topped up and logged

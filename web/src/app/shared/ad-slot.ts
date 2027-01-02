@@ -55,7 +55,7 @@ const optedOut = () => {
           <div class="ad-head">
             <span class="ad-tag">{{ label() }}</span>
             @if (p.show === 'banner') {
-              <button #more type="button" class="ad-more" [attr.aria-label]="opts.button + ': ' + p.banner.alt" [title]="opts.button" aria-haspopup="dialog"
+              <button #more type="button" class="ad-more" [attr.aria-label]="opts.button + ': ' + p.banner.alt" [title]="opts.button + ': ' + p.banner.alt" aria-haspopup="dialog"
                 (click)="about.set(true)" [attr.data-testid]="'ad-about-' + spot()">
                 <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="3" cy="8" r="1.5" /><circle cx="8" cy="8" r="1.5" /><circle cx="13" cy="8" r="1.5" /></svg>
               </button>

@@ -66,10 +66,11 @@ struct CarRatingsView: View {
             if !s.foot.isEmpty { Text(s.foot).font(Txt.small).foregroundStyle(Palette.muted) }
             VStack(alignment: .leading, spacing: 10) {
                 if let url = URL(string: s.href) { Button(s.link) { openURL(url) }.accessibilityIdentifier("ratings-look") }
-                NavigationLink(value: Route.help(anchor: w.helpAnchor)) { Text(w["about"]) }.buttonStyle(PressStyle())
+                NavigationLink(value: Route.help(anchor: w.helpAnchor)) { Text(w["about"]) }
             }
             .font(Txt.strong)
             .foregroundStyle(Palette.blue)
+            .buttonStyle(LinkStyle())
         }
     }
 

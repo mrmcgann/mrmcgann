@@ -26,6 +26,7 @@ It needs Postgres and the website built (`cd web && npx ng build`), and the rehe
 - **A keyboard alone** (`walk()`): Tab from the top of the page to its end. Wrong: a place nobody can see they are, something hidden or behind something else, somewhere it can't
   get out of, and something that can be pressed with a mouse and never reached (`onlyClicked()`).
 - **What things are called** (`names()`): a name that leaves out the words on the button, so that saying them to the phone doesn't press it.
+- **What's heard** (`heard()`): nothing twice (a hint that's part of what a box is called and said after it too), and no list of nothing.
 - **Narrow** (`narrow()`): 320 across, which is a computer's screen at four times its size. Nothing's wider than the page.
 - **Spread** (`spread()`): more room between lines, words and letters than we give, as some people need. Nothing's cut off.
 - **Still** (`moving()`): nothing moves for somebody who's asked their device for that.

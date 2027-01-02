@@ -282,7 +282,7 @@ struct DiscoverView: View {
             PillButton(title: app.words.header["list"] ?? "", kind: .white) { nav.go(.listItem(id: nil)) }.onBright()
             // Value my car (migration 161), once it can price enough to be any use
             if app.config?.value?.shown == true, let w = app.words.value {
-                Button(w.page["yours"]) { nav.go(.value()) }.font(Txt.strong).foregroundStyle(Palette.sun).frame(minHeight: 40)
+                Button(w.page["yours"]) { nav.go(.value()) }.font(Txt.strong).foregroundStyle(Palette.sun).buttonStyle(LinkStyle()).frame(minHeight: 40)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

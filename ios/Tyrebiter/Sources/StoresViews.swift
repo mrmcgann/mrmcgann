@@ -56,7 +56,7 @@ struct DealerBox: View {
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(store.name).font(Txt.strong).foregroundStyle(ink)
-                    if let tagline = store.tagline, !tagline.isEmpty { Text(tagline).font(Txt.small).foregroundStyle(ink.opacity(0.9)) }
+                    if let tagline = store.tagline, !tagline.isEmpty { Text(tagline).font(Txt.small).foregroundStyle(ink) }
                 }
                 Spacer(minLength: 0)
             }
@@ -82,10 +82,10 @@ struct DealerBox: View {
                 NavigationLink(value: Route.store(slug: store.slug, cat: nil, q: nil)) {
                     Text(lot["dealerOther"]).font(Txt.strong).foregroundStyle(Palette.blue)
                 }
-                .buttonStyle(PressStyle())
+                .buttonStyle(LinkStyle())
                 if site.hasPrefix("https://"), let url = URL(string: site) {
                     Button { openURL(url) } label: { Text(lot["website"]).font(Txt.strong).foregroundStyle(Palette.blue) }
-                        .buttonStyle(PressStyle())
+                        .buttonStyle(LinkStyle())
                 }
             }
             .padding(16)
@@ -128,12 +128,12 @@ struct StoresView: View {
                     Button { openURL(app.web("/account/store")) } label: {
                         Text(w?.list["open"] ?? "").font(Txt.strong).foregroundStyle(Palette.blue)
                     }
-                    .buttonStyle(PressStyle())
+                    .buttonStyle(LinkStyle())
                     // the dealer directory (migration 110), on the website: every store on show by state and suburb
                     Button { openURL(app.web("/dealers")) } label: {
                         Text(w?.list["directory"] ?? "").font(Txt.strong).foregroundStyle(Palette.blue)
                     }
-                    .buttonStyle(PressStyle())
+                    .buttonStyle(LinkStyle())
                 }
                 switch model.state {
                 case .loading:
@@ -174,8 +174,8 @@ struct StoresView: View {
                     .accessibilityHidden(true)
             }
             Text(s.name).font(Txt.h).foregroundStyle(ink)
-            if let tagline = s.tagline, !tagline.isEmpty { Text(tagline).font(Txt.body).foregroundStyle(ink.opacity(0.9)) }
-            if !place.isEmpty { Text(place).font(Txt.small).foregroundStyle(ink.opacity(0.8)) }
+            if let tagline = s.tagline, !tagline.isEmpty { Text(tagline).font(Txt.body).foregroundStyle(ink) }
+            if !place.isEmpty { Text(place).font(Txt.small).foregroundStyle(ink) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(20)
@@ -313,7 +313,7 @@ struct StoreView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(s.name).font(Txt.d3).tracking(-1).foregroundStyle(ink).accessibilityAddTraits(.isHeader)
                     if !tagline.isEmpty { Text(tagline).font(Txt.strong).foregroundStyle(ink) }
-                    if !meta.isEmpty { Text(meta).font(Txt.small).foregroundStyle(ink.opacity(0.85)) }
+                    if !meta.isEmpty { Text(meta).font(Txt.small).foregroundStyle(ink) }
                 }
                 Spacer(minLength: 0)
             }
@@ -357,12 +357,12 @@ struct StoreView: View {
                 Beside(gap: 4, under: 0) {
                     Text(w?["phone"] ?? "").font(Txt.body).foregroundStyle(Palette.ink)
                     Button { call(phone) } label: { Text(phone).font(Txt.strong).foregroundStyle(Palette.blue) }
-                        .buttonStyle(PressStyle())
+                        .buttonStyle(LinkStyle())
                 }
             }
             if let url = URL(string: site), !site.isEmpty {
                 Button { openURL(url) } label: { Text(siteLabel).font(Txt.strong).foregroundStyle(Palette.blue) }
-                    .buttonStyle(PressStyle())
+                    .buttonStyle(LinkStyle())
             }
             Beside(gap: 4, under: 2) {
                 Text(Words.feedbackLine(page.summary)).font(Txt.body).foregroundStyle(Palette.ink)
@@ -371,7 +371,7 @@ struct StoreView: View {
                     NavigationLink(value: Route.member(name: member)) {
                         Text(w?["feedback"] ?? "").font(Txt.strong).foregroundStyle(Palette.blue)
                     }
-                    .buttonStyle(PressStyle())
+                    .buttonStyle(LinkStyle())
                 }
             }
             if !record.isEmpty { Text(record).font(Txt.small).foregroundStyle(Palette.muted) }
@@ -445,7 +445,7 @@ struct StoreView: View {
             }
             VStack(alignment: .leading, spacing: 4) {
                 Text(l.name).font(Txt.strong).foregroundStyle(ink)
-                if !line.isEmpty { Text(line).font(Txt.small).foregroundStyle(ink.opacity(0.85)) }
+                if !line.isEmpty { Text(line).font(Txt.small).foregroundStyle(ink) }
             }
             Spacer(minLength: 0)
         }
@@ -570,7 +570,7 @@ struct StorePromosView: View {
                     Button { paused.toggle() } label: {
                         Text(paused ? words["play"] : words["pause"]).font(Txt.strong).foregroundStyle(Palette.blue)
                     }
-                    .buttonStyle(PressStyle())
+                    .buttonStyle(LinkStyle())
                 }
             }
             TabView(selection: $index) {

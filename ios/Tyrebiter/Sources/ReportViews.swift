@@ -220,6 +220,7 @@ struct ReportView: View {
             }
             .font(Txt.strong)
             .foregroundStyle(Palette.blue)
+            .buttonStyle(LinkStyle())
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

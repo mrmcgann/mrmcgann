@@ -310,7 +310,7 @@ struct ReadingListView: View {
                     model = ""
                     page = 1
                 }
-                .font(Txt.strong).foregroundStyle(Palette.blue).frame(minHeight: 40)
+                .font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle()).frame(minHeight: 40)
             }
         }
         .frame(maxWidth: Spread.form.rawValue, alignment: .leading)
@@ -430,7 +430,7 @@ private struct ArticleBody: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text(Words.fill(words.article["published"], ["publisher": publisher])).font(Txt.body).foregroundStyle(Palette.ink)
                 if let url = article.theirs {
-                    Button("\(words.article["readThere"]) ›") { openURL(url) }.font(Txt.strong).foregroundStyle(Palette.blue).frame(minHeight: 36)
+                    Button("\(words.article["readThere"]) ›") { openURL(url) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle()).frame(minHeight: 36)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

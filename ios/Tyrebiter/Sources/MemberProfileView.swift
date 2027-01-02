@@ -86,7 +86,7 @@ struct MemberProfileView: View {
                         }
                         Text("Feedback is left by the other person after a sale on Tyrebiter, and anyone can reply once.")
                             .font(Txt.small).foregroundStyle(Palette.muted)
-                        Button("How feedback works") { nav.go(.help(anchor: "h-feedback")) }.font(Txt.label).foregroundStyle(Palette.blue)
+                        Button("How feedback works") { nav.go(.help(anchor: "h-feedback")) }.font(Txt.label).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(20)

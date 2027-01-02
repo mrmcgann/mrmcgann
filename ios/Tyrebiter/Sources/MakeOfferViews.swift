@@ -143,7 +143,7 @@ struct OfferBox: View {
                     ask(Words.fill(w["takeBackAsk"], ["most": "\(MakeOffer.most)"]), yes: w["takeBackYes"], no: w["keep"], op: "withdraw")
                 } else {
                     Button(w["takeBack"]) { asking = .takeBack }
-                        .font(Txt.strong).foregroundStyle(Palette.blue)
+                        .font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                         .disabled(busy)
                         .accessibilityIdentifier("offer-take-back")
                 }
@@ -494,7 +494,7 @@ struct SellerOffersBox: View {
                 Text(MakeOffer.nowLine(on: offers.on, problem: offers.problem, words: w) + (offers.on ? "" : " " + (offers.open.isEmpty ? w["takeHint"] : w["offNote"])))
                     .font(Txt.muted).foregroundStyle(Palette.muted)
                 Button(w[offers.on ? "turnOff" : "turnOn"]) { Task { await flip() } }
-                    .font(Txt.strong).foregroundStyle(Palette.blue)
+                    .font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                     .disabled(busy)
                     .accessibilityIdentifier("offers-switch")
             }
@@ -569,7 +569,7 @@ struct SellerOffersBox: View {
                     .accessibilityIdentifier("offer-decline")
             } else {
                 Button(w["takeBack"]) { start(o, .back) }
-                    .font(Txt.strong).foregroundStyle(Palette.blue)
+                    .font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                     .disabled(busy)
                     .accessibilityIdentifier("counter-back")
             }

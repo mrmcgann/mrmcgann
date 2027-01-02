@@ -99,7 +99,7 @@ struct ShippingTemplatesView: View {
                 Button(w["remove"]) {
                     (asking, using, said, error) = (t.id, nil, nil, nil)
                 }
-                .font(Txt.strong).foregroundStyle(Palette.badInk)
+                .font(Txt.strong).foregroundStyle(Palette.badInk).buttonStyle(LinkStyle())
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -117,7 +117,7 @@ struct ShippingTemplatesView: View {
             if listings.isEmpty {
                 Text(w["noListings"]).font(Txt.muted).foregroundStyle(Palette.muted)
             } else {
-                Button(w["all"]) { ticked = Set(listings.filter(\.can).map(\.id)) }.font(Txt.strong).foregroundStyle(Palette.blue)
+                Button(w["all"]) { ticked = Set(listings.filter(\.can).map(\.id)) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                 ForEach(listings) { l in
                     let why = note(l, on: t, w)
                     VStack(alignment: .leading, spacing: 0) {

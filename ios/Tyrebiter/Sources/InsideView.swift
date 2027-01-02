@@ -231,8 +231,7 @@ struct InsidePane: View {
         .overlay(alignment: .bottomLeading) {
             if !bare, picture != nil, Self.canDraw {
                 Button(playing ? words.spin("stopLooking") : words.spin("lookRound")) { moved = true; playing.toggle() }
-                    .font(Txt.jakarta("Bold", 14, .subheadline)).foregroundStyle(Palette.ink)
-                    .padding(.horizontal, 14).padding(.vertical, 8).background(.white, in: Capsule())
+                    .buttonStyle(ViewerPill(white: true, font: Txt.jakarta("Bold", 14, .subheadline)))
                     .padding(16)
             }
         }

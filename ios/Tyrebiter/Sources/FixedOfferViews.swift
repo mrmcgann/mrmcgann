@@ -262,7 +262,7 @@ struct FixedOfferSendBox: View {
                         PillButton(title: w["keep"], kind: .white, wide: true) { withdrawing = false }
                     }
                 } else {
-                    Button(w["withdraw"]) { withdrawing = true }.font(Txt.strong).foregroundStyle(Palette.blue)
+                    Button(w["withdraw"]) { withdrawing = true }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                 }
             }
             if let error { NoticeBox(text: error) }

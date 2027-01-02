@@ -229,7 +229,7 @@ struct PlanPickerView: View {
             if v.short(due) > 0 {
                 if way != .account {
                     Text(Words.planBalanceShort(Words.moneyAuto(max(v.balance, 0))) + (byCard ? "" : " " + (w?.plan["short"] ?? ""))).font(Txt.small).foregroundStyle(Palette.muted)
-                    Button("\(w?.plan["topItUp"] ?? "") ›") { nav.push(.balance) }.font(Txt.strong).foregroundStyle(Palette.blue)
+                    Button("\(w?.plan["topItUp"] ?? "") ›") { nav.push(.balance) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                 }
             } else if way == .balance, due > v.balance, let covers = app.words.autopay?.pay["covers"] {
                 // AutoPay (migration 133) lets this take the balance below zero: say so

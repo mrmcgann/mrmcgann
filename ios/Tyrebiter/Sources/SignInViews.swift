@@ -159,11 +159,11 @@ struct SecondStepView: View {
             if let error { NoticeBox(text: error) } else if let trouble { NoticeBox(text: trouble) }
             if let notice { NoticeBox(text: notice, ok: true) }
             if method == "email" || (method == "sms" && to != nil) {
-                Button(label("sendCode")) { Task { await send() } }.font(Txt.strong).foregroundStyle(Palette.blue).inTheMiddle()
+                Button(label("sendCode")) { Task { await send() } }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle()).inTheMiddle()
             }
             if method == "sms", let other {
                 Button(label(other == "whatsapp" ? "sendWhatsAppInstead" : "sendSmsInstead")) { Task { await send(other) } }
-                    .font(Txt.strong).foregroundStyle(Palette.blue).inTheMiddle().disabled(busy)
+                    .font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle()).inTheMiddle().disabled(busy)
             }
             if !others.isEmpty {
                 if choosing || trouble != nil {
@@ -171,7 +171,7 @@ struct SecondStepView: View {
                         PillButton(title: way(m), kind: .soft, wide: true) { Task { await pick(m) } }
                     }
                 } else {
-                    Button(label("checkOther")) { choosing = true }.font(Txt.strong).foregroundStyle(Palette.muted).inTheMiddle()
+                    Button(label("checkOther")) { choosing = true }.font(Txt.strong).foregroundStyle(Palette.muted).buttonStyle(LinkStyle()).inTheMiddle()
                 }
             }
         }
@@ -339,15 +339,15 @@ struct SecurityView: View {
                         Text(w("notCurrent")).font(Txt.small).foregroundStyle(Palette.badInk)
                     }
                     if page.kinds > 1 && f.kind != page.first {
-                        Button(w("makeFirst")) { Task { await act { try await app.api.setFirst(kind: f.kind) } } }.font(Txt.strong).foregroundStyle(Palette.blue).disabled(busy)
+                        Button(w("makeFirst")) { Task { await act { try await app.api.setFirst(kind: f.kind) } } }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle()).disabled(busy)
                     }
                     if f.kind == "sms" && f.current == false {
-                        Button(w("useNewMobile")) { Task { await startCodes(f.channel ?? "sms") } }.font(Txt.strong).foregroundStyle(Palette.blue).disabled(busy)
+                        Button(w("useNewMobile")) { Task { await startCodes(f.channel ?? "sms") } }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle()).disabled(busy)
                     } else if f.kind == "sms" && page.whatsApp {
                         Button(w(f.channel == "whatsapp" ? "toSms" : "toWhatsApp")) { Task { await startCodes(f.channel == "whatsapp" ? "sms" : "whatsapp") } }
-                            .font(Txt.strong).foregroundStyle(Palette.blue).disabled(busy)
+                            .font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle()).disabled(busy)
                     }
-                    Button(w("remove")) { Task { await act { try await app.api.removeFactor(f.id) } } }.font(Txt.strong).foregroundStyle(Palette.badInk).disabled(busy)
+                    Button(w("remove")) { Task { await act { try await app.api.removeFactor(f.id) } } }.font(Txt.strong).foregroundStyle(Palette.badInk).buttonStyle(LinkStyle()).disabled(busy)
                 }
             }
         }
@@ -386,7 +386,7 @@ struct SecurityView: View {
                         if s.here {
                             Text(w("here")).font(Txt.label).foregroundStyle(Palette.ink)
                         } else {
-                            Button(w("logOut")) { Task { await logOut(s.id) } }.font(Txt.strong).foregroundStyle(Palette.badInk).disabled(busy)
+                            Button(w("logOut")) { Task { await logOut(s.id) } }.font(Txt.strong).foregroundStyle(Palette.badInk).buttonStyle(LinkStyle()).disabled(busy)
                                 .accessibilityLabel("\(w("logOut")), \(SecurityLines.sessionName(s.device, words: app.words.loginSecurity))")
                         }
                     }
@@ -433,7 +433,7 @@ struct SecurityView: View {
                         // no WhatsApp: the same code by text message (or back the other way)
                         Button(app.words.label(smsTo.channel == "whatsapp" ? "sendSmsInstead" : "sendWhatsAppInstead")) {
                             Task { await startCodes(smsTo.channel == "whatsapp" ? "sms" : "whatsapp") }
-                        }.font(Txt.strong).foregroundStyle(Palette.blue).disabled(busy)
+                        }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle()).disabled(busy)
                     }
                 }
             } else {

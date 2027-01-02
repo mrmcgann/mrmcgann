@@ -77,7 +77,7 @@ struct NearField: View {
                         set(["near": "", "within": ""])
                     }
                     .font(Txt.strong)
-                    .foregroundStyle(Palette.blue)
+                    .foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                 }
             }
             if !said.isEmpty { Text(said).font(Txt.small).foregroundStyle(Palette.ink) }
@@ -122,7 +122,7 @@ struct NearField: View {
                 Text(meSaid).font(Txt.small).foregroundStyle(Palette.ink)
                 if off {
                     Button(words.me("settings")) { if let u = URL(string: UIApplication.openSettingsURLString) { openURL(u) } }
-                        .font(Txt.strong).foregroundStyle(Palette.blue)
+                        .font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                 }
             }
             Text(words.me("note")).font(Txt.small).foregroundStyle(Palette.muted)

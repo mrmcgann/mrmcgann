@@ -168,7 +168,7 @@ struct ValueMyCarView: View {
             } else {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(w.topUp(member.minTopup)).font(Txt.body).foregroundStyle(Palette.ink)
-                    Button(w.plate["topUpGo"]) { nav.go(.balance) }.font(Txt.strong).foregroundStyle(Palette.brightLink).frame(minHeight: 40)
+                    Button(w.plate["topUpGo"]) { nav.go(.balance) }.font(Txt.strong).foregroundStyle(Palette.brightLink).buttonStyle(LinkStyle()).frame(minHeight: 40)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(16)
@@ -260,7 +260,7 @@ struct ValueMyCarView: View {
     }
 
     private func link(_ title: String, open: @escaping () -> Void) -> some View {
-        Button(action: open) { Text("\(title) ›").multilineTextAlignment(.leading) }.font(Txt.strong).foregroundStyle(Palette.blue).frame(minHeight: 44)
+        Button(action: open) { Text("\(title) ›").multilineTextAlignment(.leading) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle()).frame(minHeight: 44)
     }
 
     private func changes(_ w: ValueWords) -> some View {

@@ -850,7 +850,7 @@ struct SpinLook: View {
         }
         .disabled(busy)
         PillButton(title: w.app["again"], kind: .soft, wide: true, action: again).disabled(busy)
-        Button(w.app["cancel"], action: close).font(Txt.strong).foregroundStyle(Palette.muted).disabled(busy)
+        Button(w.app["cancel"], action: close).font(Txt.strong).foregroundStyle(Palette.muted).buttonStyle(LinkStyle()).disabled(busy)
     }
 }
 

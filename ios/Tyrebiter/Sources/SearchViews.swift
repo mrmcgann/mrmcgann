@@ -278,7 +278,7 @@ struct ResultsView: View {
                     Text(words["title"]).font(Txt.h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                 } second: {
                     if model.filters.keys.contains(where: { $0 != "sort" }) {
-                        Button(words["clear"]) { search(model.filters["sort"].map { ["sort": $0] } ?? [:]) }.font(Txt.strong).foregroundStyle(Palette.blue)
+                        Button(words["clear"]) { search(model.filters["sort"].map { ["sort": $0] } ?? [:]) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                     }
                 }
                 .frame(minHeight: 40)
@@ -406,7 +406,7 @@ struct ResultsView: View {
             NavigationLink(value: Route.help(anchor: "h-buying")) {
                 Text(paidText(words["paid"], how: words["paidHow"])).font(Txt.small).multilineTextAlignment(.leading)
             }
-            .buttonStyle(PressStyle())
+            .buttonStyle(LinkStyle())
             .padding(.horizontal, Metrics.gutter)
         }
     }

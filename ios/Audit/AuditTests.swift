@@ -1,24 +1,34 @@
 import XCTest
 
-/// Apple's own accessibility audit, over each of the iPhone app's main screens, opened as `ios/Pictures` opens them: what VoiceOver would have no name for,
-/// what's too small to press, words that are cut off, too pale, or don't grow with somebody's text size. `ios/Pictures/draw.sh` runs it with AUDIT=1 (on a
-/// Mac), and the workflow "iPhone pictures" with its box ticked.
+/// Apple's own accessibility audit, over each of the iPhone app's main screens, opened as `ios/Pictures` opens them: what VoiceOver would have no name for
+/// or couldn't find, what says it's something it isn't, and what's too small to press. `ios/Pictures/draw.sh` runs it with AUDIT=1 (on a Mac), and the
+/// workflow "iPhone pictures" with its box ticked.
 ///
 /// It goes down each screen a page at a time, writes down what it finds as it goes (audit.txt), and fails once at the end if there's anything.
+///
+/// Three things it can look for too, it isn't asked: it's wrong about nearly every word of ours, and they're held in better ways. How pale words are is held
+/// by the numbers (`tests/unit/applooks.test.mjs`: it takes a word that's half under the bar at the foot of the screen for a pale one); and words that are
+/// cut off, or don't grow, are looked for in the pictures with words as big as they go (the same workflow's `text`), since it can't measure a typeface of
+/// our own.
 @MainActor
 final class AuditTests: XCTestCase {
     /// What the script says: where to write what's found, which screens, and how many pages down each.
     private static let told = ProcessInfo.processInfo.environment
     private static let pages = 4
+    private static let asked: XCUIAccessibilityAuditType = [.sufficientElementDescription, .elementDetection, .trait, .hitRegion]
 
-    /// What Apple's audit says of something that's as it should be, and why it is.
+    /// What Apple's audit says of something that's as it should be (a pattern its line has), and why it is.
     private struct Fine {
-        let type: XCUIAccessibilityAuditType
         let words: String
         let why: String
     }
 
-    private static let fine: [Fine] = []
+    private static let fine = [
+        Fine(words: #"^name: [A-Z][A-Za-z]+\. \("#, why: "a heading of ours is a word and a full stop: VoiceOver says the word"),
+        Fine(words: #"^name: \S+@\S+ \("#, why: "an email address, or a PayID that is one"),
+        Fine(words: #"^too small to press: .* \((?:1|48)\)"#, why: "it isn't pressed: words, or a picture of how far along they are"),
+        Fine(words: #"^can't be found: something: Potentially inaccessible text"#, why: "the last four digits drawn on a little picture of a card, which the words beside it say")
+    ]
 
     func testEachScreen() throws {
         let folder = URL(fileURLWithPath: try XCTUnwrap(Self.told["TYREBITER_AUDIT"], "where to write what's found? set TYREBITER_AUDIT"), isDirectory: true)
@@ -35,10 +45,10 @@ final class AuditTests: XCTestCase {
             var seen = Set<String>()
             for page in 1...Self.pages {
                 let look = {
-                    try app.performAccessibilityAudit { issue in
+                    try app.performAccessibilityAudit(for: Self.asked) { issue in
                         let of = issue.element.map { "\($0.label.isEmpty ? $0.identifier : $0.label) (\($0.elementType.rawValue))" } ?? "something"
                         let line = "\(Self.name(issue.auditType)): \(of): \(issue.compactDescription)"
-                        if !Self.fine.contains(where: { $0.type == issue.auditType && line.contains($0.words) }), seen.insert(line).inserted { found.append("\(name) | \(line)") }
+                        if !Self.fine.contains(where: { line.range(of: $0.words, options: .regularExpression) != nil }), seen.insert(line).inserted { found.append("\(name) | \(line)") }
                         return true
                     }
                 }

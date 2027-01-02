@@ -237,7 +237,7 @@ struct DealerSpinsView: View {
             .filled(Palette.panel, radius: Metrics.soft)
             .onChange(of: stock) { problem = nil }
         } else {
-            Button(w.app["notListed"]) { typing = true }.font(Txt.strong).foregroundStyle(Palette.blue)
+            Button(w.app["notListed"]) { typing = true }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
         }
     }
 
@@ -492,7 +492,7 @@ struct DealerSpinView: View {
                         model.asking = "remove"
                         model.quiet()
                     }
-                    .font(Txt.strong).foregroundStyle(Palette.badInk)
+                    .font(Txt.strong).foregroundStyle(Palette.badInk).buttonStyle(LinkStyle())
                 }
             }
         }
@@ -536,7 +536,7 @@ struct DealerSpinView: View {
                     model.asking = "inside"
                     model.quiet()
                 }
-                .font(Txt.strong).foregroundStyle(Palette.badInk)
+                .font(Txt.strong).foregroundStyle(Palette.badInk).buttonStyle(LinkStyle())
             }
         }
     }
@@ -569,9 +569,7 @@ private struct InsideFacing: View {
                 HStack(spacing: 10) {
                     PillButton(title: w.insides["startHere"], kind: .white, height: 44) { face(looking.heading(inside.heading, app.shared.words.insides)) }.disabled(busy)
                     Spacer(minLength: 0)
-                    Button("Close", action: close)
-                        .font(Txt.strong).foregroundStyle(.white)
-                        .padding(.horizontal, 14).frame(minHeight: 44).background(.white.opacity(0.14), in: Capsule())
+                    Button("Close", action: close).buttonStyle(ViewerPill())
                 }
                 .padding(16)
                 InsidePane(inside: inside, title: title, looking: looking)

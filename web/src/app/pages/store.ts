@@ -58,7 +58,7 @@ type Served = StoreData & { store: StoreData['store'] & { logo_url: string | nul
             <span style="display:flex;flex-direction:column;gap:6px;min-width:0;flex:1 1 280px">
               <h1 class="d2" [style.color]="ink()" style="word-break:break-word">{{ s.name }}</h1>
               @if (s.tagline) { <span style="font-size:19px;font-weight:600">{{ s.tagline }}</span> }
-              <span style="opacity:.85;font-size:15px">{{ meta() }}</span>
+              <span style="font-size:15px">{{ meta() }}</span>
             </span>
           </div>
           <div class="grid2">
@@ -132,7 +132,7 @@ type Served = StoreData & { store: StoreData['store'] & { logo_url: string | nul
                     @if (o.logo_url) { <img [tbPhoto]="o.logo_url" photoSizes="auto, 56px" alt="" width="56" height="56" class="store-loc-logo" loading="lazy" /> }
                     <span style="display:flex;flex-direction:column;gap:4px;min-width:0">
                       <b style="font-size:19px;overflow-wrap:anywhere">{{ o.name }}</b>
-                      <span style="opacity:.85;font-size:14px">{{ locLine(o) }}</span>
+                      <span style="font-size:14px">{{ locLine(o) }}</span>
                     </span>
                   </a>
                 }

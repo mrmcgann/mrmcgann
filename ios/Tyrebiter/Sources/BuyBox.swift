@@ -103,7 +103,7 @@ struct BuyBox: View {
             NavigationLink(value: Route.purchases) {
                 Text("\(w["seeAll"]) ›").font(Txt.strong).foregroundStyle(Palette.brightLink)
             }
-            .buttonStyle(PressStyle())
+            .buttonStyle(LinkStyle())
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)

@@ -246,7 +246,7 @@ struct AdOptionsSheet: View {
                     } label: {
                         Text(words["personalLink"] + " ›").font(Txt.strong).foregroundStyle(Palette.blue)
                     }
-                    .buttonStyle(PressStyle())
+                    .buttonStyle(LinkStyle())
                     .accessibilityAddTraits(.isLink)
                     Divider().padding(.vertical, 6)
                     Text(words["report"]).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)

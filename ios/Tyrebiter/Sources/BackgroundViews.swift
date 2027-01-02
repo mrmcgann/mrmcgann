@@ -72,10 +72,11 @@ struct BackgroundCheckView: View {
                             if let url = URL(string: w["ppsrLink"]) {
                                 Button(w["ppsr"]) { openURL(url) }.accessibilityIdentifier("background-ppsr")
                             }
-                            NavigationLink(value: Route.help(anchor: w["aboutAnchor"])) { Text(w["about"]) }.buttonStyle(PressStyle())
+                            NavigationLink(value: Route.help(anchor: w["aboutAnchor"])) { Text(w["about"]) }
                         }
                         .font(Txt.strong)
                         .foregroundStyle(Palette.blue)
+                        .buttonStyle(LinkStyle())
                     }
                 }
             }
@@ -236,7 +237,7 @@ struct PurchaseBackground: View {
             if check.isStolen {
                 StolenBox(text: w.sale("stolen")) {
                     // in the box's own ink: blue can't be read on it
-                    Button("\(w.sale("contact")) ›") { openURL(app.web("/contact")) }.font(Txt.strong).foregroundStyle(Palette.badInk)
+                    Button("\(w.sale("contact")) ›") { openURL(app.web("/contact")) }.font(Txt.strong).foregroundStyle(Palette.badInk).buttonStyle(LinkStyle())
                 }
             }
             VStack(alignment: .leading, spacing: 14) {
@@ -255,7 +256,7 @@ struct PurchaseBackground: View {
                     Text(w.sale("noVin")).font(Txt.body).foregroundStyle(Palette.ink)
                 }
                 if check.state == "none" {
-                    if let url = URL(string: w["ppsrLink"]) { Button(w["ppsr"]) { openURL(url) }.font(Txt.strong).foregroundStyle(Palette.blue) }
+                    if let url = URL(string: w["ppsrLink"]) { Button(w["ppsr"]) { openURL(url) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle()) }
                 } else {
                     BackgroundCheckView(check: check, notes: check.isStolen ? ["stolen": ""] : [:], sale: true)
                 }

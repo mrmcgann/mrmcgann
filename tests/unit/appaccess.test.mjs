@@ -78,6 +78,23 @@ ok("iPhone: nothing's pressed that a screen reader can't press (a spin's and the
 const few = swift.filter(([f]) => fs.existsSync(new URL(`${IOS}/${f}`, repo))).flatMap(([f, s]) => [...s.matchAll(/\.lineLimit\((?!\d\.\.\.)/g)].map((m) => [f, s.slice(s.lastIndexOf("\n", m.index), m.index + 90)]))
   .filter(([f, its]) => f !== "BigWords.swift" && !(/Text\(bidder\)/.test(its) || /Text\(tab\.title\)/.test(its) && f === "Window.swift" || /minimumScaleFactor/.test(its) || /reservesSpace/.test(its)));
 ok("iPhone: words held to so many lines have as many as they need once they're big", !few.length, few.map(([f, its]) => `${f}: ${its.trim().slice(0, 60)}`).join(", "));
+// (the system's own way of drawing one sets its words down the middle: two lines of a link at the left of a page then start in different places)
+const links = [], outside = [];
+for (const [f, s] of swift.filter(([x]) => fs.existsSync(new URL(`${IOS}/${x}`, repo)))) for (const m of s.matchAll(/(?<![\w.])Button\(/g)) {
+  let i = m.index + 6 + within(s, m.index + 6, "(", ")").length;
+  for (let open; (open = /^(?:\s*label:)? *\{/.exec(s.slice(i, i + 200))); ) i += open[0].length - 1 + within(s, i + open[0].length - 1, "{", "}").length;
+  const its = [];
+  for (let next; (next = /^\s*(\.[a-zA-Z]+)(\(| \{)?/.exec(s.slice(i, i + 200))); ) {
+    const at = i + next[0].length;
+    i = next[2] ? at - 1 + within(s, at - 1, next[2].trim(), next[2] === "(" ? ")" : "}").length : at;
+    its.push(next[1]);
+  }
+  if (its.includes(".foregroundStyle") && !its.includes(".buttonStyle")) links.push(`${f}:${line(s, m.index)}`);
+  // (what's put on the button itself is drawn round it, and can't be pressed)
+  if (its.includes(".background") || its.includes(".filled")) outside.push(`${f}:${line(s, m.index)}`);
+}
+ok("iPhone: a link's words line up, however many lines they need (LinkStyle)", !links.length, links.join(", "));
+ok("iPhone: a pill's pressed anywhere on it, not only on its words", !outside.length, outside.join(", "));
 ok("iPhone: the check read the app", swift.length > 50);
 
 // ---- and the pictures that show what it's like: the main screens with words twice the size

@@ -93,13 +93,39 @@ enum ButtonKind { case blue, soft, white, danger, dark }
 /// plain style also fades what can't be pressed, until its words can't be read: here that's each button's own look.
 struct PressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View { Pressed(configuration: configuration) }
+}
 
-    private struct Pressed: View {
-        @Environment(\.lineUp) private var lineUp
-        let configuration: ButtonStyleConfiguration
+/// Words on the page that do something, in their own colour. Quieter while they can't be pressed, and pressed a little way round them too.
+struct LinkStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View { Pressed(configuration: configuration, off: 0.45, past: 8) }
+}
 
-        // (the system sets a button's words down its middle, which leaves a link's second line away from its first)
-        var body: some View { configuration.label.multilineTextAlignment(lineUp).opacity(configuration.isPressed ? 0.7 : 1).hoverEffect() }
+/// A pill on a viewer's black ("Close", "Spin it"): white, or clear with white words. Pressed anywhere on it, not only on its words.
+struct ViewerPill: ButtonStyle {
+    var white = false
+    var font = Txt.strong
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.font(font).foregroundStyle(white ? Palette.brightInk : Color.white)
+            .padding(.horizontal, 16).frame(minHeight: 44)
+            .background(Color.white.opacity(white ? 1 : 0.14), in: Capsule())
+            .contentShape(Capsule())
+            .opacity(configuration.isPressed ? 0.7 : 1).hoverEffect()
+    }
+}
+
+private struct Pressed: View {
+    @Environment(\.lineUp) private var lineUp
+    @Environment(\.isEnabled) private var enabled
+    let configuration: ButtonStyleConfiguration
+    var off = 1.0
+    var past: CGFloat = 0
+
+    // (the system sets a button's words down its middle, which leaves a link's second line away from its first; and only what's drawn of one can be pressed:
+    // a small cross in the middle of its 44 points was pressed on the cross itself or not at all)
+    var body: some View {
+        configuration.label.multilineTextAlignment(lineUp).padding(past).contentShape(Rectangle()).padding(-past)
+            .opacity(configuration.isPressed ? 0.7 : enabled ? 1 : off).hoverEffect()
     }
 }
 
@@ -266,7 +292,7 @@ struct SectionHead: View {
     @ViewBuilder
     private var link: some View {
         if let more, let to {
-            NavigationLink(value: to) { Text(more).font(Txt.strong).foregroundStyle(Palette.blue) }
+            NavigationLink(value: to) { Text(more).font(Txt.strong).foregroundStyle(Palette.blue) }.buttonStyle(LinkStyle())
         }
     }
 }

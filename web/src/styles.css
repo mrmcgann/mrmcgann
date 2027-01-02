@@ -523,6 +523,8 @@ textarea.input{height:auto;min-height:110px;padding:12px 16px;resize:vertical}
 .skip-link{position:absolute;left:16px;top:-120px;z-index:1000;padding:12px 18px;border-radius:14px;background:var(--ink);color:#FFFFFF;font-weight:800;text-decoration:none}
 .skip-link:focus{top:calc(env(safe-area-inset-top,0px) + 12px)}
 main.page:focus{outline:none}
+/* a list with nothing in it isn't there: it's still read out, as a list of none */
+ul:empty,ol:empty{display:none!important}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 /* (in something that scrolls sideways, they're held by what they're in, or they'd make the whole page as wide as it) */
 th,.side-nav a{position:relative}

@@ -148,7 +148,7 @@ struct DescribeSheet: View {
                     if let problem { NoticeBox(text: problem) }
                     VStack(alignment: .leading, spacing: 4) {
                         Text(w["privacy"]).font(Txt.small).foregroundStyle(Palette.muted)
-                        Button(w["privacyLink"]) { openURL(app.web("/privacy")) }.font(Txt.small).foregroundStyle(Palette.blue)
+                        Button(w["privacyLink"]) { openURL(app.web("/privacy")) }.font(Txt.small).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                     }
                 }
                 .padding(Metrics.gutter)
@@ -216,8 +216,8 @@ struct PriceGuideBox: View {
                                 .accessibilityIdentifier("price-guide-use")
                         }
                         if guide?.hasSimilar == true {
-                            if let s = guide?.search { Button(w["forSaleLink"]) { openURL(app.web(s)) }.font(Txt.strong).foregroundStyle(Palette.blue) }
-                            if let c = guide?.closed { Button(w["closedLink"]) { openURL(app.web(c)) }.font(Txt.strong).foregroundStyle(Palette.blue) }
+                            if let s = guide?.search { Button(w["forSaleLink"]) { openURL(app.web(s)) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle()) }
+                            if let c = guide?.closed { Button(w["closedLink"]) { openURL(app.web(c)) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle()) }
                         }
                     }
                 }

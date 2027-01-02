@@ -59,7 +59,7 @@ import { Photo } from './photo';
     .ldb-logo{width:64px;height:64px;border-radius:16px;object-fit:cover;background:#FFFFFF;flex-shrink:0}
     .ldb-name{display:flex;flex-direction:column;gap:2px;min-width:0}
     .ldb-name b{font-size:19px;line-height:1.2;word-break:break-word}
-    .ldb-name span{font-size:15px;opacity:.9}
+    .ldb-name span{font-size:15px}
     .ldb-body{display:flex;flex-direction:column;gap:12px;padding:16px 18px 18px}
     .ldb-about{margin:0;white-space:pre-line;font-size:15px;line-height:1.55}
     .ldb-facts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:15px;color:var(--ink2)}

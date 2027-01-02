@@ -4,6 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { BRIGHT_LINK, DEEP_FLAVOURS, FLAVOURS, LOOKS, RAISED, STRONG } from "../../src/lib/appLooks.ts";
+import { STORE_COLOURS, textOn } from "../../src/lib/stores.ts";
 
 let failed = 0;
 const ok = (name, cond, extra = "") => { console.log(`${cond ? "PASS" : "FAIL"}  ${name}${cond ? "" : ` ${extra}`}`); if (!cond) failed++; };
@@ -144,6 +145,22 @@ ok("the iPhone's is the same", iosKit.includes("enabled ? bg : Palette.panel2") 
 for (const f of files("ios/Tyrebiter/Sources", ".swift")) {
   const s = fs.readFileSync(new URL(f, repo), "utf8");
   ok(`${path.basename(f)}: PressStyle, not the system's plain style, which fades what can't be pressed`, !s.includes(".buttonStyle(.plain)") && !/\? 0\.5 : 1\)/.test(s));
+}
+
+// ---- and words on a colour are never part see-through: a flavour's ink is 5.2 to 1 at the least, and at three quarters it was 3.8
+for (const [c, name] of STORE_COLOURS) ok(`words on a business's ${name.toLowerCase()}`, contrast(textOn(c), c) >= 4.5, contrast(textOn(c), c).toFixed(2));
+const faint = (s, those) => s.split("\n").filter((l) => those.test(l)).map((l) => l.trim().slice(0, 90));
+for (const f of files("ios/Tyrebiter/Sources", ".swift")) {
+  const its = faint(fs.readFileSync(new URL(f, repo), "utf8"), /Text\(.*\bforegroundStyle\((?:ink|on|Palette\.on\([^)]*\)|storeInk\([^)]*\))\.opacity\(/);
+  ok(`${path.basename(f)}: words on a colour in full`, !its.length, its.join(" | "));
+}
+for (const f of files("android/app/src/main/java/au/com/tyrebiter/app/ui", ".kt")) {
+  const its = faint(fs.readFileSync(new URL(f, repo), "utf8"), /Text\(.*color = (?:ink|on|storeInk\([^)]*\)|C\.on\([^)]*\))\.copy\(alpha/);
+  ok(`${path.basename(f)}: words on a colour in full`, !its.length, its.join(" | "));
+}
+for (const f of files("web/src/app", ".ts").filter((x) => !x.endsWith(".spec.ts"))) {
+  const s = fs.readFileSync(new URL(f, repo), "utf8");
+  if (/\btextOn\b/.test(s) || f.endsWith("pages/stores.ts")) ok(`${f.replace("web/src/app/", "")}: words on a business's colour in full`, !/opacity:\.\d/.test(s.replace(/\[class[^\]]*\]|:disabled\{[^}]*\}/g, "")), faint(s, /opacity:\.\d/).join(" | "));
 }
 
 console.log(failed ? `${failed} failed` : "the apps' two looks: all passed");

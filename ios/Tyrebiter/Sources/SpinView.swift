@@ -247,12 +247,9 @@ struct SpinViewer: View {
                     Spacer()
                     if ready && !insideOn {
                         Button(playing ? words.spin("stop") : words.spin("play")) { moved = true; playing.toggle() }
-                            .font(Txt.jakarta("Bold", 14, .subheadline)).foregroundStyle(Palette.ink)
-                            .padding(.horizontal, 14).padding(.vertical, 8).background(.white, in: Capsule())
+                            .buttonStyle(ViewerPill(white: true, font: Txt.jakarta("Bold", 14, .subheadline)))
                     }
-                    Button { dismiss() } label: { Text("Close").fixedSize() }
-                        .font(Txt.strong).foregroundStyle(.white)
-                        .padding(.horizontal, 14).frame(minHeight: 44).background(.white.opacity(0.14), in: Capsule())
+                    Button { dismiss() } label: { Text("Close").fixedSize() }.buttonStyle(ViewerPill())
                 }
                 .padding(16)
                 if spin.inside != nil {
@@ -317,7 +314,7 @@ struct SpinViewer: View {
     private func switchButton(_ label: String, on: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(label).font(Txt.jakarta("Bold", 15, .subheadline)).foregroundStyle(on ? Palette.ink : .white)
-                .padding(.horizontal, 18).frame(minHeight: 36).background(on ? Color.white : Color.clear, in: Capsule())
+                .padding(.horizontal, 18).frame(minHeight: 40).background(on ? Color.white : Color.clear, in: Capsule())
         }
         .buttonStyle(PressStyle())
         .accessibilityAddTraits(on ? .isSelected : [])

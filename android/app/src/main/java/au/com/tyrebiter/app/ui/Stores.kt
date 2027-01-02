@@ -134,8 +134,8 @@ private fun StoreTile(s: StoreCard, onOpen: () -> Unit) {
     ) {
         s.logoUrl?.let { AsyncImage(it, null, Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)).background(Color.White), contentScale = ContentScale.Crop) }
         Text(s.name, style = T.h.copy(color = ink))
-        s.tagline?.takeIf { it.isNotEmpty() }?.let { Text(it, style = T.body.copy(color = ink.copy(alpha = 0.9f))) }
-        StoreLines.place(s.suburb, s.state, s.licence).takeIf { it.isNotEmpty() }?.let { Text(it, style = T.small.copy(color = ink.copy(alpha = 0.8f))) }
+        s.tagline?.takeIf { it.isNotEmpty() }?.let { Text(it, style = T.body.copy(color = ink)) }
+        StoreLines.place(s.suburb, s.state, s.licence).takeIf { it.isNotEmpty() }?.let { Text(it, style = T.small.copy(color = ink)) }
     }
 }
 
@@ -151,7 +151,7 @@ private fun LocationTile(l: StorePage.Location, line: String, onOpen: () -> Unit
         l.logoUrl?.let { AsyncImage(it, null, Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)).background(Color.White), contentScale = ContentScale.Crop) }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(l.name, style = T.strong.copy(color = ink))
-            if (line.isNotEmpty()) Text(line, style = T.small.copy(color = ink.copy(alpha = 0.85f)))
+            if (line.isNotEmpty()) Text(line, style = T.small.copy(color = ink))
         }
     }
 }
@@ -218,7 +218,7 @@ fun StoreContent(page: StorePage, route: Route.Store, shared: Shared, nav: Nav, 
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(s.name, style = T.d3.copy(color = ink), modifier = Modifier.semantics { heading() })
                             s.tagline?.takeIf { it.isNotEmpty() }?.let { Text(it, style = T.strong.copy(color = ink)) }
-                            StoreLines.meta(s.suburb, s.state, s.licence, s.abn).takeIf { it.isNotEmpty() }?.let { Text(it, style = T.small.copy(color = ink.copy(alpha = 0.85f))) }
+                            StoreLines.meta(s.suburb, s.state, s.licence, s.abn).takeIf { it.isNotEmpty() }?.let { Text(it, style = T.small.copy(color = ink)) }
                         }
                     }
                 }

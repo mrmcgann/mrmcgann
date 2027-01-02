@@ -94,7 +94,7 @@ struct MyListingView: View {
                             Button(fetching == fee.id ? "…" : onAccount?.onInvoice(fee.invoice ?? "") ?? Words.myFeeInvoice(raised: fee.raised, upgrade: k > 0, refunded: fee.status == "refunded")) {
                                 Task { await openInvoice(fee.id) }
                             }
-                            .font(Txt.label).foregroundStyle(Palette.blue)
+                            .font(Txt.label).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                         }
                     }
                     ForEach(l.given, id: \.self) { g in Text(Words.myGiven(plan: g.name, why: g.why, words: words)).font(Txt.label).foregroundStyle(Palette.ink) }
@@ -151,7 +151,7 @@ struct MyListingView: View {
                 }
             }
             if l.status != "draft" {
-                Button(app.words.sell?.list["seeIt"] ?? "") { nav.push(.listing(id: l.id)) }.font(Txt.strong).foregroundStyle(Palette.blue)
+                Button(app.words.sell?.list["seeIt"] ?? "") { nav.push(.listing(id: l.id)) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
             }
         }
     }
@@ -590,7 +590,7 @@ struct SaleBox: View {
             VStack(alignment: .leading, spacing: 6) {
                 if report.open { NoticeBox(text: line) } else { Text(line).font(Txt.body).foregroundStyle(Palette.ink) }
                 Button(report.open ? dw["answer"] : dw["see"]) { nav.push(.dispute(id: report.id)) }
-                    .font(Txt.strong).foregroundStyle(Palette.blue)
+                    .font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
             }
         }
     }
@@ -606,7 +606,7 @@ struct SaleBox: View {
             // one that fell through before it was paid (migration 142): listed again free, as a draft
             if sale.problem?.status == "approved", let relist = sale.problem?.relist {
                 Text(ft["relisted"]).font(Txt.body).foregroundStyle(Palette.ink)
-                Button(ft["relistOpen"]) { nav.open(link: "/sell/new?id=\(relist)") }.font(Txt.strong).foregroundStyle(Palette.blue)
+                Button(ft["relistOpen"]) { nav.open(link: "/sell/new?id=\(relist)") }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
             }
             if let b = sale.buyer {
                 (Text(w["buyer"] + " ") + Text(b.company ?? b.name).bold() + Text(b.company != nil ? " (\(b.name))" : ""))
@@ -642,7 +642,7 @@ struct SaleBox: View {
                     Button(Words.phoneShown(mobile)) {
                         if let url = URL(string: "tel:" + mobile.filter { $0.isNumber || $0 == "+" }) { openURL(url) }
                     }
-                    .font(Txt.strong).foregroundStyle(Palette.blue)
+                    .font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                 }
                 if let email = b.email, !email.isEmpty { Text(email).font(Txt.body).foregroundStyle(Palette.ink).textSelection(.enabled) }
             }
@@ -651,7 +651,7 @@ struct SaleBox: View {
                 if let shipping = sale.shipping, !sending {
                     Text(Words.deliverySent(shipping)).font(Txt.body).foregroundStyle(Palette.ink)
                     Button(dw["change"]) { amount = Words.plain(shipping); shipNote = sale.shipNote ?? ""; sending = true }
-                        .font(Txt.strong).foregroundStyle(Palette.blue)
+                        .font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                 } else {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(dw["sendTitle"]).font(Txt.strong).foregroundStyle(Palette.ink)
@@ -670,7 +670,7 @@ struct SaleBox: View {
                     (Text(dw["sentSeller"]).bold() + Text(Words.trackingLine(courier: sale.sentCourier, number: sale.sentNumber).map { " " + $0 } ?? ""))
                         .font(Txt.body).foregroundStyle(Palette.ink)
                     Button(dw["editTracking"]) { courier = sale.sentCourier ?? ""; number = sale.sentNumber ?? ""; marking = true }
-                        .font(Txt.strong).foregroundStyle(Palette.blue)
+                        .font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                 } else {
                     VStack(alignment: .leading, spacing: 8) {
                         if sale.sentAt == nil { Text(dw["markTitle"]).font(Txt.strong).foregroundStyle(Palette.ink) }
@@ -715,7 +715,7 @@ struct SaleBox: View {
             }
             if sale.fallThrough?.late == true {
                 Text(Words.fill(ft["late"], ["days": "\(FellThrough.applyDays)"])).font(Txt.small).foregroundStyle(Palette.muted)
-                Button(ft["contact"]) { nav.open(link: "/contact") }.font(Txt.strong).foregroundStyle(Palette.blue)
+                Button(ft["contact"]) { nav.open(link: "/contact") }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
             }
             if reporting, let o = sale.fallThrough, o.canTell {
                 Text(ft["title"]).font(Txt.strong).foregroundStyle(Palette.ink)

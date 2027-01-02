@@ -36,7 +36,7 @@ struct NotificationsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 ScreenHead(title: "Notifications.", sub: app.words.notifications["line"])
-                NavigationLink(value: Route.alerts) { Text("Change what we send ›").font(Txt.strong).foregroundStyle(Palette.blue) }
+                NavigationLink(value: Route.alerts) { Text("Change what we send ›").font(Txt.strong).foregroundStyle(Palette.blue) }.buttonStyle(LinkStyle())
                 if let list = model.list {
                     if list.isEmpty {
                         EmptyBox(title: "Nothing yet.", sub: app.words.notifications["empty"] ?? "")

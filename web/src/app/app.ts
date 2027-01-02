@@ -57,6 +57,7 @@ export class App {
       void import('./core/first-wrong').then((m) => m.firstWrong(doc));
       void import('./core/say').then((m) => m.say(doc));
       void import('./core/which').then((m) => m.which(doc));
+      void import('./core/called').then((m) => m.called(doc));
     });
   }
 }

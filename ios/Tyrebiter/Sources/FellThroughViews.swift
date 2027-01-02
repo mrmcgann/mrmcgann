@@ -103,7 +103,7 @@ struct RefundsList: View {
                 }
                 .accessibilityElement(children: .combine)
             }
-            Button("See them on the website ›") { openURL(app.web("/account/balance#refunds")) }.font(Txt.strong).foregroundStyle(Palette.blue)
+            Button("See them on the website ›") { openURL(app.web("/account/balance#refunds")) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
         }
     }
 }

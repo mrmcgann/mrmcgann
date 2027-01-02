@@ -56,6 +56,7 @@ async function look(name, where, who, laid, has, say) {
     if (has('maybe')) for (const v of a.maybe) for (const n of v.nodes) say(`(to look at) ${v.what}`, { shape: size, rule: `maybe-${v.rule}`, at: n.at, more: n.why });
     for (const x of await C.onlyClicked(p)) say('it can be clicked, and never reached with a keyboard', { shape: size, rule: 'keyboard', at: x });
     for (const x of await C.names(p)) say(x.what, { shape: size, rule: 'name', at: x.at });
+    if (size === 'wide') for (const x of await C.heard(p)) say(x.what, { shape: size, rule: 'heard', at: x.at });
     for (const x of await C.alike(p)) say('there are others called the same that do something else', { shape: size, rule: 'alike', at: x.at, more: x.more });
     const w = await C.walk(p);
     for (const x of w.wrong) say(x.what, { shape: size, rule: 'focus', at: x.at, more: x.more });

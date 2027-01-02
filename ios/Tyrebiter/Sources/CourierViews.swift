@@ -277,7 +277,7 @@ struct SaleCourier: View {
                         Text(Words.fill(c.sale["track"], ["number": number])).font(Txt.body).foregroundStyle(Palette.ink).textSelection(.enabled)
                     }
                     if b.label { CourierLabelButton(booking: b).padding(.top, 4) }
-                    Button(c.sale["see"]) { nav.push(.courier(id: b.id)) }.font(Txt.strong).foregroundStyle(b.bright ? Palette.brightLink : Palette.blue)
+                    Button(c.sale["see"]) { nav.push(.courier(id: b.id)) }.font(Txt.strong).foregroundStyle(b.bright ? Palette.brightLink : Palette.blue).buttonStyle(LinkStyle())
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(14)
@@ -291,7 +291,7 @@ struct SaleCourier: View {
                 Text(c.sale["lead"]).font(Txt.small).foregroundStyle(Palette.muted)
             } else if can == "book" || can == "price" {
                 Button(c.sale[can == "price" ? "cost" : "buyer"]) { nav.push(.newCourier(sale: invoice)) }
-                    .font(Txt.strong).foregroundStyle(Palette.blue).multilineTextAlignment(.leading)
+                    .font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle()).multilineTextAlignment(.leading)
             }
         }
     }
@@ -546,7 +546,7 @@ struct CourierView: View {
     private func links(_ b: CourierBooking, _ w: WordSet) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             if let invoice = b.invoice, let title = b.listing {
-                Button("\(title) ›") { nav.push(b.role == "buyer" ? Route.purchase(id: invoice) : b.lot.map { Route.myListing(id: $0) } ?? Route.myListings(tab: nil)) }.frame(minHeight: 40).multilineTextAlignment(.leading)
+                Button("\(title) ›") { nav.push(b.role == "buyer" ? Route.purchase(id: invoice) : b.lot.map { Route.myListing(id: $0) } ?? Route.myListings(tab: nil)) }.frame(minHeight: 40)
             }
             // one on a business's account is on its monthly invoice
             if let sale = b.sale, sale.how != "account" {
@@ -556,6 +556,7 @@ struct CourierView: View {
         }
         .font(Txt.strong)
         .foregroundStyle(Palette.blue)
+        .buttonStyle(LinkStyle())
     }
 
     /// Cancelling it, asked on the page.
@@ -572,7 +573,7 @@ struct CourierView: View {
             .padding(16)
             .filled(Palette.panel, radius: 18)
         } else {
-            Button(w["cancel"]) { asking = true }.font(Txt.strong).foregroundStyle(Palette.badInk).accessibilityIdentifier("courier-cancel")
+            Button(w["cancel"]) { asking = true }.font(Txt.strong).foregroundStyle(Palette.badInk).buttonStyle(LinkStyle()).accessibilityIdentifier("courier-cancel")
         }
     }
 
@@ -594,7 +595,7 @@ struct CourierView: View {
             .padding(16)
             .filled(Palette.panel, radius: 18)
         } else {
-            Button(w["help"]) { helping = true }.font(Txt.strong).foregroundStyle(Palette.blue).accessibilityIdentifier("courier-help")
+            Button(w["help"]) { helping = true }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle()).accessibilityIdentifier("courier-help")
         }
     }
 
@@ -720,7 +721,7 @@ struct NewCourierView: View {
         } else if f.why == "booked" {
             VStack(alignment: .leading, spacing: 8) {
                 Text(w["booked"]).font(Txt.body).foregroundStyle(Palette.ink)
-                if let id = f.booking { Button(w["open"]) { nav.replace(with: .courier(id: id)) }.font(Txt.strong).foregroundStyle(Palette.blue) }
+                if let id = f.booking { Button(w["open"]) { nav.replace(with: .courier(id: id)) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle()) }
             }
             .frame(maxWidth: .infinity, alignment: .leading).padding(16).filled(Palette.panel, radius: 18)
         } else {
@@ -729,7 +730,7 @@ struct NewCourierView: View {
             if !f.authenticated {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(Words.fill(w["authenticate"], ["min": Words.moneyAuto(member.minTopup)])).font(Txt.body).foregroundStyle(Palette.ink)
-                    Button("\(w["topUp"]) ›") { nav.push(.balance) }.font(Txt.strong).foregroundStyle(Palette.blue)
+                    Button("\(w["topUp"]) ›") { nav.push(.balance) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                 }
                 .frame(maxWidth: .infinity, alignment: .leading).padding(16).filled(Palette.panel, radius: 18)
             }

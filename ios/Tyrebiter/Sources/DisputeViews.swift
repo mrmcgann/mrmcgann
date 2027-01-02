@@ -293,7 +293,7 @@ struct DisputeReportView: View {
             }
         }
         Button("‹ \(w[v.isSeller ? "backSale" : "back"])") { nav.go(v.isSeller ? .myListings(tab: nil) : .purchase(id: v.invoice)) }
-            .font(Txt.strong).foregroundStyle(Palette.blue)
+            .font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
     }
 
     /// The other side, to get in touch with: most problems are sorted out between them.
@@ -305,7 +305,7 @@ struct DisputeReportView: View {
             if let mobile = p.mobile, !mobile.isEmpty {
                 // shown as words too: a phone link may do nothing on some devices
                 Button(Words.phoneShown(mobile)) { if let url = URL(string: "tel:" + mobile.filter { $0.isNumber || $0 == "+" }) { openURL(url) } }
-                    .font(Txt.strong).foregroundStyle(Palette.blue)
+                    .font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
             }
             if let email = p.email, !email.isEmpty { Text(email).font(Txt.body).foregroundStyle(Palette.ink).textSelection(.enabled) }
         }
@@ -425,7 +425,7 @@ private struct About: View {
             Button { nav.push(.listing(id: lot)) } label: {
                 Text((quantity > 1 ? "\(quantity) × " : "") + title).font(Txt.strong).foregroundStyle(Palette.blue).multilineTextAlignment(.leading)
             }
-            .buttonStyle(PressStyle())
+            .buttonStyle(LinkStyle())
         }
     }
 }
@@ -463,6 +463,7 @@ private struct Writing: View {
                                 Button { message.pictures.removeAll { $0.id == p.id } } label: {
                                     Glyph(ico: .close, size: 14).foregroundStyle(.white).frame(width: 28, height: 28).background(Palette.night.opacity(0.8), in: Circle())
                                 }
+                                .buttonStyle(LinkStyle())
                                 .padding(6)
                                 .accessibilityLabel("\(w["remove"]): \(w["picture", ["n": "\(i + 1)"]])")
                             }

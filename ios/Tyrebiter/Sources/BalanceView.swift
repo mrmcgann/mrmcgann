@@ -127,7 +127,7 @@ struct TopUpBox: View {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Send \(Words.moneyAuto(w.total)) with the reference \(w.reference).").font(Txt.strong).foregroundStyle(Palette.ink)
                     PayBox(amount: w.total, reference: w.reference, bank: bank, note: app.words.balance?.arrives)
-                    Button("Top up a different way") { waiting = nil }.font(Txt.strong).foregroundStyle(Palette.blue)
+                    Button("Top up a different way") { waiting = nil }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                 }
             } else {
                 form
@@ -225,7 +225,7 @@ extension TopUpBox {
                     NavigationLink(value: Route.savedCards) {
                         Text((saved.isEmpty ? cw.payWord("save") : cw.payWord("manage")) + " ›").font(Txt.strong).foregroundStyle(Palette.blue)
                     }
-                    .buttonStyle(PressStyle())
+                    .buttonStyle(LinkStyle())
                 }
             }
         }
@@ -465,7 +465,7 @@ struct BalanceView: View {
                     section("\(w.word("manage")).") {
                         Text(AutoPayLines.balanceLine(b.autopay, words: w)).font(Txt.muted).foregroundStyle(Palette.muted)
                         Button("\(b.autopay?.on == true ? w.word("onWebsite") : w.word("setUp")) ›") { openURL(app.web("/account/autopay")) }
-                            .font(Txt.strong).foregroundStyle(Palette.blue)
+                            .font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                             .accessibilityHint(w.word("onWebsite"))
                     }
                 }
@@ -477,7 +477,7 @@ struct BalanceView: View {
                                     .font(Txt.strong).foregroundStyle(Palette.ink)
                                 PayBox(amount: p.total, reference: p.reference, bank: bank)
                                 Button("Cancel this top-up") { Task { await post { try await app.api.cancelTopUp(p.id) } } }
-                                    .font(Txt.strong).foregroundStyle(Palette.blue).disabled(busy)
+                                    .font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle()).disabled(busy)
                             }
                         }
                     }
@@ -514,7 +514,7 @@ struct BalanceView: View {
                                 Text(line).font(Txt.small).foregroundStyle(Palette.ink)
                             }
                             Button("Cancel it") { Task { await post { try await app.api.cancelWithdrawal(o.id) } } }
-                                .font(Txt.strong).foregroundStyle(Palette.blue).disabled(busy)
+                                .font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle()).disabled(busy)
                         }
                     } else if b.balance >= rules.leastWithdrawal {
                         withdrawForm(b, rules)
@@ -536,7 +536,7 @@ struct BalanceView: View {
                 if !model.refunds.isEmpty { RefundsList(refunds: model.refunds) }
                 section("GST receipts.") {
                     Text(app.words.balance?.gstLine ?? "").font(Txt.muted).foregroundStyle(Palette.muted)
-                    Button("See them on the website ›") { openURL(app.web("/account/balance")) }.font(Txt.strong).foregroundStyle(Palette.blue)
+                    Button("See them on the website ›") { openURL(app.web("/account/balance")) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                 }
             }
             .padding(.horizontal, Metrics.gutter)

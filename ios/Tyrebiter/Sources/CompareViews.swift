@@ -87,7 +87,7 @@ struct CompareTray: View {
             Beside(gap: 12) {
                 Text("\(list.count) \(w?.tray(list.count) ?? "")").font(Txt.label).foregroundStyle(.white)
                 Button { comparing.set([]) } label: { Text(w?["clear"] ?? "").font(Txt.strong).foregroundStyle(.white.opacity(0.8)) }
-                    .buttonStyle(PressStyle())
+                    .buttonStyle(LinkStyle())
                 if list.count >= 2 {
                     PillButton(title: w?["open"] ?? "", height: 40) { nav.go(.compare(ids: list.map(\.id))) }
                 }
@@ -204,7 +204,7 @@ struct CompareView: View {
                                         } label: {
                                             Text(page["remove"] ?? "").font(Txt.strong).foregroundStyle(Palette.blue)
                                         }
-                                        .buttonStyle(PressStyle())
+                                        .buttonStyle(LinkStyle())
                                     }
                                     .frame(width: one, alignment: .leading)
                                 }

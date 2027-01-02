@@ -194,6 +194,7 @@ struct StoreTag: View {
 }
 
 private struct PriceRow: View {
+    @Environment(\.bigWords) private var big
     let label: String
     let value: String
 
@@ -204,7 +205,7 @@ private struct PriceRow: View {
         } else {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 10) { name; Spacer(minLength: 0); price }
-                VStack(alignment: .leading, spacing: 0) { name; price.frame(maxWidth: .infinity, alignment: .trailing) }
+                VStack(alignment: .leading, spacing: 0) { name; price.frame(maxWidth: .infinity, alignment: big ? .leading : .trailing) }
             }
         }
     }
@@ -295,7 +296,7 @@ struct CategoryTile: View {
                 Text(category.short).font(Txt.label).foregroundStyle(ink).lineLimit(grows ? 4 : 2, reservesSpace: !grows).multilineTextAlignment(.leading)
             } else {
                 Text(category.short).font(Txt.jakarta("ExtraBold", 15, .subheadline)).foregroundStyle(ink).lines(1).multilineTextAlignment(.leading)
-                Text(live.map { "\(Words.count($0)) live" } ?? " ").font(Txt.jakarta("Medium", 12, .caption)).foregroundStyle(ink.opacity(0.75))
+                Text(live.map { "\(Words.count($0)) live" } ?? " ").font(Txt.jakarta("Medium", 12, .caption)).foregroundStyle(ink)
             }
         }
         .padding(.horizontal, fills ? 10 : 12).padding(.vertical, 12)

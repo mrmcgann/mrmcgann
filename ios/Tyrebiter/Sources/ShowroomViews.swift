@@ -83,7 +83,7 @@ struct ShowroomView: View {
             } else {
                 ScreenHead(title: "\(w["title"]).", sub: w["lede"])
             }
-            Button("\(w["about"]) ›") { nav.open(link: w["aboutHref"]) }.font(Txt.strong).foregroundStyle(Palette.blue).frame(minHeight: 40)
+            Button("\(w["about"]) ›") { nav.open(link: w["aboutHref"]) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle()).frame(minHeight: 40)
         }
     }
 
@@ -425,7 +425,7 @@ private struct BesideView: View {
     }
 
     private func link(_ title: String, open: @escaping () -> Void) -> some View {
-        Button(title, action: open).font(Txt.strong).foregroundStyle(Palette.blue).multilineTextAlignment(.leading).frame(minHeight: 40)
+        Button(title, action: open).font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle()).multilineTextAlignment(.leading).frame(minHeight: 40)
     }
 }
 

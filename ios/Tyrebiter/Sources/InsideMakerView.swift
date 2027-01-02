@@ -157,7 +157,7 @@ struct InsideMakerView: View {
                 }
             }
             ChoosePhoto(title: i["another"], filled: false, picked: $picked)
-            Button(i["cancel"], action: close).font(Txt.strong).foregroundStyle(Palette.muted)
+            Button(i["cancel"], action: close).font(Txt.strong).foregroundStyle(Palette.muted).buttonStyle(LinkStyle())
         }
     }
 }

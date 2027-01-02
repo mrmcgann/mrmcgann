@@ -171,7 +171,7 @@ struct RecentlyViewedView: View {
                 Text(w?.countLine(kept.items.count) ?? "").font(Txt.muted).foregroundStyle(Palette.muted)
             } second: {
                 Button { model.asking = .clear } label: { Text(w?.word("clear") ?? "").font(Txt.strong).foregroundStyle(Palette.blue) }
-                    .buttonStyle(PressStyle())
+                    .buttonStyle(LinkStyle())
             }
             if model.asking == .clear { ask(w?.word("clearAsk"), yes: w?.word("clearYes"), no: w?.word("clearNo")) { await change { try await app.api.clearRecentlyViewed() } } }
             CardGrid(rows: window.side ? 26 : 16) {

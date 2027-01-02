@@ -166,7 +166,7 @@ struct ReportButton: View {
                     if member.signedIn { open = true } else { nav.signIn(then: .listing(id: lotId)) }
                 }
                 .font(Txt.label)
-                .foregroundStyle(Palette.muted)
+                .foregroundStyle(Palette.muted).buttonStyle(LinkStyle())
             }
         }
         .sheet(isPresented: $open) {

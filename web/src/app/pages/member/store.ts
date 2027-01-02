@@ -94,7 +94,7 @@ const FIELDS: (keyof StoreForm)[] = ['slug', 'name', 'tagline', 'about', 'colour
                   <div class="ystore-banner" [style.background]="banner()"></div>
                   <div class="ystore-head" [style.background]="f.colour || '#1D1D1F'" [style.color]="ink()">
                     @if (f.logo_path) { <img [tbPhoto]="site.storeImage(f.logo_path)" photoSizes="56px" alt="" width="56" height="56" /> } @else { <span class="ystore-nologo"></span> }
-                    <span style="display:flex;flex-direction:column;min-width:0"><b style="font-size:22px">{{ f.name || w.previewName }}</b><span style="opacity:.85">{{ f.tagline || w.previewTagline }}</span></span>
+                    <span style="display:flex;flex-direction:column;min-width:0"><b style="font-size:22px">{{ f.name || w.previewName }}</b><span>{{ f.tagline || w.previewTagline }}</span></span>
                   </div>
                 </div>
                 <div class="grid2">

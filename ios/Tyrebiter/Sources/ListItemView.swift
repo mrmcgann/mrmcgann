@@ -133,7 +133,7 @@ struct ListItemView: View {
                     if member.profile?.authenticated == false {
                         VStack(alignment: .leading, spacing: 8) {
                             Text(w?.gate["authNote"] ?? "").font(Txt.muted).foregroundStyle(Palette.ink)
-                            Button(w?.gate["authLink"] ?? "") { nav.go(.balance) }.font(Txt.strong).foregroundStyle(Palette.blue)
+                            Button(w?.gate["authLink"] ?? "") { nav.go(.balance) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(14)
@@ -211,7 +211,7 @@ struct ListItemView: View {
                 ChipWrap(choices: kinds.map { (value: $0.value, label: $0.label) }, selected: form.text("kind")) { form.set("kind", $0) }
             }
             if folded {
-                Button(w?.list["chooseOther"] ?? "") { listOpen = true }.font(Txt.strong).foregroundStyle(Palette.blue)
+                Button(w?.list["chooseOther"] ?? "") { listOpen = true }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
             }
             stepNav(next: w?.list["next"] ?? "") { await saveCategory() }
         }
@@ -317,7 +317,7 @@ struct ListItemView: View {
                 Text(step.kinds.first { $0.key == way }?.detail ?? "").font(Txt.small).foregroundStyle(Palette.muted)
                 if step.gstHint(form.category, has: ways) {
                     Text(step.words["gstHint"]).font(Txt.small).foregroundStyle(Palette.muted)
-                    Button("\(step.words["gstLink"]) ›") { nav.go(.details) }.font(Txt.strong).foregroundStyle(Palette.blue)
+                    Button("\(step.words["gstLink"]) ›") { nav.go(.details) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                 }
             }
         }
@@ -377,7 +377,7 @@ struct ListItemView: View {
                 FieldBox(label: w?.list["title"] ?? "", text: text("title"), hint: w?.list["titleHint"],
                          placeholder: Words.listTitleExample(w?.titleExamples[form.category], suggestion: suggestion))
                 if !offered.isEmpty {
-                    Button(Words.listTakeTitle(offered)) { form.set("title", offered) }.font(Txt.strong).foregroundStyle(Palette.blue)
+                    Button(Words.listTakeTitle(offered)) { form.set("title", offered) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                 }
             }
             LongText(label: w?.list["description"] ?? "", hint: w?.list["descriptionHint"] ?? "", text: text("description"))
@@ -561,7 +561,7 @@ struct ListItemView: View {
                         Text(tw["pickOn", ["name": on.name]]).font(Txt.small).foregroundStyle(Palette.muted)
                     }
                 }
-                Button(tw["manage"]) { nav.push(.shippingTemplates) }.font(Txt.strong).foregroundStyle(Palette.blue)
+                Button(tw["manage"]) { nav.push(.shippingTemplates) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
             }
         }
     }
@@ -605,7 +605,7 @@ struct ListItemView: View {
             VStack(alignment: .leading, spacing: 14) {
                 Text(w?.done["plan"] ?? "").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                 Text(w?.done["planLine"] ?? "").font(Txt.muted).foregroundStyle(Palette.muted)
-                Button(w?.done["changeDetails"] ?? "") { problem = nil; step = "details" }.font(Txt.strong).foregroundStyle(Palette.blue)
+                Button(w?.done["changeDetails"] ?? "") { problem = nil; step = "details" }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                 PlanPickerView(lotId: id) { live, message in
                     finished = Finished(live: live, message: message)
                     Task { _ = await member.load() }
@@ -670,7 +670,7 @@ struct ListItemView: View {
                 if let saved {
                     VStack(alignment: .leading, spacing: 6) {
                         NoticeBox(text: saved, ok: true)
-                        Button(w?.list["seeIt"] ?? "") { nav.push(.listing(id: id)) }.font(Txt.strong).foregroundStyle(Palette.blue)
+                        Button(w?.list["seeIt"] ?? "") { nav.push(.listing(id: id)) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                     }
                 }
                 PillButton(title: busy ? (w?.list["saving"] ?? "") : (w?.list["save"] ?? ""), wide: true) { Task { await saveEdit() } }
@@ -692,8 +692,8 @@ struct ListItemView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(16)
                     .filled(Palette.sunSoft, radius: 18)
-                Button(w?.page["seeListing"] ?? "") { nav.push(.listing(id: id)) }.font(Txt.strong).foregroundStyle(Palette.blue)
-                Button(w?.page["mine"] ?? "") { nav.go(.myListings(tab: nil)) }.font(Txt.strong).foregroundStyle(Palette.blue)
+                Button(w?.page["seeListing"] ?? "") { nav.push(.listing(id: id)) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
+                Button(w?.page["mine"] ?? "") { nav.go(.myListings(tab: nil)) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                 // its photos and video can still change once there's a bid or one has sold (the seller terms, section 3)
                 if state == "bids" || state == "sold" {
                     PhotosStep(lotId: id, photos: $photos, video: $video, videoStore: videoStore, max: mediaMax, one: w?.ones[form.category] ?? "item", parts: parts) { EmptyView() }
@@ -751,13 +751,13 @@ struct ListItemView: View {
                     problem = nil
                     if at > 0 { step = order[at - 1] } else { dismiss() }
                 }
-                .font(Txt.strong).foregroundStyle(Palette.blue)
+                .font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
             } second: {
                 if id != nil, at > 0 {
                     Button(w?.done["later"] ?? "") {
                         Task { if await save(then: nil) { dismiss() } }
                     }
-                    .font(Txt.strong).foregroundStyle(Palette.muted)
+                    .font(Txt.strong).foregroundStyle(Palette.muted).buttonStyle(LinkStyle())
                 }
             }
         }
@@ -1078,7 +1078,7 @@ struct PhotosStep<Nav: View>: View {
             Text(vw["lede"]).font(Txt.muted).foregroundStyle(Palette.muted)
             if let id = video {
                 Ends(under: 8) {
-                    Button("▶ " + vw["open"]) { if let u = VideoWords.watch(id) { openURL(u) } }.font(Txt.strong).foregroundStyle(Palette.blue)
+                    Button("▶ " + vw["open"]) { if let u = VideoWords.watch(id) { openURL(u) } }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                 } second: {
                     PillButton(title: videoBusy == "remove" ? vw["removing"] : vw["remove"], kind: .soft, height: 44) { Task { await saveVideo("", doing: "remove") } }
                         .disabled(videoBusy != nil)
@@ -1292,7 +1292,7 @@ struct ConfirmStep: View {
                     Text(Words.sellingAsLine(member.profile?.companyName, words: ms)).font(Txt.small).foregroundStyle(Palette.ink2)
                 } else {
                     Text(ms["sellingPrivate"]).font(Txt.small).foregroundStyle(Palette.ink2)
-                    Button("\(ms["sellingSwitch"]) ›") { nav.go(.details) }.font(Txt.strong).foregroundStyle(Palette.blue)
+                    Button("\(ms["sellingSwitch"]) ›") { nav.go(.details) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                 }
             }
             Text(w?.list["promises"] ?? "").font(Txt.title).foregroundStyle(Palette.ink)
@@ -1304,14 +1304,14 @@ struct ConfirmStep: View {
             let terms = w?.list.list("terms") ?? []
             CheckRow(label: terms.joined(), on: agree) { agree.toggle() }
             if terms.count == 3 {
-                Button(terms[1]) { nav.go(.legal(doc: "seller-terms", anchor: nil)) }.font(Txt.strong).foregroundStyle(Palette.blue)
+                Button(terms[1]) { nav.go(.legal(doc: "seller-terms", anchor: nil)) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
             }
             if let problem { NoticeBox(text: problem) }
             PillButton(title: busy ? (w?.list["saving"] ?? "") : (w?.list["confirmGo"] ?? ""), wide: true) {
                 guard !busy else { return }
                 Task { await confirm() }
             }
-            Button("‹ \(w?.list["back"] ?? "")", action: back).font(Txt.strong).foregroundStyle(Palette.blue)
+            Button("‹ \(w?.list["back"] ?? "")", action: back).font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
         }
     }
 

@@ -67,7 +67,7 @@ struct OutageBanner: View {
         Button(action: go) {
             Text(title).font(Txt.label).underline()
         }
-        .buttonStyle(PressStyle())
+        .buttonStyle(LinkStyle())
         .foregroundStyle(ink)
     }
 }

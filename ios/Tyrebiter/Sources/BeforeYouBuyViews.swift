@@ -31,7 +31,7 @@ struct BeforeYouBuyRows: View {
             Divider().padding(.bottom, 10)
             Text(title).font(Txt.strong).foregroundStyle(Palette.ink)
             Text(line).font(Txt.muted).foregroundStyle(Palette.muted)
-            Button(go, action: open).font(Txt.strong).foregroundStyle(Palette.blue).frame(minHeight: 40).accessibilityIdentifier(name)
+            Button(go, action: open).font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle()).frame(minHeight: 40).accessibilityIdentifier(name)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, 8)
@@ -164,7 +164,7 @@ struct InspectionsView: View {
 
     private func link(_ title: String, _ name: String, open: @escaping () -> Void) -> some View {
         Button(action: open) { Text(title).multilineTextAlignment(.leading) }
-            .font(Txt.strong).foregroundStyle(Palette.blue).frame(minHeight: 40).accessibilityIdentifier(name)
+            .font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle()).frame(minHeight: 40).accessibilityIdentifier(name)
     }
 }
 
@@ -373,6 +373,6 @@ private struct WorkshopRow: View {
     }
 
     private func link(_ title: String, open: @escaping () -> Void) -> some View {
-        Button(title, action: open).font(Txt.strong).foregroundStyle(Palette.blue).frame(minHeight: 36)
+        Button(title, action: open).font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle()).frame(minHeight: 36)
     }
 }

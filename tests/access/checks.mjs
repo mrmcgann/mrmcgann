@@ -198,6 +198,23 @@ export function names(p) {
   })()`);
 }
 
+/** What somebody listening would hear twice, or hear about nothing: a hint that's part of what a box is called as well as said after it, and a list of none. */
+export async function heard(p) {
+  await p.send('Accessibility.enable');
+  const { nodes } = await p.send('Accessibility.getFullAXTree');
+  await p.send('Accessibility.disable');
+  const by = new Map(nodes.map((n) => [n.nodeId, n])), out = [], tidy = (x) => String(x?.value ?? '').replace(/\s+/g, ' ').trim();
+  const holds = (n, role) => (n.childIds ?? []).some((c) => { const k = by.get(c); return k && ((!k.ignored && k.role?.value === role) || holds(k, role)); });
+  for (const n of nodes) {
+    if (n.ignored) continue;
+    const role = n.role?.value, name = tidy(n.name), about = tidy(n.description);
+    // (a button's tooltip that's only its name again is never read)
+    if (['button', 'textbox', 'searchbox', 'combobox', 'checkbox', 'radio', 'switch', 'slider', 'spinbutton'].includes(role) && about.length > 11 && about !== name && name.includes(about)) out.push({ what: 'what it says is heard twice', at: `${role} "${name.slice(0, 90)}"` });
+    if (role === 'list' && !holds(n, 'listitem')) out.push({ what: "it's a list of nothing", at: name || 'list' });
+  }
+  return out;
+}
+
 /** At 320 wide (a computer's page at four times the size): nothing to scroll sideways for, but what has to be (a table, a drawing) in a box of its own. */
 export async function narrow(p) {
   return p.run(`(() => {

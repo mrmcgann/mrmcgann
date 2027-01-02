@@ -279,7 +279,7 @@ struct SpotsEditorView: View {
     private func tenth(_ v: Double) -> Double { (v * 10 + 0.5).rounded(.down) / 10 }
 
     private func link(_ title: String, colour: Color = Palette.blue, _ action: @escaping () -> Void) -> some View {
-        Button(title, action: action).font(Txt.strong).foregroundStyle(colour)
+        Button(title, action: action).font(Txt.strong).foregroundStyle(colour).buttonStyle(LinkStyle())
     }
 
     /// The hotspots here, each with Change and Take it off, and adding another.
