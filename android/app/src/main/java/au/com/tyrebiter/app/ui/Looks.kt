@@ -9,40 +9,51 @@ import androidx.compose.ui.graphics.Color
 data class Look(
     val dark: Boolean,
     val bg: Color, val card: Color, val panel: Color, val panel2: Color,
-    val line: Color, val ink: Color, val ink2: Color, val muted: Color,
-    val onInk: Color, val night: Color, val blue: Color, val blueFill: Color,
-    val grapeInk: Color, val urgent: Color, val online: Color, val badBg: Color,
-    val badInk: Color, val badFill: Color, val okBg: Color, val okInk: Color,
-    val sunSoft: Color, val sunFaint: Color, val skySoft: Color, val berrySoft: Color,
-    val blueSoft: Color,
+    val line: Color, val edge: Color, val ink: Color, val ink2: Color,
+    val muted: Color, val onInk: Color, val night: Color, val blue: Color,
+    val blueFill: Color, val grapeInk: Color, val urgent: Color, val online: Color,
+    val badBg: Color, val badInk: Color, val badFill: Color, val okBg: Color,
+    val okInk: Color, val sunSoft: Color, val sunFaint: Color, val skySoft: Color,
+    val berrySoft: Color, val blueSoft: Color,
 )
 
 val LightLook = Look(
     dark = false,
     bg = Color(0xFFFFFFFF), card = Color(0xFFFFFFFF), panel = Color(0xFFF5F5F7), panel2 = Color(0xFFEDEDF0),
-    line = Color(0xFFE3E3E8), ink = Color(0xFF1D1D1F), ink2 = Color(0xFF424245), muted = Color(0xFF6E6E73),
-    onInk = Color(0xFFFFFFFF), night = Color(0xFF1D1D1F), blue = Color(0xFF2F5BFF), blueFill = Color(0xFF2F5BFF),
-    grapeInk = Color(0xFF7A42E0), urgent = Color(0xFFC2410C), online = Color(0xFF16A34A), badBg = Color(0xFFFFE3EA),
-    badInk = Color(0xFFB4123E), badFill = Color(0xFFB4123E), okBg = Color(0xFFDDF7EA), okInk = Color(0xFF0B6B43),
-    sunSoft = Color(0x40FFC93C), sunFaint = Color(0x29FFC93C), skySoft = Color(0x4033C4F2), berrySoft = Color(0x2EFF4F79),
-    blueSoft = Color(0x142F5BFF),
+    line = Color(0xFFE3E3E8), edge = Color(0xFF86868B), ink = Color(0xFF1D1D1F), ink2 = Color(0xFF424245),
+    muted = Color(0xFF6E6E73), onInk = Color(0xFFFFFFFF), night = Color(0xFF1D1D1F), blue = Color(0xFF2F5BFF),
+    blueFill = Color(0xFF2F5BFF), grapeInk = Color(0xFF7A42E0), urgent = Color(0xFFC2410C), online = Color(0xFF16A34A),
+    badBg = Color(0xFFFFE3EA), badInk = Color(0xFFB4123E), badFill = Color(0xFFB4123E), okBg = Color(0xFFDDF7EA),
+    okInk = Color(0xFF0B6B43), sunSoft = Color(0x40FFC93C), sunFaint = Color(0x29FFC93C), skySoft = Color(0x4033C4F2),
+    berrySoft = Color(0x2EFF4F79), blueSoft = Color(0x142F5BFF),
 )
 
 val DarkLook = Look(
     dark = true,
     bg = Color(0xFF121214), card = Color(0xFF2C2C31), panel = Color(0xFF1D1D20), panel2 = Color(0xFF2A2A2E),
-    line = Color(0xFF38383E), ink = Color(0xFFF5F5F7), ink2 = Color(0xFFD2D2D7), muted = Color(0xFFA1A1A6),
-    onInk = Color(0xFF1D1D1F), night = Color(0xFF2A2A2E), blue = Color(0xFF8FA8FF), blueFill = Color(0xFF2F5BFF),
-    grapeInk = Color(0xFFB79CFF), urgent = Color(0xFFFF9466), online = Color(0xFF4ADE80), badBg = Color(0xFF3D1822),
-    badInk = Color(0xFFFF9DB2), badFill = Color(0xFFC92E56), okBg = Color(0xFF123325), okInk = Color(0xFF7FE3B5),
-    sunSoft = Color(0xFF3D331B), sunFaint = Color(0xFF2A2418), skySoft = Color(0xFF18323C), berrySoft = Color(0xFF3D1D26),
-    blueSoft = Color(0xFF1A2344),
+    line = Color(0xFF38383E), edge = Color(0xFF85858C), ink = Color(0xFFF5F5F7), ink2 = Color(0xFFD2D2D7),
+    muted = Color(0xFFA1A1A6), onInk = Color(0xFF1D1D1F), night = Color(0xFF2A2A2E), blue = Color(0xFF8FA8FF),
+    blueFill = Color(0xFF2F5BFF), grapeInk = Color(0xFFB79CFF), urgent = Color(0xFFFF9466), online = Color(0xFF4ADE80),
+    badBg = Color(0xFF3D1822), badInk = Color(0xFFFF9DB2), badFill = Color(0xFFC92E56), okBg = Color(0xFF123325),
+    okInk = Color(0xFF7FE3B5), sunSoft = Color(0xFF3D331B), sunFaint = Color(0xFF2A2418), skySoft = Color(0xFF18323C),
+    berrySoft = Color(0xFF3D1D26), blueSoft = Color(0xFF1A2344),
 )
 
 /** A dialog at night: its greys a step lighter than the page it's over. */
 val RaisedLook = DarkLook.copy(
     bg = Color(0xFF1D1D20), card = Color(0xFF38383E), panel = Color(0xFF2A2A2E), panel2 = Color(0xFF36363C),
     line = Color(0xFF46464D), night = Color(0xFF36363C),
+)
+
+/** The same look for somebody who's asked for more contrast: what changes. */
+fun Look.strong(): Look = if (dark) copy(
+    line = Color(0xFFA1A1A6), edge = Color(0xFFF5F5F7), ink2 = Color(0xFFF5F5F7), muted = Color(0xFFD2D2D7),
+    blue = Color(0xFFC3D0FF), grapeInk = Color(0xFFD6C7FF), urgent = Color(0xFFFFBE9F), badInk = Color(0xFFFFC9D4),
+    okInk = Color(0xFFB5F2D5),
+) else copy(
+    line = Color(0xFF6E6E73), edge = Color(0xFF1D1D1F), ink2 = Color(0xFF1D1D1F), muted = Color(0xFF424245),
+    blue = Color(0xFF1A37B0), grapeInk = Color(0xFF5426AB), urgent = Color(0xFF8A2D08), badInk = Color(0xFF8A0B2E),
+    okInk = Color(0xFF07492D),
 )
 
 /** The flavours, the same in both looks. */

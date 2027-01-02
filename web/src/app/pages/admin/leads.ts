@@ -74,10 +74,10 @@ export class LeadRowForm {
   template: `
     <h1 class="d2">{{ w.heading }}</h1>
     <p class="muted">{{ w.lede }}</p>
-    <div class="pill-row" data-testid="leads-kinds">
+    <div class="pill-row" role="group" aria-label="Kind" data-testid="leads-kinds">
       @for (k of w.kinds; track k[0]) { <a class="pill pill-soft" routerLink="/admin/leads" [queryParams]="{ kind: k[0], status: status() }" [style.background]="kind() === k[0] ? 'var(--ink)' : null" [style.color]="kind() === k[0] ? '#FFFFFF' : null">{{ k[1] }}</a> }
     </div>
-    <div class="pill-row" data-testid="leads-statuses">
+    <div class="pill-row" role="group" aria-label="Where it's up to" data-testid="leads-statuses">
       @for (s of w.statuses; track s[0]) { <a class="pill pill-soft" routerLink="/admin/leads" [queryParams]="{ kind: kind(), status: s[0] }" [style.background]="status() === s[0] ? 'var(--ink)' : null" [style.color]="status() === s[0] ? '#FFFFFF' : null">{{ s[1] }}</a> }
       <button type="button" class="pill pill-soft" style="border:0;cursor:pointer" [disabled]="busy()" (click)="file()" data-testid="leads-sheet">{{ w.spreadsheet }}</button>
     </div>

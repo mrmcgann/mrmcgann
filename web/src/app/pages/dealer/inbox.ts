@@ -11,6 +11,7 @@ import { errorText } from '../../core/errors';
 import { SellerQuestions, type SellerQuestion } from '../../shared/seller-parts';
 import { DealerData } from './data';
 import { Photo } from '../../shared/photo';
+import { ScamWarning } from '../../shared/scam-warning';
 
 const leadOf = (m: ParamMap) => { const n = Number(m.get('lead')); return Number.isInteger(n) && n > 0 ? n : null; };
 const tabOf = (m: ParamMap) => (m.get('tab') === 'questions' ? 'questions' : 'emails');
@@ -24,14 +25,14 @@ const tabOf = (m: ParamMap) => (m.get('tab') === 'questions' ? 'questions' : 'em
  */
 @Component({
   selector: 'tb-dealer-inbox',
-  imports: [RouterLink, SellerQuestions, Photo],
+  imports: [RouterLink, SellerQuestions, Photo, ScamWarning],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:contents' },
   styles: `
     .ib-tabs{display:flex;gap:6px;flex-wrap:wrap}
     .ib-tabs a{height:42px;padding:0 18px;border-radius:21px;background:var(--panel);font-size:15px;font-weight:700;color:var(--ink2);display:inline-flex;align-items:center;gap:8px}
     .ib-tabs a.on{background:var(--ink);color:#FFFFFF}
-    .ib-n{min-width:22px;height:22px;padding:0 7px;border-radius:11px;background:var(--blue);color:#FFFFFF;font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
+    .ib-n{min-width:22px;height:22px;padding:0 7px;border-radius:11px;background:var(--blue-fill);color:#FFFFFF;font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
     .ib-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px;align-items:start}
     .ib-list,.ib-lead{display:flex;flex-direction:column;gap:14px;min-width:0}
     .ib-lead{position:sticky;top:96px;padding:22px;border-radius:24px;background:var(--panel)}
@@ -46,12 +47,12 @@ const tabOf = (m: ParamMap) => (m.get('tab') === 'questions' ? 'questions' : 'em
     .ib-row-top{display:contents}
     .ib-from{font-size:15px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:8px}
     .ib-row.unread .ib-from{font-weight:800}
-    .ib-dot{width:9px;height:9px;border-radius:50%;background:var(--blue);flex:none}
+    .ib-dot{width:9px;height:9px;border-radius:50%;background:var(--blue-fill);flex:none}
     .ib-when{font-size:13px;color:var(--muted);white-space:nowrap}
     .ib-row-title{grid-column:1/-1;font-size:14px;font-weight:600;color:var(--ink2);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .ib-preview{font-size:14px;color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .ib-pill{font-size:12px;font-weight:800;padding:3px 10px;border-radius:999px;background:var(--panel2);color:var(--ink2);justify-self:end;align-self:center;white-space:nowrap}
-    .ib-pill[data-s="new"]{background:var(--blue);color:#FFFFFF}
+    .ib-pill[data-s="new"]{background:var(--blue-fill);color:#FFFFFF}
     .ib-pill[data-s="contacted"]{background:var(--sun);color:var(--ink)}
     .ib-pill[data-s="sold"]{background:var(--mint);color:var(--ink)}
     .ib-none{padding:28px 16px;text-align:center;border-radius:18px;background:var(--panel)}
@@ -174,6 +175,7 @@ const tabOf = (m: ParamMap) => (m.get('tab') === 'questions' ? 'questions' : 'em
                 <p class="notice" style="margin:0" data-testid="inbox-deleted">{{ w.deleted }}</p>
               } @else if (l.message) {
                 <p class="ib-message" data-testid="inbox-message">{{ l.message }}</p>
+                @if (l.warning) { <tb-scam-warning [warning]="l.warning" /> }
               }
               @if (l.phone) {
                 <span style="font-size:15px" data-testid="inbox-phone">{{ w.phone }}: <a class="blue" style="font-weight:700" [href]="'tel:' + tel(l.phone)">{{ l.phone }}</a></span>
@@ -209,7 +211,7 @@ const tabOf = (m: ParamMap) => (m.get('tab') === 'questions' ? 'questions' : 'em
                   <b>{{ w.others }}</b>
                   <ul>
                     @for (o of l.others; track o.id) {
-                      <li><a class="blue" [routerLink]="[]" [queryParams]="{ lead: o.id }" queryParamsHandling="merge">{{ o.title }}</a><span class="muted">&nbsp; {{ when(o.at) }} · {{ o.kind && o.kind !== 'general' ? tag(o.kind) + ' · ' : '' }}{{ stepName(o.status) }}</span></li>
+                      <li><a class="blue" [routerLink]="[]" [queryParams]="{ lead: o.id }" queryParamsHandling="merge" [attr.aria-label]="o.title + ', ' + when(o.at)">{{ o.title }}</a><span class="muted">&nbsp; {{ when(o.at) }} · {{ o.kind && o.kind !== 'general' ? tag(o.kind) + ' · ' : '' }}{{ stepName(o.status) }}</span></li>
                     }
                   </ul>
                 </div>

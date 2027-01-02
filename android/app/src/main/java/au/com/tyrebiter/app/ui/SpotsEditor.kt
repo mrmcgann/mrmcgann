@@ -19,7 +19,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -233,7 +232,7 @@ fun SpotsContent(model: SpotsModel, shared: Shared, done: () -> Unit) {
             rest = {
                 Part {
                     val d = model.draft
-                    model.said?.let { Notice(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, ok = true) }
+                    model.said?.let { Notice(it, ok = true) }
                     if (d != null) {
                         SpotForm(model, page, d, shared)
                     } else {
@@ -309,7 +308,7 @@ private fun Mine(model: SpotsModel, page: SpotsPage, shared: Shared) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OnBright {
                     Box(Modifier.size(28.dp).background(spotColour(v), CircleShape), contentAlignment = Alignment.Center) {
-                        Text((n + 1).toString(), style = T.strong.copy(fontSize = 13.sp, color = Color.White))
+                        NoBigger(1.25f) { Text((n + 1).toString(), style = T.strong.copy(fontSize = 13.sp, lineHeight = 16.sp, color = Color.White)) }
                     }
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -318,7 +317,7 @@ private fun Mine(model: SpotsModel, page: SpotsPage, shared: Shared) {
                 }
             }
             if (model.asking == h.id) {
-                Text(MemberWords.fill(s["removeAsk"], mapOf("label" to h.label)), style = T.strong, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                Asked(MemberWords.fill(s["removeAsk"], mapOf("label" to h.label)))
                 EqualRow {
                     PillButton(s["removeYes"], { model.remove(h) }, Modifier.fillMaxWidth(), kind = ButtonKind.Danger, height = 46.dp, enabled = !model.busy)
                     PillButton(s["removeNo"], { model.asking = null }, Modifier.fillMaxWidth(), kind = ButtonKind.White, height = 46.dp, enabled = !model.busy)

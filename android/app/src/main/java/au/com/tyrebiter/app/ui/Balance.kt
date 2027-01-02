@@ -292,10 +292,7 @@ fun TopUpBox(
 
 @Composable
 private fun SumRow(k: String, v: String, strong: Boolean = false) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(k, style = if (strong) T.strong else T.muted)
-        Text(v, style = if (strong) T.price else T.strong)
-    }
+    Ends(first = { Text(k, style = if (strong) T.strong else T.muted) }) { Text(v, style = if (strong) T.price else T.strong) }
 }
 
 /** A section of a member's screen: its heading, then what's in it. */
@@ -473,9 +470,9 @@ fun BalanceContent(
                     val n = dollars(wAmount)
                     Field("Amount", wAmount, { wAmount = it }, kind = FieldKind.Decimal, placeholder = "Up to ${MemberWords.moneyAuto(b.balance)}")
                     Field("Name on the account", wName, { wName = it }, kind = FieldKind.Name)
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Field("BSB", wBsb, { wBsb = it }, Modifier.weight(1f), kind = FieldKind.Number, placeholder = "000-000")
-                        Field("Account number", wAccount, { wAccount = it }, Modifier.weight(1f), kind = FieldKind.Number)
+                    Beside(gap = 12.dp, align = Alignment.Top) {
+                        Field("BSB", wBsb, { wBsb = it }, Modifier.share(), kind = FieldKind.Number, placeholder = "000-000")
+                        Field("Account number", wAccount, { wAccount = it }, Modifier.share(), kind = FieldKind.Number)
                     }
                     if (n > 0) Text("We'll pay ${MemberWords.moneyAuto(rules.payout(n))} after the ${MemberWords.moneyAuto(rules.withdrawalFee)} fee.", style = T.small)
                     PillButton(if (busy) "One moment…" else "Withdraw", {

@@ -40,7 +40,7 @@ function saveAnswering(on: boolean): void {
     .dc-tabs{display:flex;gap:6px;flex-wrap:wrap}
     .dc-tabs a{height:42px;padding:0 18px;border-radius:21px;background:var(--panel);font-size:15px;font-weight:700;color:var(--ink2);display:inline-flex;align-items:center;gap:8px}
     .dc-tabs a.on{background:var(--ink);color:#FFFFFF}
-    .dc-n{min-width:22px;height:22px;padding:0 7px;border-radius:11px;background:var(--blue);color:#FFFFFF;font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
+    .dc-n{min-width:22px;height:22px;padding:0 7px;border-radius:11px;background:var(--blue-fill);color:#FFFFFF;font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
     .dc-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px;align-items:start}
     .dc-rows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
     .dc-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;padding:12px 16px;border-radius:18px;border:1px solid var(--line);background:#FFFFFF;color:var(--ink)}

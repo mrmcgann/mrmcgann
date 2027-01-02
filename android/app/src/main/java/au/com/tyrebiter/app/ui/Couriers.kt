@@ -115,9 +115,9 @@ private fun PlaceFields(p: CourierParty, shared: Shared, change: (CourierParty) 
     val w = shared.words.courier.form
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Field(w["suburb"], p.suburb, { change(p.copy(suburb = it.take(60))) }, kind = FieldKind.Suburb)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Pick(w["state"], shared.words.sell.states.map { FilterOption(it, it) }, p.state, w["state"], Modifier.weight(1f)) { change(p.copy(state = it)) }
-            Field(w["postcode"], p.postcode, { v -> change(p.copy(postcode = v.filter { it.isDigit() }.take(4))) }, Modifier.weight(1f), kind = FieldKind.Postcode)
+        Beside(align = Alignment.Top) {
+            Pick(w["state"], shared.words.sell.states.map { FilterOption(it, it) }, p.state, w["state"], Modifier.share()) { change(p.copy(state = it)) }
+            Field(w["postcode"], p.postcode, { v -> change(p.copy(postcode = v.filter { it.isDigit() }.take(4))) }, Modifier.share(), kind = FieldKind.Postcode)
         }
     }
 }
@@ -215,19 +215,31 @@ fun CourierEstimateBox(costs: CourierCosts, home: CourierParty, template: Boolea
         }
         Text(c.parcel["title"], style = T.label)
         ParcelFields(costs.parcel, c) { costs.parcel = it }
-        costs.problem?.let { Notice(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
+        costs.problem?.let { Notice(it) }
         val e = costs.prices(from)
         PillButton(
             w[if (costs.busy) "busy" else if (e == null) "go" else "again"], { costs.ask(from, template, c) },
             Modifier.fillMaxWidth().testTag("courier-ask"), kind = ButtonKind.Dark, enabled = !costs.busy,
         )
         if (e == null) return@Filled
-        Text(c.asked(e), style = T.small, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        Said(c.asked(e), T.small)
         Column {
-            Line(w.list("columns"), T.small)
+            val columns = w.list("columns")
+            val big = bigWords
+            if (!big) Line(columns, T.small)
             e.states.forEach { s ->
                 HorizontalDivider(color = C.line)
-                Line(listOf(c.state(s.state), c.cell(s, regional = false), c.cell(s, regional = true)), T.muted.copy(color = C.ink))
+                val cells = listOf(c.state(s.state), c.cell(s, regional = false), c.cell(s, regional = true))
+                if (!big) {
+                    Line(cells, T.muted.copy(color = C.ink))
+                } else {
+                    // for somebody whose words are big, each price on a line of its own with what it's for
+                    Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(cells[0], style = T.label)
+                        // (the ACT is one city: there's nowhere regional to say)
+                        cells.drop(1).forEachIndexed { n, cell -> if (cell.isNotEmpty()) Text("${columns.getOrElse(n + 1) { "" }}: $cell", style = T.muted.copy(color = C.ink)) }
+                    }
+                }
             }
         }
         e.choices.forEach { way ->
@@ -242,7 +254,7 @@ fun CourierEstimateBox(costs: CourierCosts, home: CourierParty, template: Boolea
                 }, Modifier.testTag("courier-use-${way.key}").semantics { contentDescription = "$label: ${way.title}" }, kind = ButtonKind.Soft, height = 44.dp)
             }
         }
-        if (costs.used) Notice(w[if (template) "usedTemplate" else "used"], Modifier.semantics { liveRegion = LiveRegionMode.Polite }, ok = true)
+        if (costs.used) Notice(w[if (template) "usedTemplate" else "used"], ok = true)
         Text(w["foot"], style = T.small)
     }
 }
@@ -289,7 +301,7 @@ fun CourierLabelButton(b: CourierBooking, shared: Shared, modifier: Modifier = M
             }
         }
     }, modifier.testTag("courier-label"), kind = ButtonKind.Dark, enabled = !busy, height = 46.dp)
-    problem?.let { Notice(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
+    problem?.let { Notice(it) }
 }
 
 /**
@@ -576,7 +588,7 @@ fun CourierContent(b: CourierBooking, busy: Boolean, problem: String?, shared: S
         }
         if (b.canCancel) Cancel(busy, shared, actions.cancel)
         if (b.canAsk) SomethingWrong(b.asked, busy, c, actions.help)
-        problem?.let { Notice(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
+        problem?.let { Notice(it) }
     }
 }
 
@@ -590,7 +602,7 @@ private fun Cancel(busy: Boolean, shared: Shared, yes: () -> Unit) {
         return
     }
     Filled(C.panel, Modifier.fillMaxWidth(), round = 18.dp, pad = PaddingValues(16.dp)) {
-        Text(w["cancelAsk"], style = T.strong, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        Asked(w["cancelAsk"])
         PillButton(w[if (busy) "cancelling" else "cancelYes"], yes, Modifier.fillMaxWidth().testTag("courier-cancel-yes"), kind = ButtonKind.Danger, enabled = !busy)
         PillButton(w["keep"], { asking = false }, Modifier.fillMaxWidth(), kind = ButtonKind.White, enabled = !busy)
     }
@@ -846,8 +858,8 @@ private fun Form(model: NewCourierModel, f: CourierForm, pay: ServicePayState, m
         Text(c.page["parcel"], style = T.title, modifier = Modifier.semantics { heading() })
         ParcelFields(model.parcel, c) { model.parcel = it }
         Field(w["contents"], model.contents, { model.contents = it.take(c.limits.contents) }, hint = w["contentsHint"])
-        model.problem?.let { Notice(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
-        if (model.stale) Text(w["changed"], style = T.small, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        model.problem?.let { Notice(it) }
+        if (model.stale) Said(w["changed"], T.small)
         PillButton(w[if (model.asking) "seeing" else "see"], model::ask, Modifier.fillMaxWidth().testTag("courier-see"), kind = ButtonKind.Dark, enabled = !model.asking)
     }
     model.prices?.let { Choices(it, model, f, pay, shared, nav, booked) }
@@ -893,7 +905,7 @@ private fun Choices(p: CourierPrices, model: NewCourierModel, f: CourierForm, pa
     val member = LocalMember.current
     fun amount(words: String, n: Double) = MemberWords.fill(words, mapOf("amount" to MemberWords.moneyAuto(n)))
     Panel {
-        Text(w["prices"], style = T.title, modifier = Modifier.semantics { heading(); liveRegion = LiveRegionMode.Polite })
+        Text(w["prices"], style = T.title, modifier = Modifier.spoken(w["prices"], title = true))
         if (f.role == "seller") {
             if (f.free) Text(w["paidFree"], style = T.small) else f.paid?.takeIf { it > 0 }?.let { Text(amount(w["paid"], it), style = T.small) }
         }

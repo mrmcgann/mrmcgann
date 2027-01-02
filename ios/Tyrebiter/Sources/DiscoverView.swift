@@ -46,6 +46,7 @@ struct DiscoverView: View {
     @Environment(MemberSession.self) private var member
     @Environment(Navigator.self) private var nav
     @Environment(\.appWindow) private var window
+    @Environment(\.bigWords) private var big
     @State private var model = HomeModel()
     @State private var saved = SavedSearchesModel()
     @State private var again = LookAgainModel()
@@ -116,9 +117,9 @@ struct DiscoverView: View {
         VStack(alignment: .leading, spacing: 14) {
             // the logo and starting a listing are on the side menu in a wide window
             if !window.side {
-                HStack {
+                Ends(under: 12) {
                     Wordmark()
-                    Spacer()
+                } second: {
                     PillButton(title: app.words.header["list"] ?? "", icon: .plus, height: 40) { nav.go(.listItem(id: nil)) }
                 }
                 .padding(.horizontal, Metrics.gutter)
@@ -126,14 +127,18 @@ struct DiscoverView: View {
             NavigationLink(value: Route.search) {
                 HStack(spacing: 10) {
                     Glyph(ico: .search)
-                    Text(app.words.search?["placeholder"] ?? "Search").font(Txt.body).lineLimit(1)
+                    // (what it finds is more than a line once their words are big)
+                    Text(big ? "Search" : app.words.search?["placeholder"] ?? "Search").font(Txt.body).lines(1).multilineTextAlignment(.leading)
                     Spacer()
                 }
                 .foregroundStyle(Palette.muted)
-                .padding(.horizontal, 20)
-                .frame(height: 56)
-                .background(Palette.card, in: Capsule())
-                .overlay(Capsule().stroke(Palette.line, lineWidth: 1))
+                .padding(.leading, 20)
+                // (clear of the camera)
+                .padding(.trailing, 52)
+                .padding(.vertical, 8)
+                .frame(minHeight: 56)
+                .background(Palette.card, in: PillShape())
+                .overlay(PillShape().stroke(Palette.line, lineWidth: 1))
                 .shadow(color: .black.opacity(0.06), radius: 12, y: 4)
             }
             .buttonStyle(PressStyle())
@@ -155,7 +160,7 @@ struct DiscoverView: View {
             NavigationLink(value: item.route) {
                 Text(item.label).font(Txt.label).foregroundStyle(Palette.ink)
                     .padding(.horizontal, 14).padding(.vertical, 9)
-                    .soft(in: Capsule())
+                    .soft(in: PillShape())
             }
             .buttonStyle(PressStyle())
         }
@@ -243,6 +248,7 @@ struct DiscoverView: View {
                 NavigationLink(value: Route.recentlyViewed) {
                     Text((w.row["about"] ?? "") + " ›").font(Txt.strong).foregroundStyle(Palette.blue)
                 }
+                .buttonStyle(LinkStyle())
             }
             .padding(.horizontal, Metrics.gutter)
             Shelf(suggested.lots) { lot in
@@ -257,7 +263,7 @@ struct DiscoverView: View {
         let w = app.words.stores
         return NavigationLink(value: Route.stores) {
             VStack(alignment: .leading, spacing: 6) {
-                Text(w?.list["heading"] ?? "").font(Txt.h).foregroundStyle(Palette.ink)
+                WholeWords(w?.list["heading"] ?? "", .h).foregroundStyle(Palette.ink)
                 Text(w?.list["lede"] ?? "").font(Txt.muted).foregroundStyle(Palette.muted).multilineTextAlignment(.leading)
                 Text("\(w?["allStores"] ?? "") ›").font(Txt.strong).foregroundStyle(Palette.blue)
             }
@@ -279,7 +285,7 @@ struct DiscoverView: View {
             PillButton(title: app.words.header["list"] ?? "", kind: .white) { nav.go(.listItem(id: nil)) }.onBright()
             // Value my car (migration 161), once it can price enough to be any use
             if app.config?.value?.shown == true, let w = app.words.value {
-                Button(w.page["yours"]) { nav.go(.value()) }.font(Txt.strong).foregroundStyle(Palette.sun).frame(minHeight: 40)
+                Button(w.page["yours"]) { nav.go(.value()) }.font(Txt.strong).foregroundStyle(Palette.sun).buttonStyle(LinkStyle()).frame(minHeight: 40)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

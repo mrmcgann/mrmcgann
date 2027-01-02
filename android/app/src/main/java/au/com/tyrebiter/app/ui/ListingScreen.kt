@@ -522,10 +522,7 @@ private fun Section(title: String, modifier: Modifier, content: @Composable () -
 
 @Composable
 private fun FactRow(label: String, value: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, style = T.muted, modifier = Modifier.padding(end = 12.dp))
-        Text(value, style = T.strong.copy(fontSize = 15.sp, textAlign = TextAlign.End))
-    }
+    Ends(Modifier.padding(vertical = 2.dp), first = { Text(label, style = T.muted) }) { Text(value, style = T.strong.copy(fontSize = 15.sp, textAlign = TextAlign.End)) }
 }
 
 private fun Modifier.clipCard(): Modifier = this.then(Modifier.clip(RoundedCornerShape(Shape.card)))

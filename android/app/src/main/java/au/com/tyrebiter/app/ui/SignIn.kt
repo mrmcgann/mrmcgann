@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -438,7 +439,7 @@ fun SecurityContent(page: SecurityPage?, state: SecurityState, shared: Shared, b
                             if (pair.size == 1) Box(Modifier.weight(1f))
                         }
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         PillButton(w.security(if (state.copied) "copied" else "copy"), {
                             scope.launch {
                                 clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(w.security("recoveryHeading"), codes.joinToString("\n")).kept()))
@@ -464,7 +465,7 @@ fun SecurityContent(page: SecurityPage?, state: SecurityState, shared: Shared, b
                         Panel(fill = C.panel) {
                             Text(w.security(if (byWhatsApp) "whatsAppSent" else "smsSent", mapOf("to" to smsTo.to)), style = T.muted.copy(color = C.ink))
                             Field(w.label("code"), smsCode, { smsCode = it }, kind = FieldKind.Code, placeholder = "••••••")
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 PillButton(w.label(if (busy) "checking" else "continue"), { actions.verifyTexts(smsCode) }, enabled = !busy)
                                 PillButton(w.label("back"), actions.cancelTexts, kind = ButtonKind.White)
                             }

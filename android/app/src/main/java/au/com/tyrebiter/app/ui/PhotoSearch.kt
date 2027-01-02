@@ -25,7 +25,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -35,11 +34,9 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -203,14 +200,14 @@ fun PhotoSearchPanel(
             if (busy) {
                 Column(Modifier.fillMaxWidth().padding(top = 24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     thumb?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(160.dp).clip(RoundedCornerShape(22.dp))) }
-                    Row(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         CircularProgressIndicator(Modifier.size(22.dp), color = C.blue, strokeWidth = 3.dp)
-                        Text(w["looking"], style = T.strong)
+                        Said(w["looking"], T.strong)
                     }
                 }
             } else {
                 Text(w["lede"], style = T.body)
-                problem?.let { Notice(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
+                problem?.let { Notice(it) }
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     take?.let { PillButton(w["take"], it, Modifier.fillMaxWidth(), icon = Ico.Camera) }
                     PillButton(if (problem == null) w["choose"] else w["another"], choose, Modifier.fillMaxWidth(), kind = ButtonKind.Soft)

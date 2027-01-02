@@ -183,7 +183,7 @@ public static partial class MonthEnd
         var month = (string)d["month"]!;
         var p = new Paper();
         p.Letterhead(b);
-        p.Text(Say("paper.title"), 50, 24, bold: true);
+        p.Text(Say("paper.title"), 50, 24, bold: true, heading: 1);
         p.Line(24);
         p.Text(Month(month), 50, 14, bold: true);
         p.Line(18);
@@ -237,12 +237,13 @@ public static partial class MonthEnd
         {
             var lines = Lines(cells);
             Room(High(lines));
+            var said = cells.Select((_) => p.Part()).ToList();
             for (var n = 0; n < Math.Max(1, lines.Max((l) => l.Count)); n++)
             {
                 if (n > 0) p.Line(12);
                 for (var k = 0; k < cells.Count; k++)
                 {
-                    if (n < lines[k].Count && lines[k][n].Length > 0) p.Text(lines[k][n], at[k].X, size, bold, colour, at[k].Right ? at[k].X : null);
+                    if (n < lines[k].Count && lines[k][n].Length > 0) p.Text(lines[k][n], at[k].X, size, bold, colour, at[k].Right ? at[k].X : null, said[k]);
                 }
             }
             p.Line(14);
@@ -251,7 +252,7 @@ public static partial class MonthEnd
         var whole = 24 + (headed ? 14 : 0) + t.Rows.Sum((r) => High(Lines(r.Cells))) + t.Notes.Sum(NoteHigh);
         Room(whole <= 640 ? whole : 90);
         p.Line(8);
-        p.Text(t.Title, 50, 12, bold: true);
+        p.Text(t.Title, 50, 12, bold: true, heading: 2);
         p.Line(16);
         if (headed) Cells(t.Columns, false, Paper.Muted);
         foreach (var r in t.Rows) Cells(r.Cells, r.Total);

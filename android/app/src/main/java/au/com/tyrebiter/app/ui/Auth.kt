@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.displayCutoutPadding
@@ -475,7 +476,7 @@ private fun AgreeText(shared: Shared, nav: Nav) {
     val a = shared.words.join.agree
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(listOf("before", "terms", "between", "privacy", "after").joinToString("") { a[it].orEmpty() }, style = T.small.copy(color = C.ink2))
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             TextLink(a["terms"] ?: "Terms", { nav.web("/terms") })
             TextLink(a["privacy"] ?: "Privacy policy", { nav.web("/privacy") })
         }
@@ -555,9 +556,9 @@ fun DetailsFields(details: Details, set: (Details) -> Unit, errors: Map<String, 
     // 18 or over, by today's date
     val latest = LocalDate.now().minusYears(18)
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Field("First name", details.firstName, { set(details.copy(firstName = it)) }, Modifier.weight(1f), error = errors["first_name"], kind = FieldKind.GivenName)
-            Field("Last name", details.lastName, { set(details.copy(lastName = it)) }, Modifier.weight(1f), error = errors["last_name"], kind = FieldKind.FamilyName)
+        Beside(gap = 12.dp, align = Alignment.Top) {
+            Field("First name", details.firstName, { set(details.copy(firstName = it)) }, Modifier.share(), error = errors["first_name"], kind = FieldKind.GivenName)
+            Field("Last name", details.lastName, { set(details.copy(lastName = it)) }, Modifier.share(), error = errors["last_name"], kind = FieldKind.FamilyName)
         }
         if (Birthday.asked(profile, details, refused = errors["dob"] != null)) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val birthday = shared.words.account.birthday
@@ -599,13 +600,13 @@ fun DetailsFields(details: Details, set: (Details) -> Unit, errors: Map<String, 
         }
         Field("Mobile", details.mobile, { set(details.copy(mobile = it)) }, error = errors["mobile"], kind = FieldKind.Phone, placeholder = "04xx xxx xxx")
         Field("Street address", details.street, { set(details.copy(street = it)) }, error = errors["street"], kind = FieldKind.Street)
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Field("Suburb", details.suburb, { set(details.copy(suburb = it)) }, Modifier.weight(1f), error = errors["suburb"], kind = FieldKind.Suburb)
-            Column(Modifier.width(104.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Beside(gap = 12.dp, align = Alignment.Top) {
+            Field("Suburb", details.suburb, { set(details.copy(suburb = it)) }, Modifier.share(), error = errors["suburb"], kind = FieldKind.Suburb)
+            Column(if (bigWords) Modifier.fillMaxWidth() else Modifier.width(104.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("State", style = T.label)
                 Box {
                     Box(
-                        Modifier.fillMaxWidth().heightIn(min = 56.dp).background(C.soft, RoundedCornerShape(Shape.field))
+                        Modifier.fillMaxWidth().heightIn(min = 56.dp).background(C.soft, RoundedCornerShape(Shape.field)).fieldEdge()
                             .clickable(role = Role.DropdownList) { statesOpen = true }
                             .semantics { contentDescription = "State, ${details.state}" }
                             .padding(horizontal = 16.dp),

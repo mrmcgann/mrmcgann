@@ -80,7 +80,7 @@ import { errorText } from '../../core/errors';
         }
       </div>
 
-      <form class="admin-card mk-card" (submit)="ask($event)" novalidate role="region" aria-labelledby="mk-add-h" data-testid="mk-add">
+      <form class="admin-card mk-card" (submit)="ask($event)" novalidate aria-labelledby="mk-add-h" data-testid="mk-add">
         <h3 id="mk-add-h">{{ w.add }}</h3>
         <div class="mk-fields">
           <label class="field"><span>{{ w.category }}</span>

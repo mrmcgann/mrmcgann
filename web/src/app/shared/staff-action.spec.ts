@@ -37,6 +37,16 @@ describe('StaffAction', () => {
     expect(el.querySelector('[data-testid="take-down"]')).not.toBeNull();
   });
 
+  it('where all the page does is draw itself again, says it worked to somebody who cannot see that', async () => {
+    const { f, el, http } = button({ action: 'report', payload: { reportId: 'r1' }, label: 'Mark reviewed', tone: 'soft', says: '' });
+    expect(el.querySelector('[role="status"]')).toBeNull();
+    (el.querySelector('button') as HTMLButtonElement).click();
+    http.expectOne((r) => r.url.endsWith('/api/admin/report')).flush({ ok: true });
+    await f.whenStable();
+    f.detectChanges();
+    expect(el.querySelector('[role="status"]')?.textContent).toBe('Mark reviewed: done.');
+  });
+
   it('runs straight away when there is nothing to ask, and shows a refusal in the API\'s words', async () => {
     const { f, el, said, http } = button({ action: 'report', payload: { reportId: 'r1' }, label: 'Mark reviewed', tone: 'soft' });
     (el.querySelector('button') as HTMLButtonElement).click();

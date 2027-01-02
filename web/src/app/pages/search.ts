@@ -14,6 +14,7 @@ import { SearchFilterPanel } from '../shared/search-filters';
 import { count } from '../shared/links';
 import { AdSlot } from '../shared/ad-slot';
 import { FeedAd } from '../shared/feed-ad';
+import { Over } from '../shared/over-page';
 import { searchContext } from '@/lib/ads';
 import { Ads } from '../core/ads';
 import { Session } from '../core/session';
@@ -33,7 +34,7 @@ import { SAVED_PARAM, SAVED_SEARCHES, isNew, newLine, savedId } from '@/lib/save
  */
 @Component({
   selector: 'tb-search',
-  imports: [RouterLink, LotCard, SearchBox, SearchFilterPanel, AdSlot, FeedAd],
+  imports: [RouterLink, LotCard, SearchBox, SearchFilterPanel, AdSlot, FeedAd, Over],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="wrap" [class.srch-wide]="rail()">
@@ -42,7 +43,7 @@ import { SAVED_PARAM, SAVED_SEARCHES, isNew, newLine, savedId } from '@/lib/save
         <div style="width:min(720px,100%)"><tb-search-box [initial]="query()['q'] || ''" [placeholder]="within()" [within]="within() ? filters().cat || '' : ''" /></div>
       </div>
       <div class="rf-wrap">
-      <div class="rf-bar" role="toolbar" [attr.aria-label]="w.title">
+      <div class="rf-bar" role="group" [attr.aria-label]="w.title">
         <button type="button" class="rf-btn" [class.on]="panel() === 'all'" [attr.aria-expanded]="panel() === 'all'" (click)="toggle('all')" data-testid="refine">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></svg>
           {{ w.title }}@if (setCount()) { ({{ setCount() }})}
@@ -51,16 +52,17 @@ import { SAVED_PARAM, SAVED_SEARCHES, isNew, newLine, savedId } from '@/lib/save
           <button type="button" class="rf-chip" [class.on]="panel() === g" [class.set]="isSet(g)" [attr.aria-expanded]="panel() === g" (click)="toggle(g)">{{ chipText(g) }}</button>
         }
         @for (k of kinds().kinds; track k[0]) {
-          <a class="rf-kind" routerLink="/auctions" [queryParams]="withType(k[0])" [class.on]="filters().type === k[0]">{{ k[1] }}@if (facets()?.types; as t) {<small>({{ count(t[k[0]] || 0) }})</small>}</a>
+          <a class="rf-kind" routerLink="/auctions" [queryParams]="withType(k[0])" [class.on]="filters().type === k[0]" [attr.aria-current]="filters().type === k[0] || null">{{ k[1] }}@if (facets()?.types; as t) {<small>({{ count(t[k[0]] || 0) }})</small>}</a>
         }
         @if (kinds().all; as n) {
           <button type="button" class="rf-chip" [class.on]="panel() === 'type'" [attr.aria-expanded]="panel() === 'type'" (click)="toggle('type')" data-testid="all-types">{{ w.allTypes(n) }}</button>
         }
       </div>
       @if (panel(); as p) {
+        <div tbOver>
         <div class="rf-shade" (click)="panel.set(null)"></div>
-        <div class="rf-pop" [class.all]="p === 'all'" role="dialog" [attr.aria-label]="p === 'all' ? w.refineSearch : groupName(p)">
-          <div class="rf-pop-hd"><b>{{ p === 'all' ? w.refineSearch : groupName(p) }}</b><button type="button" class="pill pill-soft" (click)="panel.set(null)">Close</button></div>
+        <div class="rf-pop" [class.all]="p === 'all'" role="dialog" aria-modal="true" aria-labelledby="rf-title">
+          <div class="rf-pop-hd"><h2 id="rf-title" tabindex="-1">{{ p === 'all' ? w.refineSearch : groupName(p) }}</h2><button type="button" class="pill pill-soft" (click)="panel.set(null)">Close</button></div>
           <div class="rf-pop-bd"><tb-search-filters [filters]="filters()" [facets]="facets()" [only]="p === 'all' ? null : p" (changed)="apply($event)" /></div>
           <div class="rf-pop-ft">
             @if (p === 'all') {
@@ -70,7 +72,9 @@ import { SAVED_PARAM, SAVED_SEARCHES, isNew, newLine, savedId } from '@/lib/save
               </span>
             }
             <button type="button" class="btn btn-blue" (click)="panel.set(null)" data-testid="view-results">{{ w.show(facets()?.total ?? null) }}</button>
+            <span class="sr-only" role="status">{{ w.show(facets()?.total ?? null) }}</span>
           </div>
+        </div>
         </div>
       }
       </div>
@@ -98,10 +102,11 @@ import { SAVED_PARAM, SAVED_SEARCHES, isNew, newLine, savedId } from '@/lib/save
       }
       <div class="srch-results" [class.with-rail]="rail()">
         <div style="min-width:0">
+          <h2 class="sr-only" id="results" tabindex="-1">{{ w.results }}</h2>
           <div class="srch-bar">
             <span class="count" aria-live="polite">{{ result() ? countLine() : w.searching }}</span>
             @if (canSave()) {
-              <button type="button" class="pill" style="background:var(--blue);color:#FFFFFF" [disabled]="saving() !== 'idle'" (click)="save()" data-testid="save-search">{{ saving() === 'saved' ? saveWords.saved : saving() === 'saving' ? saveWords.saving : saveText() }}</button>
+              <button type="button" class="pill" style="background:var(--blue-fill);color:#FFFFFF" [disabled]="saving() !== 'idle'" (click)="save()" data-testid="save-search">{{ saving() === 'saved' ? saveWords.saved : saving() === 'saving' ? saveWords.saving : saveText() }}</button>
             }
             <div class="srch-sort">
               <label class="sr-only" for="sort">{{ w.sort }}</label>
@@ -115,7 +120,7 @@ import { SAVED_PARAM, SAVED_SEARCHES, isNew, newLine, savedId } from '@/lib/save
             <!-- the default order is the only one sellers can pay to be higher in, so it says so (register section 119) -->
             <p class="srch-paid" data-testid="paid-order">{{ w.paid }} <a routerLink="/help" fragment="h-buying">{{ w.paidHow }} ›</a></p>
           }
-          @if (failed()) { <div class="notice bad">We couldn't load listings just now. Refresh to try again.</div> }
+          @if (failed()) { <div class="notice bad" role="alert">We couldn't load listings just now. Refresh to try again.</div> }
           @if (saveError()) { <div class="notice bad" role="alert">{{ saveError() }}</div> }
           <div class="grid list" [attr.aria-busy]="!result()">
             @if (result(); as r) {

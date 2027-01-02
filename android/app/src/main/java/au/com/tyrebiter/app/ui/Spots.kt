@@ -71,7 +71,7 @@ fun SpotDots(dots: List<SpotPlaced>, open: Int?, onOpen: ((ListingSpot) -> Unit)
                         .border(3.dp, Color.White, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(d.number.toString(), style = T.strong.copy(fontSize = 13.sp, color = Color.White))
+                    NoBigger(1.25f) { Text(d.number.toString(), style = T.strong.copy(fontSize = 13.sp, lineHeight = 16.sp, color = Color.White)) }
                 }
             }
         }
@@ -95,7 +95,7 @@ fun SpotCard(spot: ListingSpot, words: SpotWords, close: () -> Unit, modifier: M
                     .semantics { contentDescription = words.word("close") },
                 contentAlignment = Alignment.Center,
             ) {
-                Text("✕", style = T.strong.copy(fontSize = 15.sp))
+                NoBigger(1.25f) { Text("✕", style = T.strong.copy(fontSize = 15.sp)) }
             }
         }
         Text(spot.label, style = T.strong)
@@ -146,7 +146,7 @@ fun SpotBar(spots: List<ListingSpot>, words: SpotWords, label: String, open: Int
                 Box(Modifier.size(24.dp).background(spotColour(s), CircleShape), contentAlignment = Alignment.Center) {
                     Text((n + 1).toString(), style = T.strong.copy(fontSize = 12.sp, color = Color.White))
                 }
-                Text(s.label, style = T.strong.copy(fontSize = 13.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 220.dp))
+                Text(s.label, style = T.strong.copy(fontSize = 13.sp), maxLines = lines(1), overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 220.dp))
             }
         }
         Box(

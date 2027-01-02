@@ -41,11 +41,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
@@ -406,7 +404,7 @@ private fun Report(model: DisputeModel, v: DisputeView, picturesKept: Boolean, s
                 PillButton(w["sorted"], { model.closing = true }, Modifier.fillMaxWidth(), kind = ButtonKind.Soft, enabled = !model.busy)
             } else {
                 Filled(C.sunSoft, Modifier.fillMaxWidth(), round = 18.dp, pad = PaddingValues(16.dp)) {
-                    Text(w["sortedConfirm"], style = T.body, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                    Asked(w["sortedConfirm"], style = T.body)
                     PillButton(w["sortedYes"], model::close, Modifier.fillMaxWidth(), kind = ButtonKind.Dark, enabled = !model.busy)
                     PillButton(w["sortedNo"], { model.closing = false }, Modifier.fillMaxWidth(), kind = ButtonKind.White, enabled = !model.busy)
                 }
@@ -439,6 +437,7 @@ private fun Said(m: DisputeMessage, w: DisputeWords, pictures: Map<Long, ByteArr
     Filled(if (ours) C.sunSoft else if (m.mine) C.blueSoft else C.panel, Modifier.fillMaxWidth(), round = 22.dp, pad = PaddingValues(16.dp), gap = 8.dp) {
         Text("${DisputeLines.from(m.role, m.to, m.mine, w)} · ${DisputeLines.whenSaid(m.at)}", style = T.label)
         SelectionContainer { Text(m.body, style = T.body) }
+        m.warning?.let { ScamWarning(it) }
         if (m.pictures.isNotEmpty()) Tiles {
             m.pictures.forEachIndexed { i, p ->
                 val bytes = pictures[p.id]
@@ -470,12 +469,12 @@ private fun Writing(message: ReportMessage, label: String, hint: String, picture
             }
         }
         if (message.room > 0) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PillButton(if (message.preparing) "…" else w["addPictures"], actions.choose, Modifier.weight(1f), kind = ButtonKind.Soft, enabled = !message.preparing)
-                actions.camera?.let { PillButton(shared.words.sell.photos["camera"], it, Modifier.weight(1f), kind = ButtonKind.Soft, icon = Ico.Camera, enabled = !message.preparing) }
+            Beside(gap = 10.dp) {
+                PillButton(if (message.preparing) "…" else w["addPictures"], actions.choose, Modifier.share(), kind = ButtonKind.Soft, enabled = !message.preparing)
+                actions.camera?.let { PillButton(shared.words.sell.photos["camera"], it, Modifier.share(), kind = ButtonKind.Soft, icon = Ico.Camera, enabled = !message.preparing) }
             }
         }
-        message.problem?.let { Notice(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
+        message.problem?.let { Notice(it) }
     }
 }
 

@@ -39,6 +39,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
@@ -53,6 +54,7 @@ import au.com.tyrebiter.app.data.Shared
 import au.com.tyrebiter.app.data.Steady
 import au.com.tyrebiter.app.data.TyrebiterApi
 import au.com.tyrebiter.app.data.Words
+import au.com.tyrebiter.app.data.answerWarning
 import au.com.tyrebiter.app.data.appConfig
 import au.com.tyrebiter.app.push.Push
 import kotlinx.coroutines.CancellationException
@@ -256,11 +258,14 @@ fun TyrebiterApp(
 
     // their own screens, and logging in over the top: never in the app switcher's picture, nor shown to somebody on the phone without asking
     KeepPrivate(auth != null || stack.last().isPrivate, shared)
+    // a message that reads like a known scam, wherever one's shown
+    val warnings = remember(api, shared, member) { Warnings(shared.words.scam, { id, report -> api.answerWarning(id, report) }, member::words) }
 
     CompositionLocalProvider(
         LocalMember provides member, LocalAppConfig provides config, LocalComparing provides comparing, LocalDeliverTo provides deliverTo,
         LocalAds provides ads, LocalPhotoNotes provides photoNotes, LocalBacks provides backs,
         LocalNow provides ours, LocalPrices provides prices, LocalCardPrices provides cards,
+        LocalWarnings provides warnings,
     ) {
         Box(Modifier.fillMaxSize()) {
             AppFrame(
@@ -348,7 +353,9 @@ fun UpdateScreen(shared: Shared, store: String?) {
 
 /** The four tabs along the bottom, with how many notifications they haven't seen. */
 @Composable
-fun TabBar(current: Tab, unread: Int = 0, onSelect: (Tab) -> Unit) {
+fun TabBar(current: Tab, unread: Int = 0, width: Dp = 412.dp, onSelect: (Tab) -> Unit) {
+    // each has a quarter of the window, less what's between them: the longest name as big as that lets it be
+    val most = (width - 24.dp) / Tab.entries.size / 70.dp
     NavigationBar(containerColor = C.bg, tonalElevation = 0.dp) {
         Tab.entries.forEach { t ->
             val on = t == current
@@ -357,14 +364,18 @@ fun TabBar(current: Tab, unread: Int = 0, onSelect: (Tab) -> Unit) {
                 onClick = { onSelect(t) },
                 icon = {
                     if (t == Tab.Notifications && unread > 0) {
-                        BadgedBox(badge = { Badge(containerColor = C.berry) { Text(Words.count(unread), style = T.small.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = androidx.compose.ui.graphics.Color.White)) } }) {
+                        BadgedBox(badge = { Badge(containerColor = C.berry) { Text(Words.count(unread), style = T.small.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = C.on(C.berry))) } }) {
                             Glyph(t.icon, color = if (on) C.ink else C.muted)
                         }
                     } else {
                         Glyph(t.icon, color = if (on) C.ink else C.muted)
                     }
                 },
-                label = { Text(t.title, style = T.small.copy(fontSize = 11.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold, color = if (on) C.ink else C.muted), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                label = {
+                    NoBigger(most) {
+                        Text(t.title, style = T.small.copy(fontSize = 11.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold, color = if (on) C.ink else C.muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                },
                 colors = NavigationBarItemDefaults.colors(indicatorColor = C.panel),
             )
         }

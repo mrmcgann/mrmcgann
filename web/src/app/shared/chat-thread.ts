@@ -6,6 +6,7 @@ import { CHAT_LIMITS, CHAT_REPORT_REASONS, CHAT_WORDS, DEALER_CHAT_PAGE, chatEnd
 import { Api } from '../core/api';
 import { errorText } from '../core/errors';
 import { Photo } from './photo';
+import { ScamWarning } from './scam-warning';
 
 /** The business, before there's a chat to say it (a listing's: chat_open()'s store). */
 export interface ChatStore { name: string; online: boolean; greeting: string | null; logo_url?: string | null; colour?: string | null }
@@ -24,7 +25,7 @@ type Asking = 'share' | 'end' | 'report' | 'block';
  */
 @Component({
   selector: 'tb-chat-thread',
-  imports: [RouterLink, Photo],
+  imports: [RouterLink, Photo, ScamWarning],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:block;min-width:0' },
   styles: `
@@ -113,6 +114,7 @@ type Asking = 'share' | 'end' | 'report' | 'block';
               <div class="ct-msg" [class.mine]="m.mine" [attr.data-testid]="'chat-msg-' + m.id">
                 <span class="ct-meta"><b>{{ from(m) }}</b> · <time [attr.datetime]="m.at">{{ when(m.at) }}</time></span>
                 <p class="ct-bubble">{{ m.body }}</p>
+                @if (m.warning) { <tb-scam-warning [warning]="m.warning" /> }
                 @if (m.id === seenId()) { <span class="ct-meta" data-testid="chat-seen">{{ w.seen }}</span> }
               </div>
             }

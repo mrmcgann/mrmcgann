@@ -27,14 +27,14 @@ export interface CardsView extends SavedCards { adding: boolean; /** the card Au
     .sc-row{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:16px;align-items:center;padding:14px 16px;border-radius:18px;background:var(--panel);--field:#FFFFFF}
     .sc-face{width:72px;height:46px;border-radius:9px;background:linear-gradient(135deg,var(--blueberry),var(--blue));color:#fff;display:flex;align-items:flex-end;justify-content:flex-end;
       padding:6px 8px;font-size:12px;font-weight:800;letter-spacing:.02em;box-sizing:border-box}
-    .sc-face.mastercard{background:linear-gradient(135deg,var(--tangerine),var(--coral))}
-    .sc-face.amex{background:linear-gradient(135deg,var(--sky),var(--blue))}
-    .sc-face.gone{background:var(--line);color:var(--muted)}
+    .sc-face.mastercard{background:linear-gradient(135deg,var(--tangerine),var(--coral));color:var(--ink)}
+    .sc-face.amex{background:linear-gradient(135deg,var(--blueberry),var(--navy))}
+    .sc-face.gone{background:var(--line);color:var(--ink2)}
     .sc-what{display:flex;flex-direction:column;gap:3px;min-width:0}
     .sc-what b{font-size:16px}
     .sc-what span{font-size:14px}
     .sc-soon{color:var(--urgent);font-weight:700}
-    .sc-bad{color:var(--bad);font-weight:700}
+    .sc-bad{color:var(--berry-ink);font-weight:700}
     .sc-ask{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-top:10px;border-top:1px solid var(--line)}
     .sc-ask span{flex:1 1 240px}
     .sc-add{display:flex;flex-wrap:wrap;gap:12px;align-items:center}

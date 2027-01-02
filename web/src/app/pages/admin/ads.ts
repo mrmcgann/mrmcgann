@@ -40,7 +40,7 @@ interface AdsData { settings: unknown; banners: StaffBanner[]; totals: Record<st
         <p class="hint" style="margin:0">{{ s.note }}</p>
         <div style="overflow-x:auto">
           <table class="table">
-            <thead><tr>@for (c of s.columns; track c) { <th>{{ c }}</th> }</tr></thead>
+            <thead><tr>@for (c of s.columns; track c) { <th>{{ c }}@if (!c) {<span class="sr-only">What you can do</span>}</th> }</tr></thead>
             <tbody>
               @for (k of spotKeys; track k) {
                 <tr>
@@ -88,7 +88,7 @@ interface AdsData { settings: unknown; banners: StaffBanner[]; totals: Record<st
         @if (d.campaigns.length) {
           <div style="overflow-x:auto">
             <table class="table">
-              <thead><tr>@for (h of c.columns; track $index) { <th>{{ h }}</th> }</tr></thead>
+              <thead><tr>@for (h of c.columns; track $index) { <th>{{ h }}@if (!h) {<span class="sr-only">What you can do</span>}</th> }</tr></thead>
               <tbody>
                 @for (x of d.campaigns; track x.id) {
                   <tr [attr.data-testid]="'campaign-' + x.id">
@@ -118,7 +118,7 @@ interface AdsData { settings: unknown; banners: StaffBanner[]; totals: Record<st
         @if (d.banners.length) {
           <div style="overflow-x:auto">
             <table class="table">
-              <thead><tr>@for (c of w.columns; track $index) { <th>{{ c }}</th> }</tr></thead>
+              <thead><tr>@for (c of w.columns; track $index) { <th>{{ c }}@if (!c) {<span class="sr-only">What you can do</span>}</th> }</tr></thead>
               <tbody>
                 @for (x of d.banners; track x.id) {
                   <tr [attr.data-testid]="'banner-' + x.id">

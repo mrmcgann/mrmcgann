@@ -44,7 +44,7 @@ const LOOK_EVERY = 30_000;
     @if (lines(); as v) {
       @let o = offer()!;
       <div class="soft" [style.background]="v.act === 'answer' ? 'var(--sun)' : o.status === 'accepted' ? 'var(--mint)' : 'var(--panel)'" role="region" [attr.aria-label]="v.title" data-testid="my-offer">
-        <b style="font-size:17px">{{ v.title }}</b>
+        <h3 class="boxh" style="font-size:17px">{{ v.title }}</h3>
         <span style="font-weight:600" data-testid="my-offer-line">{{ v.line }}</span>
         @if (v.until) { <span class="muted" data-testid="my-offer-until">{{ v.until }}</span> }
         @if (v.act === 'answer') {
@@ -84,7 +84,7 @@ const LOOK_EVERY = 30_000;
       </div>
     } @else if (taking()) {
       <div class="soft" role="region" [attr.aria-label]="w.title" data-testid="make-offer">
-        <b style="font-size:17px">{{ w.title }}</b>
+        <h3 class="boxh" style="font-size:17px">{{ w.title }}</h3>
         <span class="muted">{{ w.lead }}</span>
         @if (lot().method !== 'classified' && lot().method !== 'buynow') { <span class="muted" data-testid="offer-auction">{{ w.auction }}</span> }
         <button type="button" class="btn btn-dark" style="align-self:flex-start" (click)="open()" data-testid="make-offer-btn">{{ w.open }}</button>

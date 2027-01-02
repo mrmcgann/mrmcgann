@@ -40,6 +40,7 @@ struct QuestionBox: View {
                     .padding(8)
                     .scrollContentBackground(.hidden)
                     .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .fieldEdge()
                     .overlay(alignment: .topLeading) {
                         if text.isEmpty {
                             Text(w["placeholder"]).font(Txt.body).foregroundStyle(Palette.muted).padding(16).allowsHitTesting(false)
@@ -127,7 +128,7 @@ struct FavouriteSellerButton: View {
             .foregroundStyle(Palette.ink)
             .padding(.horizontal, 16)
             .frame(minHeight: 44)
-            .soft(on ? Palette.berrySoft : nil, in: Capsule())
+            .soft(on ? Palette.berrySoft : nil, in: PillShape())
         }
         .buttonStyle(PressStyle())
         .accessibilityAddTraits(on ? .isSelected : [])
@@ -165,7 +166,7 @@ struct ReportButton: View {
                     if member.signedIn { open = true } else { nav.signIn(then: .listing(id: lotId)) }
                 }
                 .font(Txt.label)
-                .foregroundStyle(Palette.muted)
+                .foregroundStyle(Palette.muted).buttonStyle(LinkStyle())
             }
         }
         .sheet(isPresented: $open) {
@@ -194,15 +195,7 @@ struct ReportSheet: View {
         SheetPage(title: w["title"], height: .medium, close: close) {
             Text(w["line"]).font(Txt.body).foregroundStyle(Palette.ink2)
             Text("What's the concern?").font(Txt.label).foregroundStyle(Palette.ink)
-            Picker("What's the concern?", selection: $kind) {
-                ForEach(kinds, id: \.self) { Text($0).tag($0) }
-            }
-            .pickerStyle(.menu)
-            .tint(Palette.ink)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 8)
-            .frame(minHeight: 52)
-            .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            SelectBox(label: "What's the concern?", options: kinds.map { FilterOption(value: $0, label: $0) }, selected: kind) { kind = $0 }
             Text("Details").font(Txt.label).foregroundStyle(Palette.ink)
             TextEditor(text: $details)
                 .font(Txt.body)
@@ -210,6 +203,7 @@ struct ReportSheet: View {
                 .padding(8)
                 .scrollContentBackground(.hidden)
                 .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .fieldEdge()
                 .accessibilityLabel("Details")
             if let error { NoticeBox(text: error) }
             PillButton(title: busy ? "Sending…" : "Send report", wide: true) { Task { await send(kinds) } }

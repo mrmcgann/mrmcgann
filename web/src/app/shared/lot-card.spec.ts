@@ -158,7 +158,7 @@ describe('LotCard', () => {
     const el = f.nativeElement as HTMLElement;
     const row = () => el.querySelector('[data-testid="card-store"]');
     // inside the card's link, the logo beside the name (so it says nothing more to a screen reader)
-    expect(row()?.closest('a.meta')).not.toBeNull();
+    expect(row()?.closest('.meta')).not.toBeNull();
     expect(row()?.textContent?.trim()).toBe('Westside Trucks');
     // at the size it's drawn (twice its 28 pixels, from the widths the edge keeps: photoSizes.ts)
     expect(row()?.querySelector('img')?.getAttribute('src')).toBe('/media/store-images/w/logo.png?width=160');

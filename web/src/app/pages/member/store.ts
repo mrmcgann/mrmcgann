@@ -69,7 +69,7 @@ const FIELDS: (keyof StoreForm)[] = ['slug', 'name', 'tagline', 'about', 'colour
               <div class="notice" data-testid="store-needs-business">{{ w.needsBusiness }} <a class="blue" routerLink="/account" fragment="business" style="font-weight:700">{{ w.businessLink }}</a></div>
             } @else if (!idChecked()) {
               <div class="soft ystore-id" data-testid="store-id-check">
-                <b style="font-size:22px">{{ id.title }}</b>
+                <h2 class="boxh" style="font-size:22px">{{ id.title }}</h2>
                 <span>{{ id.sub }}</span>
                 <span>{{ id.how }}</span>
                 <span style="font-size:14px">{{ id.checking(fullName()) }} <a class="blue" routerLink="/account">{{ id.wrong }}</a></span>
@@ -84,7 +84,7 @@ const FIELDS: (keyof StoreForm)[] = ['slug', 'name', 'tagline', 'about', 'colour
               @else if (m.store?.approval === 'declined') { <div class="notice bad" data-testid="store-declined">{{ w.declined(m.private?.declined_why) }}</div> }
               @else if (m.store?.approval === 'approved' && !m.store?.paid_until) { <div class="notice ok" data-testid="store-approved">{{ w.approved }}</div> }
               @if (m.store?.live) {
-                <div class="notice ok" data-testid="store-live">{{ w.live }}&nbsp;<a class="blue" [routerLink]="['/stores', m.store!.slug]" style="font-weight:700">tyrebiter.com.au/stores/{{ m.store!.slug }}</a>. {{ liveLine() }}</div>
+                <div class="notice ok" style="overflow-wrap:anywhere" data-testid="store-live">{{ w.live }}&nbsp;<a class="blue" [routerLink]="['/stores', m.store!.slug]" style="font-weight:700">tyrebiter.com.au/stores/{{ m.store!.slug }}</a>. {{ liveLine() }}</div>
               }
               <span class="muted">{{ w.forBusiness(m.business?.company_name || '', abn()) }}@if (licenceLine()) {<span> {{ licenceLine() }}</span>}</span>
 
@@ -94,7 +94,7 @@ const FIELDS: (keyof StoreForm)[] = ['slug', 'name', 'tagline', 'about', 'colour
                   <div class="ystore-banner" [style.background]="banner()"></div>
                   <div class="ystore-head" [style.background]="f.colour || '#1D1D1F'" [style.color]="ink()">
                     @if (f.logo_path) { <img [tbPhoto]="site.storeImage(f.logo_path)" photoSizes="56px" alt="" width="56" height="56" /> } @else { <span class="ystore-nologo"></span> }
-                    <span style="display:flex;flex-direction:column;min-width:0"><b style="font-size:22px">{{ f.name || w.previewName }}</b><span style="opacity:.85">{{ f.tagline || w.previewTagline }}</span></span>
+                    <span style="display:flex;flex-direction:column;min-width:0"><b style="font-size:22px">{{ f.name || w.previewName }}</b><span>{{ f.tagline || w.previewTagline }}</span></span>
                   </div>
                 </div>
                 <div class="grid2">
@@ -109,10 +109,10 @@ const FIELDS: (keyof StoreForm)[] = ['slug', 'name', 'tagline', 'about', 'colour
                   <span>{{ w.pages }}</span>
                   <span class="hint" style="margin:0">{{ w.pagesHint }}</span>
                   @for (pg of pages(); track $index) {
-                    <div class="soft" style="gap:8px;padding:16px">
+                    <div class="soft" style="gap:8px;padding:16px" role="group" [attr.aria-label]="'Page ' + ($index + 1)">
                       <input class="input" [value]="pg.title" [attr.maxlength]="titleMax" [placeholder]="w.pageTitle" [attr.aria-label]="w.pageTitle" (input)="setPage($index, 'title', $event)" />
                       <textarea class="input" rows="4" [value]="pg.body" [attr.maxlength]="bodyMax" [placeholder]="w.pageBody" [attr.aria-label]="w.pageBody" (input)="setPage($index, 'body', $event)"></textarea>
-                      <button type="button" class="linkbtn" style="align-self:flex-start" (click)="removePage($index)">{{ w.pageRemove }}</button>
+                      <button type="button" class="linkbtn" style="align-self:flex-start" [attr.aria-label]="w.pageRemove + ': ' + (pg.title || $index + 1)" (click)="removePage($index)">{{ w.pageRemove }}</button>
                     </div>
                   }
                   @if (pages().length < pagesMax) {
@@ -128,7 +128,7 @@ const FIELDS: (keyof StoreForm)[] = ['slug', 'name', 'tagline', 'about', 'colour
                   <span>{{ w.promos }}</span>
                   <span class="hint" style="margin:0">{{ w.promosHint }}</span>
                   @for (pr of promos(); track pr.path; let i = $index) {
-                    <div class="soft ystore-promo" style="gap:10px;padding:16px">
+                    <div class="soft ystore-promo" style="gap:10px;padding:16px" role="group" [attr.aria-label]="'Banner ' + (i + 1)">
                       <img [tbPhoto]="pr.url || site.storeImage(pr.path)" photoSizes="(max-width: 640px) 100vw, 560px" alt="" />
                       <label class="field"><span>{{ w.promoAlt }}</span>
                         <input class="input" [value]="pr.alt" [attr.maxlength]="altMax" (input)="setPromo(i, { alt: $any($event.target).value })" [attr.data-testid]="'store-promo-alt-' + i" />
@@ -153,7 +153,7 @@ const FIELDS: (keyof StoreForm)[] = ['slug', 'name', 'tagline', 'about', 'colour
                       </div>
                       <span class="pill-row">
                         @if (i > 0) { <button type="button" class="linkbtn" (click)="movePromoUp(i)">{{ w.promoUp }}</button> }
-                        <button type="button" class="linkbtn" (click)="removePromo(i)">{{ w.promoRemove }}</button>
+                        <button type="button" class="linkbtn" [attr.aria-label]="w.promoRemove + ': ' + (pr.alt || i + 1)" (click)="removePromo(i)">{{ w.promoRemove }}</button>
                       </span>
                     </div>
                   }

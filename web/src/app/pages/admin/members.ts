@@ -54,7 +54,7 @@ export interface StaffMember {
     @if (page.data(); as rows) {
       <div class="admin-card" style="overflow-x:auto">
         @if (!rows.length) { <p class="muted" style="margin:0">{{ risky() ? rw.noneRisky : w.none }}</p> } @else {
-          <table class="table" data-testid="members-table"><thead><tr>@for (c of w.columns; track $index) { <th>{{ c }}</th> }</tr></thead>
+          <table class="table" data-testid="members-table"><thead><tr>@for (c of w.columns; track $index) { <th>{{ c }}@if (!c) {<span class="sr-only">What you can do</span>}</th> }</tr></thead>
             <tbody>@for (p of rows; track p.id) {
               <tr [attr.data-testid]="'member-' + p.id">
                 <td><a class="blue" [routerLink]="['/admin/users', p.id]" data-testid="member-open"><b>{{ p.first_name }} {{ p.last_name }}</b></a>

@@ -66,7 +66,7 @@ const fill = (s: string, blanks: Record<string, string>) => s.replace(/\{(\w+)\}
                         @if (m.logo_url; as logo) { <img class="fm-logo" [tbPhoto]="logo" photoSizes="56px" alt="" width="56" height="56" /> }
                         @else { <span class="fm-initial" [style.background]="m.colour || '#1D1D1F'" [style.color]="ink(m.colour || '#1D1D1F')" aria-hidden="true">{{ m.name.slice(0, 1) }}</span> }
                         <span class="fm-what">
-                          <b style="font-size:19px;letter-spacing:-0.02em">{{ m.name }}</b>
+                          <h3 class="boxh" style="font-size:19px;letter-spacing:-0.02em">{{ m.name }}</h3>
                           <span class="muted">{{ address(m) }}</span>
                           @if (m.licence) { <span class="muted" style="font-size:14px">{{ licence(m.licence) }}</span> }
                           <span class="fm-links">
@@ -94,7 +94,7 @@ const fill = (s: string, blanks: Record<string, string>) => s.replace(/\{(\w+)\}
             <div class="partners" data-testid="mechanics-online">
               @for (p of partners(); track p.id) {
                 <article class="partner">
-                  <div class="ph-head"><b style="font-size:20px">{{ p.name }}</b>@if (p.sample) { <span class="tag" style="background:var(--panel)">{{ card.example }}</span> } @else if (p.sponsored) { <span class="tag" style="background:var(--panel)">{{ card.sponsored }}</span> }</div>
+                  <div class="ph-head"><h3 class="boxh" style="font-size:20px">{{ p.name }}</h3>@if (p.sample) { <span class="tag" style="background:var(--panel)">{{ card.example }}</span> } @else if (p.sponsored) { <span class="tag" style="background:var(--panel)">{{ card.sponsored }}</span> }</div>
                   @if (p.blurb) { <span>{{ p.blurb }}</span> }
                   @if (from(p); as f) { <b>{{ f }}</b> }
                   <div class="acts"><a class="btn btn-blue" [href]="'/go/' + p.slug + '?src=mechanics'" target="_blank" rel="sponsored noopener" [attr.data-testid]="'mechanic-book-' + p.slug">{{ card.find }}</a></div>

@@ -56,11 +56,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -772,9 +770,7 @@ private fun StepNav(model: ListItemModel, next: String, nav: Nav, onNext: () -> 
     Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         model.problem?.let { Notice(it) }
         PillButton(if (model.busy) w.list["saving"] else next, { if (!model.busy) onNext() }, Modifier.fillMaxWidth())
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            TextLink(if (model.at > 0) "‹ ${w.list["back"]}" else w.done["cancel"], { model.back { nav.back() } })
-            Spacer(Modifier.weight(1f))
+        Ends(align = Alignment.CenterVertically, first = { TextLink(if (model.at > 0) "‹ ${w.list["back"]}" else w.done["cancel"], { model.back { nav.back() } }) }) {
             if (model.id != null && model.at > 0) TextLink(w.done["later"], { model.save(null) { nav.back() } }, colour = C.muted)
         }
     }
@@ -790,17 +786,11 @@ private fun Ideas(model: ListItemModel, shared: Shared) {
     val says = model.says ?: return
     val ideas = says.ideas.mapNotNull { x -> shared.category(x.category)?.let { x to it } }
     if (ideas.isEmpty()) {
-        if (model.form.category.isEmpty()) Text(w.list["ideasNone"], style = T.small, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        if (model.form.category.isEmpty()) Said(w.list["ideasNone"], T.small)
         return
     }
     Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(
-            w.list["ideas"], style = T.label,
-            modifier = Modifier.semantics {
-                liveRegion = LiveRegionMode.Polite
-                contentDescription = "${w.list["ideas"]}: ${ideas.joinToString { it.second.label }}"
-            },
-        )
+        Text(w.list["ideas"], style = T.label, modifier = Modifier.spoken("${w.list["ideas"]}: ${ideas.joinToString { it.second.label }}"))
         ideas.forEach { (x, c) ->
             val on = model.form.category == c.key
             val shape = RoundedCornerShape(22.dp)
@@ -822,11 +812,11 @@ private fun Ideas(model: ListItemModel, shared: Shared) {
     }
 }
 
-/** Every category, three across on a phone and more on a tablet, so all sixteen are nearly in sight. */
+/** Every category, three across on a phone and more on a tablet, so all sixteen are nearly in sight (two for somebody whose words are big). */
 @Composable
 private fun CategoryGrid(categories: List<Category>, chosen: String, pick: (Category) -> Unit) {
     BoxWithConstraints {
-        val across = maxOf(3, ((maxWidth + 10.dp) / 110.dp).toInt())
+        val across = maxOf(if (bigWords) 2 else 3, ((maxWidth + 10.dp) / (110.dp * wordsReach)).toInt())
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             categories.chunked(across).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -978,11 +968,21 @@ private fun PhotosStep(model: ListItemModel, shared: Shared, nav: Nav, actions: 
 private fun PhotosPart(model: ListItemModel, shared: Shared, actions: PhotoActions) {
     val w = model.w
     val room = (model.photoMax - model.photos.size).coerceAtLeast(0)
+    // each one's said as it's added, or taken away
+    val count = model.photos.size
+    val was = remember { intArrayOf(count) }
+    val said = remember(count) {
+        val more = count > was[0]
+        (if (count == was[0]) "" else if (more) "Photo $count added." else "Photo removed. ${if (count == 0) "None" else "$count"} left.").also { was[0] = count }
+    }
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text(SellLines.photosLine(model.mediaMax, w.ones[model.form.category] ?: "item", model.parts(shared)), style = T.muted)
+        Box {
+            Text(SellLines.photosLine(model.mediaMax, w.ones[model.form.category] ?: "item", model.parts(shared)), style = T.muted)
+            Aloud(said)
+        }
         model.photos.chunked(3).forEachIndexed { row, three ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                three.forEachIndexed { i, p -> Thumb(model, p, cover = row == 0 && i == 0, Modifier.weight(1f)) }
+                three.forEachIndexed { i, p -> Thumb(model, p, row * 3 + i, Modifier.weight(1f)) }
                 repeat(3 - three.size) { Spacer(Modifier.weight(1f)) }
             }
         }
@@ -991,9 +991,9 @@ private fun PhotosPart(model: ListItemModel, shared: Shared, actions: PhotoActio
         when {
             model.id == null -> Text(w.list["photosFirst"], style = T.small)
             room == 0 -> Text(if (model.video != null) shared.words.video.noRoom(model.mediaMax) else SellLines.photosMost(model.mediaMax), style = T.small)
-            else -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PillButton(w.photos["choose"], actions.choose, Modifier.weight(1f), kind = ButtonKind.Blue, enabled = model.adding == 0)
-                actions.camera?.let { PillButton(w.photos["camera"], it, Modifier.weight(1f), kind = ButtonKind.Soft, icon = Ico.Camera, enabled = model.adding == 0) }
+            else -> Beside(gap = 10.dp) {
+                PillButton(w.photos["choose"], actions.choose, Modifier.share(), kind = ButtonKind.Blue, enabled = model.adding == 0)
+                actions.camera?.let { PillButton(w.photos["camera"], it, Modifier.share(), kind = ButtonKind.Soft, icon = Ico.Camera, enabled = model.adding == 0) }
             }
         }
         Text(w.list["photosPrivacy"], style = T.small)
@@ -1014,8 +1014,8 @@ private fun VideoPart(model: ListItemModel, shared: Shared) {
         Text(v["lede"], style = T.muted)
         val id = model.video
         when {
-            id != null -> Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                TextLink("▶ " + v["open"], { openVideo(context, id) }, Modifier.weight(1f))
+            id != null -> Beside(gap = 14.dp, under = 8.dp) {
+                TextLink("▶ " + v["open"], { openVideo(context, id) }, Modifier.share())
                 PillButton(if (model.videoBusy == "remove") v["removing"] else v["remove"], { model.removeVideo() }, kind = ButtonKind.Soft, enabled = model.videoBusy == null, height = 44.dp)
             }
             !VideoWords.open(model.parts(shared), model.videoStore) -> Text(v["parts"], style = T.small)
@@ -1036,21 +1036,22 @@ private fun VideoPart(model: ListItemModel, shared: Shared) {
 
 
 @Composable
-private fun Thumb(model: ListItemModel, p: ListingPhoto, cover: Boolean, modifier: Modifier) {
+private fun Thumb(model: ListItemModel, p: ListingPhoto, n: Int, modifier: Modifier) {
     val w = model.w
+    val cover = n == 0
     val api = LocalMember.current.api
     Box(modifier.aspectRatio(1f).clip(RoundedCornerShape(14.dp)).background(C.panel)) {
         AsyncImage(model = api.address(p.url), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         Box(
             Modifier.align(Alignment.TopEnd).padding(6.dp).size(28.dp).background(C.night.copy(alpha = 0.8f), CircleShape)
-                .clickable(role = Role.Button) { model.removePhoto(p) }.semantics { contentDescription = w.photos["remove"] },
+                .clickable(role = Role.Button) { model.removePhoto(p) }.semantics { contentDescription = "${w.photos["remove"]} ${n + 1}" },
             contentAlignment = Alignment.Center,
         ) { Glyph(Ico.Close, size = 14.dp, color = Color.White) }
         val label = if (cover) w.list["cover"] else w.photos["makeCover"]
         Text(
             label, style = T.small.copy(color = if (cover) C.onInk else C.ink),
             modifier = Modifier.align(Alignment.BottomStart).padding(6.dp).background(if (cover) C.ink else C.card, RoundedCornerShape(50))
-                .then(if (cover) Modifier else Modifier.clickable(role = Role.Button) { model.makeCover(p) })
+                .then(if (cover) Modifier else Modifier.clickable(role = Role.Button) { model.makeCover(p) }.semantics { contentDescription = "$label, photo ${n + 1}" })
                 .padding(horizontal = 8.dp, vertical = 3.dp),
         )
     }
@@ -1375,7 +1376,7 @@ private fun DoneView(model: ListItemModel, done: ListDone, nav: Nav) {
 @Composable
 fun LongField(label: String, value: String, onChange: (String) -> Unit, hint: String? = null, lines: Int = 6) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(label, style = T.label)
+        FieldLabel(label)
         TextField(
             value = value, onValueChange = onChange, minLines = lines, textStyle = T.body,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
@@ -1385,7 +1386,7 @@ fun LongField(label: String, value: String, onChange: (String) -> Unit, hint: St
                 focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
                 cursorColor = C.blue, focusedTextColor = C.ink, unfocusedTextColor = C.ink,
             ),
-            modifier = Modifier.fillMaxWidth().heightIn(min = if (lines < 6) 0.dp else 170.dp).semantics { contentDescription = label },
+            modifier = Modifier.fillMaxWidth().heightIn(min = if (lines < 6) 0.dp else 170.dp).fieldEdge().called(label),
         )
         if (!hint.isNullOrEmpty()) Text(hint, style = T.small)
     }

@@ -233,6 +233,11 @@ jobs:
           cp -r app/build/reports/screenshotTest app/build/reports/screenshotTest-first
           ./gradlew :app:validateDebugScreenshotTest -Pscreens=rest
           [ -z "$first" ]
+      - name: No words cut short or broken in two when they're twice the size
+        working-directory: android
+        # (each picture that's drawn that big looks at its own words as it's drawn: Drawn.kt)
+        run: |
+          if [ -s app/build/words.txt ]; then sort app/build/words.txt; exit 1; fi
       - name: Keep the reports when something fails
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

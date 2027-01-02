@@ -107,7 +107,7 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
         <div style="overflow-x:auto"><table class="table"><thead><tr>@for (c of w.priceColumns; track c; let i = $index) { <th [class.num]="i > 0">{{ c }}</th> }</tr></thead>
           <tbody>@for (p of d.prices ?? []; track p.product + '-' + p.band + '-' + p.test) {
             <tr><td>{{ p.name }}{{ band(p.band_words) }}{{ p.test !== null ? w.tested : '' }}</td><td class="num">{{ money(p.amount) }}</td><td class="num">{{ p.needs === null ? w.notYet : money(p.needs) }}</td>
-              <td class="num" [style.color]="p.covered === false ? 'var(--bad)' : null" [style.font-weight]="p.covered === false ? 700 : null">{{ p.spare === null ? w.notYet : p.covered === false ? w.short : money(p.spare) }}</td></tr>
+              <td class="num" [style.color]="p.covered === false ? 'var(--berry-ink)' : null" [style.font-weight]="p.covered === false ? 700 : null">{{ p.spare === null ? w.notYet : p.covered === false ? w.short : money(p.spare) }}</td></tr>
           }</tbody></table></div>
         @if (staff.canOpen('/admin/prices')) { <a class="blue" routerLink="/admin/prices" style="font-weight:700;align-self:flex-start">{{ w.plan }}</a> }
       </div>

@@ -82,7 +82,7 @@ const H1 = 'font-size:clamp(34px,4vw,46px);font-weight:800;letter-spacing:-0.05e
               <div style="display:grid;grid-template-columns:minmax(0,1fr) 96px 110px;gap:12px">
                 <tb-field name="suburb" label="Suburb" autocomplete="address-level2" [value]="p()?.suburb" [error]="errors()['suburb']" />
                 <label class="field"><span>State</span>
-                  <select class="input" name="state">
+                  <select class="input" name="state" [attr.aria-invalid]="errors()['state'] ? 'true' : null">
                     @for (s of states; track s) { <option [selected]="s === (p()?.state || 'QLD')">{{ s }}</option> }
                   </select>
                   @if (errors()['state']) { <span class="errmsg">{{ errors()['state'] }}</span> }
@@ -161,14 +161,14 @@ const H1 = 'font-size:clamp(34px,4vw,46px);font-weight:800;letter-spacing:-0.05e
         <tb-field name="password" label="Password" type="password" autocomplete="new-password" [error]="errors()['password']" testid="join-password" />
         @if (!errors()['password']) { <span class="hint" style="margin-top:-8px">At least {{ passwordMin }} characters.</span> }
         <label class="field"><span>Creator code (optional)</span>
-          <input class="input" [class.err]="!!errors()['creator']" name="creator" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="30" placeholder="If a creator gave you one" />
+          <input class="input" [class.err]="!!errors()['creator']" [attr.aria-invalid]="errors()['creator'] ? 'true' : null" name="creator" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="30" placeholder="If a creator gave you one" />
           @if (errors()['creator']) { <span class="errmsg">{{ errors()['creator'] }}</span> }
         </label>
         <label style="display:flex;gap:12px;align-items:flex-start;font-size:14px;color:var(--ink2)">
-          <input type="checkbox" name="terms" style="width:20px;height:20px;margin:1px 0 0;flex-shrink:0;accent-color:#2F5BFF" data-testid="join-terms" />
+          <input type="checkbox" name="terms" [attr.aria-invalid]="errors()['terms'] ? 'true' : null" [attr.aria-describedby]="errors()['terms'] ? 'join-terms-err' : null" style="width:20px;height:20px;margin:1px 0 0;flex-shrink:0;accent-color:#2F5BFF" data-testid="join-terms" />
           <span>{{ agree.before }}<a class="blue" routerLink="/terms" target="_blank" style="font-weight:700">{{ agree.terms }}</a>{{ agree.between }}<a class="blue" routerLink="/privacy" target="_blank" style="font-weight:700">{{ agree.privacy }}</a>{{ agree.after }}</span>
         </label>
-        @if (errors()['terms']) { <span class="errmsg">{{ errors()['terms'] }}</span> }
+        @if (errors()['terms']) { <span class="errmsg" id="join-terms-err">{{ errors()['terms'] }}</span> }
         <button class="btn btn-blue" style="height:60px;font-size:18px" [disabled]="busy()" data-testid="join-go">{{ busy() ? 'Creating…' : 'Continue' }}</button>
       </form>
     </ng-template>

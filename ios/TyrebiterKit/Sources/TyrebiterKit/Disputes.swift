@@ -116,8 +116,10 @@ public struct DisputeMessage: Decodable, Sendable, Hashable, Identifiable {
     public var body: String
     public var at: String
     public var pictures: [Picture]
+    /// It reads like a known scam (migration 186).
+    public var warning: MessageWarning?
 
-    enum CodingKeys: String, CodingKey { case id, role, to, mine, body, at, pictures }
+    enum CodingKeys: String, CodingKey { case id, role, to, mine, body, at, pictures, warning }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -128,6 +130,7 @@ public struct DisputeMessage: Decodable, Sendable, Hashable, Identifiable {
         body = c.or(.body, "")
         at = c.or(.at, "")
         pictures = c.or(.pictures, [])
+        warning = c.maybe(.warning)
     }
 }
 

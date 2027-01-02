@@ -21,7 +21,7 @@ struct ShowroomBand: View {
                 }
             } label: {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("\(w["title"]).").font(Txt.h).foregroundStyle(Palette.ink)
+                    WholeWords("\(w["title"]).", .h).foregroundStyle(Palette.ink)
                     Text(lede(w)).font(Txt.body).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
                     Text("\(go(w)) ›").font(Txt.strong).foregroundStyle(Palette.brightLink).multilineTextAlignment(.leading)
                 }
@@ -83,7 +83,7 @@ struct ShowroomView: View {
             } else {
                 ScreenHead(title: "\(w["title"]).", sub: w["lede"])
             }
-            Button("\(w["about"]) ›") { nav.open(link: w["aboutHref"]) }.font(Txt.strong).foregroundStyle(Palette.blue).frame(minHeight: 40)
+            Button("\(w["about"]) ›") { nav.open(link: w["aboutHref"]) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle()).frame(minHeight: 40)
         }
     }
 
@@ -97,7 +97,7 @@ struct ShowroomView: View {
                 ForEach(d.makes) { m in
                     NavigationLink(value: Route.showroomMake(slug: m.slug)) {
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(m.make).font(Txt.title).foregroundStyle(Palette.ink)
+                            WholeWords(m.make, .title).foregroundStyle(Palette.ink)
                             Text(w.models(m.models)).font(Txt.small).foregroundStyle(Palette.muted)
                             Text(w.here(new: m.new, demo: m.demo)).font(Txt.small).foregroundStyle(Palette.muted)
                         }
@@ -116,7 +116,7 @@ struct ShowroomView: View {
 
     private func kinds(_ w: ShowroomWords, _ d: ShowroomHome) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("\(w["kinds"]).").font(Txt.h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords("\(w["kinds"]).", .h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             FlowLayout(spacing: 8) {
                 ForEach(d.kinds) { k in
                     let name = app.shared.kindLabel("cars", k.kind) ?? k.kind
@@ -248,7 +248,7 @@ private struct ShowroomWait<Value>: View {
 
 private struct ShowroomTitle: View {
     let text: String
-    var body: some View { Text("\(text).").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader) }
+    var body: some View { WholeWords("\(text).", .d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader) }
 }
 
 private struct ShowroomHead: View {
@@ -259,7 +259,7 @@ private struct ShowroomHead: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             ScreenHead(title: "\(title).", sub: lede)
-            Text(here).font(Txt.title).foregroundStyle(Palette.ink).accessibilityIdentifier("showroom-count")
+            WholeWords(here, .title).foregroundStyle(Palette.ink).accessibilityIdentifier("showroom-count")
         }
     }
 }
@@ -303,7 +303,7 @@ private struct ModelTile: View {
                 .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(model.model).font(Txt.title).foregroundStyle(Palette.ink)
+                WholeWords(model.model, .title).foregroundStyle(Palette.ink)
                 Text(words.here(new: model.new, demo: model.demo)).font(Txt.small).foregroundStyle(Palette.muted)
                 if let from = words.from(hereFrom: model.hereFrom, from: model.from, state: model.state) { Text(from).font(Txt.label).foregroundStyle(Palette.ink) }
             }
@@ -321,18 +321,20 @@ private struct ModelTile: View {
 private struct VersionsTable: View {
     @Environment(AppModel.self) private var app
     @Environment(\.appWindow) private var window
+    @Environment(\.dynamicTypeSize) private var size
     let versions: NewCarVersions
     let words: ShowroomWords
 
-    private let label: CGFloat = 150
+    /// How wide a column is at least: what each line is, or a version.
+    private var least: CGFloat { 150 * size.reach }
 
     var body: some View {
         let rows = words.rows(versions)
         if !rows.isEmpty {
             let n = CGFloat(versions.rows.count)
             let room = window.pane - (window.margin(.full) + Metrics.gutter) * 2
-            let beside = room >= label + 150 * n
-            let one = beside ? min(300, floor((room - label) / n)) : 150
+            let beside = room >= least + least * n
+            let one = beside ? min(300, floor((room - least) / n)) : least
             VStack(alignment: .leading, spacing: 14) {
                 ShowroomTitle(text: words["versions"])
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -356,7 +358,7 @@ private struct VersionsTable: View {
 
     private func names(_ beside: Bool, _ one: CGFloat) -> some View {
         HStack(alignment: .top, spacing: 0) {
-            if beside { Text(words["version"]).font(Txt.label).foregroundStyle(Palette.ink).padding(.horizontal, 14).frame(width: label, alignment: .leading) }
+            if beside { Text(words["version"]).font(Txt.label).foregroundStyle(Palette.ink).padding(.horizontal, 14).frame(width: least, alignment: .leading) }
             ForEach(versions.rows.indices, id: \.self) { i in
                 Text(versions.rows[i].name).font(Txt.strong).foregroundStyle(Palette.ink).padding(.horizontal, 14).frame(width: one, alignment: .leading)
             }
@@ -373,7 +375,7 @@ private struct VersionsTable: View {
                     .visualEffect { text, geo in text.offset(x: geo.bounds(of: .scrollView(axis: .horizontal))?.minX ?? 0) }
             }
             HStack(alignment: .top, spacing: 0) {
-                if beside { Text(r.label).font(Txt.label).foregroundStyle(Palette.ink2).padding(.horizontal, 14).frame(width: label, alignment: .leading) }
+                if beside { Text(r.label).font(Txt.label).foregroundStyle(Palette.ink2).padding(.horizontal, 14).frame(width: least, alignment: .leading) }
                 ForEach(r.cells.indices, id: \.self) { i in
                     Text(r.cells[i] ?? "–").font(price ? Txt.title : Txt.muted).foregroundStyle(Palette.ink).padding(.horizontal, 14).frame(width: one, alignment: .leading)
                 }
@@ -423,7 +425,7 @@ private struct BesideView: View {
     }
 
     private func link(_ title: String, open: @escaping () -> Void) -> some View {
-        Button(title, action: open).font(Txt.strong).foregroundStyle(Palette.blue).multilineTextAlignment(.leading).frame(minHeight: 40)
+        Button(title, action: open).font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle()).multilineTextAlignment(.leading).frame(minHeight: 40)
     }
 }
 

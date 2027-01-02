@@ -29,7 +29,7 @@ describe('NativeAd (migration 120)', () => {
   it('sits among the listings laid out like one, marked "Advertisement", its words its own, its click counted by the page', async () => {
     const el = await native({ settings, banners: [ours, boats] }, { cat: 'boats', state: 'QLD', min: 20000, max: 60000 });
     expect(text(el, 'ad-native-tag')).toBe('Advertisement');
-    expect(el.querySelector('aside')?.getAttribute('aria-label')).toBe('Advertisement');
+    expect(el.querySelector('.ad,.nat-ad')?.getAttribute('aria-label')).toBe('Advertisement');
     expect(text(el, 'ad-native-name')).toBe('Bayside Boats');
     expect(text(el, 'ad-native-headline')).toBe('Summer sale on trailer boats');
     expect(text(el, 'ad-native-body')).toBe('Ready to tow away from our Brisbane yard.');
@@ -55,10 +55,10 @@ describe('NativeAd (migration 120)', () => {
 
   it('never the "Ad space" card among the listings, and nothing when the spot is off', async () => {
     let el = await native({ settings, banners: [boats] }, { cat: 'cars' });
-    expect(el.querySelector('aside')).toBeNull();
+    expect(el.querySelector('.ad,.nat-ad')).toBeNull();
     TestBed.resetTestingModule();
     el = await native({ settings: { spots: { native: false } }, banners: [boats] }, { cat: 'boats', state: 'QLD' });
-    expect(el.querySelector('aside')).toBeNull();
+    expect(el.querySelector('.ad,.nat-ad')).toBeNull();
   });
 
   it("draws staff's preview as it will look, with no link and nothing counted", async () => {

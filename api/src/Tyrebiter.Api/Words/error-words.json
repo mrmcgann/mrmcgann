@@ -676,6 +676,12 @@
     "punct": true,
     "trim": true
    },
+   "message_warning": {
+    "bare": "Something went wrong. Please try again.",
+    "empty": "That can't be done right now.",
+    "punct": true,
+    "trim": true
+   },
    "method_locked": {
     "bare": "Something went wrong. Please try again.",
     "empty": "That can't be done right now.",

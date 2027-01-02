@@ -17,7 +17,7 @@ type Col = { title: string; links: [string, string][] };
       <div class="wrap">
         <div class="fcols" data-testid="footer-market">
           @for (c of cols; track c.title) {
-            <div><b>{{ c.title }}</b>@for (l of c.links; track l[0]) { @if (l[1].startsWith('https:')) { <a [href]="l[1]" target="_blank" rel="noopener noreferrer">{{ l[0] }}</a> } @else { <a [routerLink]="routeOf(l[1]).path" [queryParams]="routeOf(l[1]).query" [fragment]="routeOf(l[1]).fragment">{{ l[0] }}</a> } }</div>
+            <div><h2>{{ c.title }}</h2><ul role="list">@for (l of c.links; track l[0]) { <li>@if (l[1].startsWith('https:')) { <a [href]="l[1]" target="_blank" rel="noopener noreferrer">{{ l[0] }}</a> } @else { <a [routerLink]="routeOf(l[1]).path" [queryParams]="routeOf(l[1]).query" [fragment]="routeOf(l[1]).fragment">{{ l[0] }}</a> }</li> }</ul></div>
           }
         </div>
         <nav class="fbrowse" aria-label="Browse by category">
@@ -51,6 +51,6 @@ export class SiteFooter {
     { title: 'Buy', links: [['Search everything', '/auctions'], ['Closing soon', '/auctions?sort=ending'], ['Just listed', '/auctions?sort=newest'], ['Browse by make', '/makes'], ['Stores', '/stores'], ['Dealer directory', '/dealers'], ['Watchlist', '/watchlist'], ['Finance', '/finance'], ['Insurance', '/insurance'], ...this.beside, ...this.reading] },
     { title: 'Sell', links: [['Start a listing', '/sell/new'], ...(this.site.config.value ? [['Value my car', '/value-my-car'] as [string, string]] : []), ['How selling works', '/sell'], ['Fees', '/sell#fees'], ['Seller terms', '/seller-agreement'], ['Open a store', '/account/store'], ['My listings', '/sell/dashboard'], ['Dealer software API', '/developers'], ['The Tyrebiter API', '/developers/api'], ['Advertise with us', '/advertise']] },
     { title: 'My Tyrebiter', links: [['Balance and authentication', '/account/balance'], ['Notifications', '/account/notifications'], ['Your details', '/account'], ['Sign up', '/join']] },
-    { title: 'Help', links: [['Help centre', '/help'], ['Trading safely', '/help#h-scams'], ['Terms', '/terms'], ['Your consumer rights', '/terms#m-rights'], ['Privacy', '/privacy'], ['Website terms', '/website-terms'], ['Complaints', '/contact'], ['Contact us', '/contact'], ['Report a security problem', '/security-policy'], ['Site status', '/status']] },
+    { title: 'Help', links: [['Help centre', '/help'], ['Trading safely', '/help#h-scams'], ['Terms', '/terms'], ['Your consumer rights', '/terms#m-rights'], ['Privacy', '/privacy'], ['Website terms', '/website-terms'], ['Complaints', '/contact'], ['Contact us', '/contact'], ['Accessibility', '/accessibility'], ['Report a security problem', '/security-policy'], ['Site status', '/status']] },
   ];
 }

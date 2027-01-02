@@ -123,7 +123,6 @@ final class SpotsModel {
         do {
             try await call()
             said = done
-            UIAccessibility.post(notification: .announcement, argument: done)
         } catch {
             self.error = member.words(error)
         }
@@ -204,7 +203,7 @@ struct SpotsEditorView: View {
     /// Whose they are, and which of them: on the spin or inside.
     @ViewBuilder
     private func head(_ page: SpotsPage) -> some View {
-        Text(Words.fill(s["title"], ["title": page.title])).font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+        WholeWords(Words.fill(s["title"], ["title": page.title]), .d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
         if model.draft == nil { Text(s["lede"]).font(Txt.muted).foregroundStyle(Palette.muted) }
         if page.inside != nil {
             ChipRow(choices: [("outside", "\(s["onSpin"]) (\(model.count("outside")))"), ("inside", "\(s["onInside"]) (\(model.count("inside")))")], selected: model.place, edges: true) {
@@ -280,7 +279,7 @@ struct SpotsEditorView: View {
     private func tenth(_ v: Double) -> Double { (v * 10 + 0.5).rounded(.down) / 10 }
 
     private func link(_ title: String, colour: Color = Palette.blue, _ action: @escaping () -> Void) -> some View {
-        Button(title, action: action).font(Txt.strong).foregroundStyle(colour)
+        Button(title, action: action).font(Txt.strong).foregroundStyle(colour).buttonStyle(LinkStyle())
     }
 
     /// The hotspots here, each with Change and Take it off, and adding another.
@@ -291,7 +290,7 @@ struct SpotsEditorView: View {
         ForEach(Array(here.enumerated()), id: \.element.id) { n, h in
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .top, spacing: 12) {
-                    Text("\(n + 1)").font(Txt.jakarta("ExtraBold", 13, .caption)).foregroundStyle(.white)
+                    Text("\(n + 1)").font(Txt.jakarta("ExtraBold", 13, .caption)).foregroundStyle(.white).noBigger()
                         .frame(width: 28, height: 28).background(spotColour(h.view()), in: Circle())
                         .onBright()
                         .accessibilityHidden(true)
@@ -301,14 +300,14 @@ struct SpotsEditorView: View {
                     }
                 }
                 if model.asking == h.id {
-                    Text(Words.fill(s["removeAsk"], ["label": h.label])).font(Txt.strong).foregroundStyle(Palette.ink)
-                    HStack(spacing: 10) {
+                    AskedHere(Words.fill(s["removeAsk"], ["label": h.label]))
+                    Beside {
                         PillButton(title: s["removeYes"], kind: .danger, wide: true, height: 46) { Task { await model.remove(h, w, app.api, member) } }
                         PillButton(title: s["removeNo"], kind: .white, wide: true, height: 46) { model.asking = nil }
                     }
                     .disabled(model.busy)
                 } else {
-                    HStack(spacing: 10) {
+                    Beside {
                         if page.can { PillButton(title: s["change"], kind: .white, wide: true, height: 46) { model.change(h, app.shared.words.insides) } }
                         PillButton(title: s["remove"], kind: .white, wide: true, height: 46) { model.asking = h.id }
                     }
@@ -334,7 +333,7 @@ struct SpotsEditorView: View {
             let video = app.words.video
             Text(s[d.isOutside ? "placeOutside" : "placeInside"]).font(Txt.strong).foregroundStyle(Palette.ink)
             Text(model.placed(d, w)).font(Txt.muted).foregroundStyle(Palette.muted)
-                .onChange(of: model.placed(d, w)) { _, now in UIAccessibility.post(notification: .announcement, argument: now) }
+                .onChange(of: model.placed(d, w)) { _, now in aloud(now) }
             if d.isPlaced { link(s["placeAgain"]) { model.unplace() } }
             if d.isOutside, d.isPlaced { Text(s["follow"]).font(Txt.small).foregroundStyle(Palette.muted) }
             Text(s["kind"]).font(Txt.label).foregroundStyle(Palette.ink)

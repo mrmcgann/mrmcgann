@@ -9,6 +9,7 @@ import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -52,6 +53,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -131,8 +134,8 @@ private fun StoreTile(s: StoreCard, onOpen: () -> Unit) {
     ) {
         s.logoUrl?.let { AsyncImage(it, null, Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)).background(Color.White), contentScale = ContentScale.Crop) }
         Text(s.name, style = T.h.copy(color = ink))
-        s.tagline?.takeIf { it.isNotEmpty() }?.let { Text(it, style = T.body.copy(color = ink.copy(alpha = 0.9f))) }
-        StoreLines.place(s.suburb, s.state, s.licence).takeIf { it.isNotEmpty() }?.let { Text(it, style = T.small.copy(color = ink.copy(alpha = 0.8f))) }
+        s.tagline?.takeIf { it.isNotEmpty() }?.let { Text(it, style = T.body.copy(color = ink)) }
+        StoreLines.place(s.suburb, s.state, s.licence).takeIf { it.isNotEmpty() }?.let { Text(it, style = T.small.copy(color = ink)) }
     }
 }
 
@@ -148,7 +151,7 @@ private fun LocationTile(l: StorePage.Location, line: String, onOpen: () -> Unit
         l.logoUrl?.let { AsyncImage(it, null, Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)).background(Color.White), contentScale = ContentScale.Crop) }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(l.name, style = T.strong.copy(color = ink))
-            if (line.isNotEmpty()) Text(line, style = T.small.copy(color = ink.copy(alpha = 0.85f)))
+            if (line.isNotEmpty()) Text(line, style = T.small.copy(color = ink))
         }
     }
 }
@@ -215,7 +218,7 @@ fun StoreContent(page: StorePage, route: Route.Store, shared: Shared, nav: Nav, 
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(s.name, style = T.d3.copy(color = ink), modifier = Modifier.semantics { heading() })
                             s.tagline?.takeIf { it.isNotEmpty() }?.let { Text(it, style = T.strong.copy(color = ink)) }
-                            StoreLines.meta(s.suburb, s.state, s.licence, s.abn).takeIf { it.isNotEmpty() }?.let { Text(it, style = T.small.copy(color = ink.copy(alpha = 0.85f))) }
+                            StoreLines.meta(s.suburb, s.state, s.licence, s.abn).takeIf { it.isNotEmpty() }?.let { Text(it, style = T.small.copy(color = ink)) }
                         }
                     }
                 }
@@ -235,13 +238,13 @@ fun StoreContent(page: StorePage, route: Route.Store, shared: Shared, nav: Nav, 
                         // its address (migration 110): the street address and postcode the business gives, with its suburb and state
                         StoreLines.address(s.street, s.suburb, s.state, s.postcode).takeIf { it.isNotEmpty() }?.let { SelectionContainer { Text(it, style = T.body) } }
                         s.phone?.takeIf { it.isNotEmpty() }?.let { phone ->
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
                                 Text("${w["phone"]} ", style = T.body)
                                 TextLink(phone, { runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, "tel:${phone.filter { it.isDigit() || it == '+' }}".toUri())) } })
                             }
                         }
                         s.website?.takeIf { it.isNotEmpty() }?.let { site -> TextLink(site.removePrefix("https://"), { Browser.open(context, site) }) }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
                             Text(Words.feedbackLine(page.summary), style = T.body)
                             page.member?.let { m -> Text(" · ", style = T.body); TextLink(w["feedback"], { nav.go(Route.Member(m)) }) }
                         }
@@ -250,13 +253,16 @@ fun StoreContent(page: StorePage, route: Route.Store, shared: Shared, nav: Nav, 
                         if (s.tradeIns) Text(w["tradeIns"], style = T.strong)
                         if (s.hours.values.any { it != null && it.size == 2 }) {
                             Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(w["hours"], style = T.strong)
-                                    Text(" · ${w["hoursZone"].replace("{city}", shared.zone(s.state).name)}", style = T.muted)
-                                }
+                                Text(
+                                    buildAnnotatedString {
+                                        append(w["hours"])
+                                        withStyle(T.muted.toSpanStyle()) { append(" · ${w["hoursZone"].replace("{city}", shared.zone(s.state).name)}") }
+                                    },
+                                    style = T.strong,
+                                )
                                 w.days.forEach { d ->
-                                    Row {
-                                        Text(d.label, style = T.label, modifier = Modifier.width(110.dp))
+                                    Beside(gap = 0.dp, align = Alignment.Top) {
+                                        Text(d.label, style = T.label, modifier = Modifier.width(110.dp * wordsReach))
                                         Text(StoreLines.hoursLine(s.hours, d.id), style = T.body)
                                     }
                                 }
@@ -314,7 +320,7 @@ fun StoreContent(page: StorePage, route: Route.Store, shared: Shared, nav: Nav, 
                                 focusedContainerColor = C.soft, unfocusedContainerColor = C.soft,
                                 focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, cursorColor = C.blue,
                             ),
-                            modifier = Modifier.fillMaxWidth().semantics { contentDescription = w["search"] },
+                            modifier = Modifier.fillMaxWidth().fieldEdge().called(w["search"]),
                         )
                         if (cats.size > 1) {
                             ChipRow(listOf<Pair<String?, String>>(null to w.all(page.lots.size)) + cats.map { (k, n) -> k to w.category(shared.category(k)?.short ?: k, n) }, cat, edges = true) { k ->

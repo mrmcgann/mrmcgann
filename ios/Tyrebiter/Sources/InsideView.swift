@@ -231,8 +231,7 @@ struct InsidePane: View {
         .overlay(alignment: .bottomLeading) {
             if !bare, picture != nil, Self.canDraw {
                 Button(playing ? words.spin("stopLooking") : words.spin("lookRound")) { moved = true; playing.toggle() }
-                    .font(Txt.jakarta("Bold", 14, .subheadline)).foregroundStyle(Palette.ink)
-                    .padding(.horizontal, 14).padding(.vertical, 8).background(.white, in: Capsule())
+                    .buttonStyle(ViewerPill(white: true, font: Txt.jakarta("Bold", 14, .subheadline)))
                     .padding(16)
             }
         }
@@ -269,7 +268,7 @@ struct InsidePane: View {
         } else if let text = noteText {
             Text(text)
                 .font(Txt.jakarta("Bold", 14, .subheadline)).foregroundStyle(Palette.ink)
-                .padding(.horizontal, 14).padding(.vertical, 8).background(.white.opacity(0.92), in: Capsule())
+                .padding(.horizontal, 14).padding(.vertical, 8).background(.white.opacity(0.92), in: PillShape(corner: 20))
                 .padding(.bottom, 80)
         }
     }
@@ -283,7 +282,7 @@ struct InsidePane: View {
 
     private func zoomButton(_ label: String, _ name: String, _ factor: Double) -> some View {
         Button { moved = true; here.look = Inside.zoom(now, factor: factor, rules: rules) } label: {
-            Text(label).font(Txt.jakarta("Bold", 22, .title3)).foregroundStyle(Palette.ink).frame(width: 44, height: 44).background(.white, in: Circle())
+            Text(label).font(Txt.jakarta("Bold", 22, .title3)).noBigger().foregroundStyle(Palette.ink).frame(width: 44, height: 44).background(.white, in: Circle())
         }
         .accessibilityLabel(name)
     }

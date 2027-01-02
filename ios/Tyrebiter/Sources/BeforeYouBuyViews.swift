@@ -31,7 +31,7 @@ struct BeforeYouBuyRows: View {
             Divider().padding(.bottom, 10)
             Text(title).font(Txt.strong).foregroundStyle(Palette.ink)
             Text(line).font(Txt.muted).foregroundStyle(Palette.muted)
-            Button(go, action: open).font(Txt.strong).foregroundStyle(Palette.blue).frame(minHeight: 40).accessibilityIdentifier(name)
+            Button(go, action: open).font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle()).frame(minHeight: 40).accessibilityIdentifier(name)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, 8)
@@ -101,7 +101,7 @@ struct InspectionsView: View {
         VStack(alignment: .leading, spacing: 18) {
             ForEach(Array(w.steps.enumerated()), id: \.offset) { i, s in
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("\(i + 1). \(s.title)").font(Txt.title).foregroundStyle(Palette.ink)
+                    WholeWords("\(i + 1). \(s.title)", .title).foregroundStyle(Palette.ink)
                     Text(s.text).font(Txt.muted).foregroundStyle(Palette.muted)
                     if i == 0, let lot { link(w.inspections["ask"], "inspect-ask") { nav.go(.listing(id: lot.id)) } }
                 }
@@ -118,7 +118,7 @@ struct InspectionsView: View {
             } else {
                 let at = lot?.state ?? state, shown = BeforeYouBuyWords.partners(partners, kind: "inspection", state: at, category: lot?.category)
                 VStack(alignment: .leading, spacing: 16) {
-                    Text("\(p["who"]).").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                    WholeWords("\(p["who"]).", .d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                     if lot == nil {
                         VStack(alignment: .leading, spacing: 6) {
                             Text(p["where"]).font(Txt.label).foregroundStyle(Palette.ink)
@@ -164,7 +164,7 @@ struct InspectionsView: View {
 
     private func link(_ title: String, _ name: String, open: @escaping () -> Void) -> some View {
         Button(action: open) { Text(title).multilineTextAlignment(.leading) }
-            .font(Txt.strong).foregroundStyle(Palette.blue).frame(minHeight: 40).accessibilityIdentifier(name)
+            .font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle()).frame(minHeight: 40).accessibilityIdentifier(name)
     }
 }
 
@@ -188,12 +188,12 @@ private struct BookingCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top, spacing: 10) {
+            Ends(.top, gap: 10, under: 8) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(partner.name).font(Txt.h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                    WholeWords(partner.name, .h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                     if let places { Text(places).font(Txt.small).foregroundStyle(Palette.muted) }
                 }
-                Spacer(minLength: 0)
+            } second: {
                 if partner.sample || partner.sponsored { TagView(label: words.card[partner.sample ? "example" : "sponsored"], colour: Palette.panel) }
             }
             if let blurb = partner.blurb, !blurb.isEmpty { Text(blurb).font(Txt.body).foregroundStyle(Palette.ink) }
@@ -215,8 +215,8 @@ struct DetailLine: View {
     let value: String
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            Text(label).font(Txt.muted).foregroundStyle(Palette.muted).frame(width: 124, alignment: .leading)
+        Beside(.top, gap: 12, under: 0) {
+            Text(label).font(Txt.muted).foregroundStyle(Palette.muted).wide(124)
             Text(value).font(Txt.jakarta("SemiBold", 15, .subheadline)).foregroundStyle(Palette.ink).frame(maxWidth: .infinity, alignment: .leading)
         }
         // as many lines as each needs: one that only just fits is cut short otherwise ("Compliance pla…")
@@ -293,7 +293,7 @@ struct MechanicsView: View {
     private func workshops(_ w: BeforeYouBuyWords) -> some View {
         let m = w.mechanics
         return VStack(alignment: .leading, spacing: 12) {
-            Text("\(m["onTyrebiter"]).").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords("\(m["onTyrebiter"]).", .d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             if failed {
                 CantReach { asks += 1 }
             } else if let found {
@@ -316,7 +316,7 @@ struct MechanicsView: View {
         let all = BeforeYouBuyWords.partners(partners, kind: "mechanic", state: BeforeYouBuyWords.state(near))
         if !all.isEmpty {
             VStack(alignment: .leading, spacing: 16) {
-                Text("\(w.mechanics["online"]).").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                WholeWords("\(w.mechanics["online"]).", .d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                 ForEach(all) { c in
                     BookingCard(partner: c, words: w, places: w.from(c), book: w.card["find"]) { openURL(app.web(BeforeYouBuyWords.link(c, from: "mechanics"))) }
                 }
@@ -340,7 +340,7 @@ private struct WorkshopRow: View {
             HStack(alignment: .top, spacing: 14) {
                 logo
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(shop.name).font(Txt.title).foregroundStyle(Palette.ink)
+                    WholeWords(shop.name, .title).foregroundStyle(Palette.ink)
                     Text(words.away(shop.distance)).font(Txt.label).foregroundStyle(Palette.ink)
                     let address = StoreLines.address(street: shop.street, suburb: shop.suburb, state: shop.state, postcode: shop.postcode)
                     if !address.isEmpty { Text(address).font(Txt.muted).foregroundStyle(Palette.muted) }
@@ -373,6 +373,6 @@ private struct WorkshopRow: View {
     }
 
     private func link(_ title: String, open: @escaping () -> Void) -> some View {
-        Button(title, action: open).font(Txt.strong).foregroundStyle(Palette.blue).frame(minHeight: 36)
+        Button(title, action: open).font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle()).frame(minHeight: 36)
     }
 }

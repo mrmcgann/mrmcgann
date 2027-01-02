@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -120,9 +121,10 @@ fun DiscoverContent(
         if (side) {
             Row(Modifier.fillMaxWidth().then(pad).padding(vertical = 12.dp)) { SearchPill(Modifier.widthIn(max = Spread.Page.max), shared.words.search["placeholder"], camera) { nav.go(Route.Search) } }
         } else {
-            Row(Modifier.fillMaxWidth().height(56.dp).then(pad), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Wordmark()
-                PillButton(shared.words.header["list"].orEmpty(), { nav.go(Route.ListItem()) }, Modifier.height(40.dp), icon = Ico.Plus)
+            Box(Modifier.fillMaxWidth().heightIn(min = 56.dp).then(pad), contentAlignment = Alignment.CenterStart) {
+                Ends(align = Alignment.CenterVertically, first = { Wordmark() }) {
+                    PillButton(shared.words.header["list"].orEmpty(), { nav.go(Route.ListItem()) }, icon = Ico.Plus, height = 40.dp)
+                }
             }
         }
         OnRefresh(onRefresh)
@@ -158,8 +160,8 @@ fun DiscoverContent(
                             }
                         }
                         if (LocalAppWindow.current.two) {
-                            // all six across the page
-                            Row(pad, horizontalArrangement = Arrangement.spacedBy(12.dp)) { shared.tiles.forEach { c -> Box(Modifier.weight(1f)) { tile(c, true) } } }
+                            // all six across the page (fewer for somebody whose words are big)
+                            CardGrid(pad, min = 136.dp, gap = 12.dp, most = shared.tiles.size) { shared.tiles.forEach { c -> tile(c, true) } }
                         } else {
                             Shelf(shared.tiles, { it.key }, gap = 10.dp) { tile(it, false) }
                         }
@@ -241,13 +243,13 @@ fun DiscoverContent(
 @Composable
 private fun SearchPill(modifier: Modifier, placeholder: String, photo: Pair<String, () -> Unit>?, onClick: () -> Unit) {
     Row(
-        modifier.fillMaxWidth().height(56.dp).shadow(12.dp, RoundedCornerShape(28.dp), ambientColor = Color.Black.copy(alpha = 0.08f), spotColor = Color.Black.copy(alpha = 0.08f))
+        modifier.fillMaxWidth().heightIn(min = 56.dp).shadow(12.dp, RoundedCornerShape(28.dp), ambientColor = Color.Black.copy(alpha = 0.08f), spotColor = Color.Black.copy(alpha = 0.08f))
             .background(C.card, RoundedCornerShape(28.dp)).border(1.dp, C.line, RoundedCornerShape(28.dp))
             .clickable(role = Role.Button, onClickLabel = "Search Tyrebiter", onClick = onClick).padding(start = 20.dp, end = if (photo != null) 6.dp else 20.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Glyph(Ico.Search, color = C.muted)
-        Text(placeholder, style = T.body.copy(color = C.muted), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Text(placeholder, style = T.body.copy(color = C.muted), maxLines = lines(1), overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(vertical = 8.dp))
         // the camera beside the search bar (search by photo)
         photo?.let { (label, open) -> PhotoButton(label, onClick = open) }
     }

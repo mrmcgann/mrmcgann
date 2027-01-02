@@ -16,7 +16,7 @@ import { RecordMark } from './background-check';
     section{display:grid;grid-template-columns:26px minmax(0,1fr);gap:14px;padding:20px 0;border-top:1px solid var(--line)}
     section:first-of-type{border-top:0;padding-top:4px}
     .in{display:flex;flex-direction:column;gap:10px;min-width:0}
-    h3{font-size:14px;font-weight:700;color:var(--muted);margin:0}
+    h2{font-size:14px;font-weight:700;letter-spacing:0;line-height:1.5;color:var(--muted);margin:0}
     .says{font-size:20px;letter-spacing:-0.02em;line-height:1.25;overflow-wrap:anywhere}
     dl{margin:0;display:grid;grid-template-columns:minmax(120px,max-content) minmax(0,1fr);gap:6px 20px;font-size:15px}
     dt{color:var(--muted)}
@@ -30,7 +30,7 @@ import { RecordMark } from './background-check';
       <section [attr.data-testid]="'report-' + s.key" [attr.data-look]="s.look">
         <tb-record-mark [look]="s.look" />
         <div class="in">
-          <span style="display:flex;flex-direction:column;gap:2px"><h3>{{ s.title }}</h3><b class="says">{{ s.says }}</b></span>
+          <span style="display:flex;flex-direction:column;gap:2px"><h2>{{ s.title }}</h2><b class="says">{{ s.says }}</b></span>
           @if (s.rows.length) { <dl>@for (r of s.rows; track $index) { <dt>{{ r.label }}</dt><dd>{{ r.value }}</dd> }</dl> }
           @for (n of s.notes; track n) { <p>{{ n }}</p> }
         </div>

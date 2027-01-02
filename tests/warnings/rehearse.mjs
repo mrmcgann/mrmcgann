@@ -220,7 +220,7 @@ const SCENES = {
   },
   held: {
     what: "Something's left open in the database that every bid has to wait for",
-    says: /^(journeys\.bid|journeys\.all|db\.held)$/, level: 'fail', minutes: 10, why: /^Something left open in the database/,
+    says: /^(journeys\.bid|journeys\.all|db\.held)$/, level: 'fail', minutes: 10, why: /^(The database: s|S)omething left open in the database/,
     async break(s) {
       s.held = new pg.Client({ ...PG, database: DB }); await s.held.connect();
       s.held.on('error', () => {});

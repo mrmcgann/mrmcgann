@@ -1,0 +1,41 @@
+/* The staff pages' own styles, downloaded with them. */
+.admin-shell{display:grid;grid-template-columns:220px minmax(0,1fr);gap:40px;padding-block:32px 64px}
+@media (max-width:900px){.admin-shell{grid-template-columns:1fr}}
+/* a staff page's sections, 28px apart as on the first website: the routed page itself adds no box */
+.admin-page{min-width:0;display:flex;flex-direction:column;gap:28px}
+.admin-page>:not(router-outlet){display:contents}
+/* the staff menu on a phone: one row that scrolls sideways above the page, not twenty links to scroll past first */
+@media (max-width:900px){.admin-shell>.side-nav{flex-direction:row;overflow-x:auto;gap:6px;min-width:0;padding-bottom:2px;scrollbar-width:none}.admin-shell>.side-nav .h{display:none}.admin-shell>.side-nav a{flex:none;height:40px;background:var(--panel)}.admin-shell>.side-nav a.on{background:var(--ink)}}
+.status-pill{display:inline-flex;align-items:center;height:26px;padding:0 12px;border-radius:13px;font-size:13px;font-weight:700;background:var(--panel)}
+.hbanner{--muted:var(--ink2);display:flex;align-items:center;gap:14px;border-radius:20px;padding:18px 22px;flex-wrap:wrap}
+.hbanner.ok{background:#E1F5E1}
+.hbanner.warn{background:#FFF1D6}
+.hbanner.fail{background:#FBE3E3}
+.hbanner .dot{width:14px;height:14px;border-radius:50%;flex:none}
+.hbanner.ok .dot{background:#0ca30c}
+.hbanner.warn .dot{background:#fab219}
+.hbanner.fail .dot{background:#d03b3b;animation:hpulse 1.6s ease-in-out infinite}
+.hbanner b{font-size:20px;letter-spacing:-0.01em}
+.beat{display:grid;grid-template-columns:repeat(60,minmax(0,1fr));gap:2px;height:34px;align-items:end}
+.beat i{display:block;border-radius:2px;height:100%}
+.beat i.ok{background:#0ca30c}
+.beat i.part{background:#fab219}
+.beat i.miss{background:#d03b3b;height:45%}
+.beat i.none{background:var(--panel2);height:45%}
+.beat-legend{display:flex;gap:14px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.beat-legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+.harea{display:flex;flex-direction:column}
+.harea h3{font-size:13px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:18px 0 4px}
+.harea:first-child h3{margin-top:0}
+.hrow{display:grid;grid-template-columns:136px minmax(0,1fr) auto;gap:14px;align-items:start;padding:12px 0;border-top:1px solid var(--line)}
+.hrow .t{font-size:15px;font-weight:700;overflow-wrap:anywhere}
+.hrow.quiet .t{font-weight:600;color:var(--ink2)}
+.hsrc{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--panel);white-space:nowrap;justify-self:start}
+.hmsg{font-size:15px;font-weight:700;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.hbadge{font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:#E6ECFF;color:var(--blue-ink);margin-left:6px;vertical-align:2px}
+.hbadge.back{background:#FBE3E3;color:#B42323}
+.htabs{display:flex;gap:6px;flex-wrap:wrap}
+.htabs a{height:34px;padding:0 14px;border-radius:17px;background:var(--panel);font-size:14px;font-weight:700;display:inline-flex;align-items:center}
+.htabs a.on{background:var(--ink);color:#FFFFFF}
+@media (max-width:640px){.hrow{grid-template-columns:1fr;gap:8px}}
+.navdot{width:9px;height:9px;border-radius:50%;background:#d03b3b;flex:none}

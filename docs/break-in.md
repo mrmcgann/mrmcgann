@@ -92,10 +92,11 @@ Get a lawyer on the phone before the first of these. This isn't advice; it's so 
 | Everybody else | When members have been told, not before | The status page |
 | Stripe and our bank | The same day, if money or a key of theirs is part of it | Their support lines |
 | The insurer | Before paying anybody to help: many policies only cover who they've said yes to | The number on the policy |
-| New Zealand's Privacy Commissioner | If any of the members are in New Zealand, as soon as you can | privacy.org.nz → NotifyUs |
+| New Zealand's Privacy Commissioner | If any of the members are in New Zealand and could be seriously harmed: within 72 hours of knowing it (Privacy Act 2020 (NZ)) | privacy.org.nz → NotifyUs |
 
 **If they ask for money**: don't answer, and don't pay, until a lawyer, the insurer and the Cyber Security Centre have been spoken to. Paying can be a crime in
-itself, and hardly ever gets everything back. If it's ever paid, it has to be reported within 72 hours (Cyber Security Act 2024 (Cth), Part 3).
+itself, and hardly ever gets everything back. If it's ever paid, it has to be
+reported within 72 hours at cyber.gov.au once we turn over $3 million a year (Cyber Security Act 2024 (Cth), Part 3), and is best reported before then too.
 
 ### What to say to members
 

@@ -28,10 +28,9 @@ final class SpinsModel {
 
     func said(_ part: Part) -> Said? { said?.part == part ? said : nil }
 
-    /// What was done, or went wrong, beside what was pressed; VoiceOver says it too.
+    /// What was done, or went wrong, beside what was pressed.
     func say(_ part: Part, ok: Bool, _ text: String) {
         said = Said(part: part, ok: ok, text: text)
-        UIAccessibility.post(notification: .announcement, argument: text)
     }
 
     func quiet() { said = nil }
@@ -188,7 +187,7 @@ struct DealerSpinsView: View {
     /// The spins on this device that haven't been sent.
     private func waiting(_ w: SpinMakeWords) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(w.app["waitingTitle"]).font(Txt.h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(w.app["waitingTitle"], .h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             Text(w.app["onlyHere"] + " " + w.app["whileOpen"]).font(Txt.body).foregroundStyle(Palette.ink2)
             ForEach(work.sender.waiting) { Waiting(spin: $0, named: true, w: w, model: model) }
         }
@@ -226,7 +225,7 @@ struct DealerSpinsView: View {
     private func notListed(_ page: DealerSpins, _ w: SpinMakeWords) -> some View {
         if typing {
             VStack(alignment: .leading, spacing: 12) {
-                Text(w.app["notListed"]).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                WholeWords(w.app["notListed"], .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                 FieldBox(label: w.app["stock"], text: $stock, error: problem, hint: w.app["stockHint"], kind: .plate)
                 PillButton(title: w.app["take"], wide: true) { take(page, w) }
                 PillButton(title: w.app["cancel"], kind: .white, wide: true) {
@@ -238,7 +237,7 @@ struct DealerSpinsView: View {
             .filled(Palette.panel, radius: Metrics.soft)
             .onChange(of: stock) { problem = nil }
         } else {
-            Button(w.app["notListed"]) { typing = true }.font(Txt.strong).foregroundStyle(Palette.blue)
+            Button(w.app["notListed"]) { typing = true }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
         }
     }
 
@@ -255,22 +254,21 @@ struct DealerSpinsView: View {
 
     /// One of the listings: its photo, its stock number, and the spin it has.
     private func row(_ l: SpinListing, _ w: SpinMakeWords) -> some View {
-        HStack(spacing: 14) {
+        Beside(gap: 14) {
             RemotePhoto(url: l.coverURL, placeholder: Palette.panel2)
                 .frame(width: 104, height: 78)
                 .background(Palette.panel2)
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
-                Text(l.title).font(Txt.strong).foregroundStyle(Palette.ink).lineLimit(2)
+                Text(l.title).font(Txt.strong).foregroundStyle(Palette.ink).lines(2)
                 let facts = w.facts(l)
                 if !facts.isEmpty { Text(facts).font(Txt.small).foregroundStyle(Palette.muted) }
                 Text(l.spin.map(w.line) ?? w.page["noSpin"]).font(Txt.small).foregroundStyle(l.spin == nil ? Palette.muted : Palette.ink2)
                 if l.spots.all > 0 { Text(w.line(l.spots)).font(Txt.small).foregroundStyle(Palette.ink2) }
             }
             .multilineTextAlignment(.leading)
-            Spacer(minLength: 0)
-            Glyph(ico: .chevron, size: 16).foregroundStyle(Palette.muted)
+            RowArrow()
         }
         .contentShape(Rectangle())
     }
@@ -317,13 +315,13 @@ private struct Waiting: View {
             if let now {
                 ProgressView(value: now.isBlurring ? 1 : now.gone).tint(Palette.ink).accessibilityHidden(true)
             } else if model.asking == ask {
-                Text(a["removeAsk"]).font(Txt.strong).foregroundStyle(Palette.ink)
-                HStack(spacing: 10) {
+                AskedHere(a["removeAsk"])
+                Beside {
                     PillButton(title: a["removeYes"], kind: .danger, wide: true, height: 46) { drop() }
                     PillButton(title: a["removeNo"], kind: .white, wide: true, height: 46) { model.asking = nil }
                 }
             } else {
-                HStack(spacing: 10) {
+                Beside {
                     if state == .stopped || state == .wifi {
                         PillButton(title: a[state == .wifi ? "now" : "retry"], kind: .dark, wide: true, height: 46) { Task { await work.again(spin) } }
                     }
@@ -447,7 +445,7 @@ struct DealerSpinView: View {
 
     private func box<Content: View>(_ title: String, @ViewBuilder _ content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(title).font(Txt.h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(title, .h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             content()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -477,7 +475,7 @@ struct DealerSpinView: View {
             }
             if let spin = l.spin {
                 if model.asking == "remove" {
-                    Text(p["removeAsk"]).font(Txt.strong).foregroundStyle(Palette.ink)
+                    AskedHere(p["removeAsk"])
                     PillButton(title: p["removeYes"], kind: .danger, wide: true) { act("remove", .outside, p["removed"]) { try await app.api.removeSpin(id) } }.disabled(busy)
                     PillButton(title: p["removeNo"], kind: .white, wide: true) { model.asking = nil }.disabled(busy)
                 } else {
@@ -494,7 +492,7 @@ struct DealerSpinView: View {
                         model.asking = "remove"
                         model.quiet()
                     }
-                    .font(Txt.strong).foregroundStyle(Palette.badInk)
+                    .font(Txt.strong).foregroundStyle(Palette.badInk).buttonStyle(LinkStyle())
                 }
             }
         }
@@ -508,7 +506,7 @@ struct DealerSpinView: View {
                 .background(Palette.panel2)
                 .overlay(alignment: .bottom) {
                     Text(w.page["look"]).font(Txt.strong).foregroundStyle(Palette.ink)
-                        .padding(.horizontal, 14).padding(.vertical, 8).background(Palette.card.opacity(0.92), in: Capsule())
+                        .padding(.horizontal, 14).padding(.vertical, 8).background(Palette.card.opacity(0.92), in: PillShape(corner: 20))
                         .padding(12)
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -528,7 +526,7 @@ struct DealerSpinView: View {
             if l.inside == nil {
                 if page.can { PillButton(title: i["add"], kind: .white, wide: true) { over = .inside }.disabled(busy) }
             } else if model.asking == "inside" {
-                Text(i["removeAsk"]).font(Txt.strong).foregroundStyle(Palette.ink)
+                AskedHere(i["removeAsk"])
                 PillButton(title: i["removeYes"], kind: .danger, wide: true) { act("inside-remove", .inside, i["removed"]) { try await app.api.removeInside(id) } }.disabled(busy)
                 PillButton(title: i["removeNo"], kind: .white, wide: true) { model.asking = nil }.disabled(busy)
             } else {
@@ -538,7 +536,7 @@ struct DealerSpinView: View {
                     model.asking = "inside"
                     model.quiet()
                 }
-                .font(Txt.strong).foregroundStyle(Palette.badInk)
+                .font(Txt.strong).foregroundStyle(Palette.badInk).buttonStyle(LinkStyle())
             }
         }
     }
@@ -571,9 +569,7 @@ private struct InsideFacing: View {
                 HStack(spacing: 10) {
                     PillButton(title: w.insides["startHere"], kind: .white, height: 44) { face(looking.heading(inside.heading, app.shared.words.insides)) }.disabled(busy)
                     Spacer(minLength: 0)
-                    Button("Close", action: close)
-                        .font(Txt.strong).foregroundStyle(.white)
-                        .padding(.horizontal, 14).frame(minHeight: 44).background(.white.opacity(0.14), in: Capsule())
+                    Button("Close", action: close).buttonStyle(ViewerPill())
                 }
                 .padding(16)
                 InsidePane(inside: inside, title: title, looking: looking)

@@ -50,6 +50,7 @@ final class WatchlistModel {
 /// its reminder and a private note), their saved searches (how many listings are new on each) and their favourite sellers.
 struct WatchlistsView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.bigWords) private var big
     @Environment(MemberSession.self) private var member
     @Environment(Navigator.self) private var nav
     @State private var model = WatchlistModel()
@@ -66,14 +67,19 @@ struct WatchlistsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Text("Watchlists.").font(Txt.d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
-                Picker("Show", selection: $part) {
-                    Text("Watchlist").tag(0)
-                    Text("Searches").tag(1)
-                    Text("Sellers").tag(2)
+                WholeWords("Watchlists.", .d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                // (iOS keeps the words on its own switch small, whatever size somebody's are)
+                if big {
+                    ChipWrap(choices: [(0, "Watchlist"), (1, "Searches"), (2, "Sellers")], selected: part) { part = $0 }
+                } else {
+                    Picker("Show", selection: $part) {
+                        Text("Watchlist").tag(0)
+                        Text("Searches").tag(1)
+                        Text("Sellers").tag(2)
+                    }
+                    .pickerStyle(.segmented)
+                    .frame(maxWidth: Spread.form.rawValue)
                 }
-                .pickerStyle(.segmented)
-                .frame(maxWidth: Spread.form.rawValue)
                 if let data = model.data {
                     switch part {
                     case 1: searches(data.searches)
@@ -146,16 +152,16 @@ struct WatchlistsView: View {
         Text(board.summary).font(Txt.muted).foregroundStyle(Palette.muted)
         if tab == "all" && !board.outbid.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
-                Text(Words.outbidOn(board.outbid.count)).font(Txt.title).foregroundStyle(.white)
+                WholeWords(Words.outbidOn(board.outbid.count), .title).foregroundStyle(Palette.brightInk)
                 ForEach(board.outbid.prefix(3)) { i in
                     NavigationLink(value: Route.listing(id: i.id)) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(i.lot.title).font(Txt.strong).foregroundStyle(.white).lineLimit(1)
-                            HStack(spacing: 4) {
+                            Text(i.lot.title).font(Txt.strong).foregroundStyle(Palette.brightInk).lines(1)
+                            Beside(gap: 4, under: 0) {
                                 Text("Now \(Words.money(i.lot.currentBid)) · \(app.bidding.yours(i.myMax ?? 0, auto: i.myAuto)) ·")
                                 Countdown(endsAt: i.lot.endsAt)
                             }
-                            .font(Txt.small).foregroundStyle(.white.opacity(0.9))
+                            .font(Txt.small).foregroundStyle(Palette.brightInk)
                         }
                     }
                     .buttonStyle(PressStyle())
@@ -167,17 +173,17 @@ struct WatchlistsView: View {
         }
         ChipRow(choices: (words?.tabs ?? []).map { (value: $0.value, label: "\($0.label) \(counts[$0.value] ?? 0)") }, selected: tab, edges: true) { tab = $0 }
         HStack {
-            Spacer()
+            Apart()
             Menu {
                 ForEach(words?.sorts ?? [], id: \.value) { s in
                     Button(s.label) { sort = s.value }
                 }
             } label: {
                 HStack(spacing: 4) {
-                    Text("Sort: \(words?.sorts.first { $0.value == sort }?.label ?? "")").font(Txt.label)
+                    Text("Sort: \(words?.sorts.first { $0.value == sort }?.label ?? "")").font(Txt.label).multilineTextAlignment(.leading)
                     Glyph(ico: .filter, size: 16)
                 }
-                .foregroundStyle(Palette.blue)
+                .foregroundStyle(Palette.blue).frame(minHeight: 40).contentShape(Rectangle())
             }
         }
         let live = board.live(tab, sort: sort)
@@ -240,9 +246,9 @@ struct WatchlistsView: View {
     private var toastView: some View {
         if let toast {
             HStack(spacing: 12) {
-                Text(toast).font(Txt.label).foregroundStyle(.white).lineLimit(2)
+                Text(toast).font(Txt.label).foregroundStyle(.white).lines(2)
                 Spacer(minLength: 8)
-                if undo != nil { Button("Undo") { putBack() }.font(Txt.strong).foregroundStyle(Palette.sun) }
+                if undo != nil { Button("Undo") { putBack() }.font(Txt.strong).foregroundStyle(Palette.sun).buttonStyle(LinkStyle()) }
             }
             .padding(16)
             .filled(Palette.night, radius: 18)
@@ -278,7 +284,7 @@ struct WatchlistsView: View {
             EmptyBox(title: "No favourite sellers.", sub: words?.sellersEmpty ?? "")
         }
         ForEach(list) { s in
-            HStack(spacing: 12) {
+            Beside(gap: 12) {
                 NavigationLink(value: Route.member(name: s.name)) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(s.name).font(Txt.strong).foregroundStyle(Palette.ink)
@@ -298,7 +304,7 @@ struct WatchlistsView: View {
                         }
                     }
                 } label: { Text("Remove").font(Txt.label).foregroundStyle(Palette.blue) }
-                .buttonStyle(PressStyle())
+                .buttonStyle(LinkStyle())
             }
             .padding(.vertical, 8)
             .overlay(alignment: .bottom) { Divider() }
@@ -331,14 +337,14 @@ struct WatchCard: View {
         let lot = item.lot
         VStack(alignment: .leading, spacing: 10) {
             NavigationLink(value: Route.listing(id: item.id)) {
-                HStack(alignment: .top, spacing: 14) {
+                Beside(.top, gap: 14, under: 10) {
                     Stage(lot: lot, artWidth: 0.85)
                         .frame(width: 112, height: 84)
                         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                     VStack(alignment: .leading, spacing: 4) {
                         TagView(label: state.t, colour: Palette.tone(state.tone), ink: Palette.onTone(state.tone))
-                            .overlay(Capsule().stroke(state.tone == "#FFFFFF" ? Palette.line : Color.clear, lineWidth: 1))
-                        Text(lot.title).font(Txt.strong).foregroundStyle(Palette.ink).lineLimit(2).multilineTextAlignment(.leading)
+                            .overlay(PillShape(corner: 16).stroke(state.tone == "#FFFFFF" ? Palette.line : Color.clear, lineWidth: 1))
+                        Text(lot.title).font(Txt.strong).foregroundStyle(Palette.ink).lines(2).multilineTextAlignment(.leading)
                         if live && lot.isAsking {
                             // an asking price (migration 64): its price, and how long it's listed
                             let w = app.words.buy?.asking ?? WordSet()
@@ -346,7 +352,7 @@ struct WatchCard: View {
                             Text(ask.price).font(Txt.price).foregroundStyle(Palette.ink)
                             // plus GST, the full price is under it, drawn the same (migration 164)
                             if let full = ask.full {
-                                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                                Beside(.firstTextBaseline, gap: 6, under: 0) {
                                     Text(full).font(Txt.price).foregroundStyle(Palette.ink)
                                     Text(app.words.buy?.priceWays["includingLabel"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
                                 }
@@ -364,7 +370,7 @@ struct WatchCard: View {
                             .font(Txt.small)
                             .foregroundStyle(Palette.muted)
                         } else if live {
-                            HStack(spacing: 6) {
+                            Beside(gap: 6, under: 0) {
                                 Text(Words.money(lot.price)).font(Txt.price).foregroundStyle(Palette.ink)
                                 if let max = item.myMax { Text(app.bidding.yours(max, auto: item.myAuto)).font(Txt.small).foregroundStyle(Palette.muted) }
                             }
@@ -392,7 +398,7 @@ struct WatchCard: View {
                 NavigationLink(value: Route.listing(id: item.id)) {
                     Text(line).font(Txt.label).foregroundStyle(Palette.blue).multilineTextAlignment(.leading)
                 }
-                .buttonStyle(PressStyle())
+                .buttonStyle(LinkStyle())
                 .accessibilityIdentifier("watch-price-offer")
             }
             if live && !lot.isAsking && !lot.isBuyOnly {
@@ -405,19 +411,19 @@ struct WatchCard: View {
                 finishedActions(state)
             }
             if item.watched && live && !lot.isAsking { reminder }
-            HStack(spacing: 16) {
+            Ends(gap: 16, under: 12) {
                 if item.watched {
                     Button(action: note) {
                         Label { Text(item.note == nil ? (app.words.watch?.noteAdd ?? "") : "Edit note").font(Txt.label) } icon: { Glyph(ico: .doc, size: 16) }
                     }
-                    .foregroundStyle(Palette.blue)
+                    .foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                 }
-                Spacer()
+            } second: {
                 if item.watched {
                     Button(action: remove) {
                         Label { Text("Remove").font(Txt.label) } icon: { Glyph(ico: .heartOn, size: 16) }
                     }
-                    .foregroundStyle(Palette.muted)
+                    .foregroundStyle(Palette.muted).buttonStyle(LinkStyle())
                 }
             }
             .buttonStyle(PressStyle())
@@ -439,27 +445,27 @@ struct WatchCard: View {
             Text("Your listing").font(Txt.small).foregroundStyle(Palette.muted)
         } else if item.lot.isAsking {
             NavigationLink(value: Route.listing(id: item.id)) {
-                Text(app.words.buy?.asking["contact"] ?? "").font(Txt.strong).foregroundStyle(.white).padding(.horizontal, 20).frame(height: 44)
-                    .background(Palette.blueFill, in: Capsule())
+                Text(app.words.buy?.asking["contact"] ?? "").font(Txt.strong).foregroundStyle(.white).padding(.horizontal, 20).padding(.vertical, 8).frame(minHeight: 44)
+                    .background(Palette.blueFill, in: PillShape())
             }
             .buttonStyle(PressStyle())
         } else if item.lot.isBuyOnly {
             // bought on the listing, as many as they want (migration 89)
             if item.lot.left > 0 {
                 NavigationLink(value: Route.listing(id: item.id)) {
-                    Text(app.words.buy?.buyOnly["buy"] ?? "").font(Txt.strong).foregroundStyle(.white).padding(.horizontal, 20).frame(height: 44)
-                        .background(Palette.blueFill, in: Capsule())
+                    Text(app.words.buy?.buyOnly["buy"] ?? "").font(Txt.strong).foregroundStyle(.white).padding(.horizontal, 20).padding(.vertical, 8).frame(minHeight: 44)
+                        .background(Palette.blueFill, in: PillShape())
                 }
                 .buttonStyle(PressStyle())
             }
         } else if !canBid {
             NavigationLink(value: Route.listing(id: item.id)) {
-                Text("Place bid").font(Txt.strong).foregroundStyle(.white).padding(.horizontal, 20).frame(height: 44).background(Palette.blueFill, in: Capsule())
+                Text("Place bid").font(Txt.strong).foregroundStyle(.white).padding(.horizontal, 20).padding(.vertical, 8).frame(minHeight: 44).background(Palette.blueFill, in: PillShape())
             }
             .buttonStyle(PressStyle())
         } else if state.k == "winning" {
             PillButton(title: app.bidding.button(item.side, auto: true), kind: .white, height: 44, action: bid)
-                .overlay(Capsule().stroke(Palette.line, lineWidth: 1))
+                .overlay(PillShape().stroke(Palette.line, lineWidth: 1))
         } else {
             PillButton(title: "Bid \(Words.money(Words.nextBid(currentBid: item.lot.currentBid ?? 0, bidCount: item.lot.bidCount, startPrice: item.lot.startPrice ?? 0)))",
                        height: 44, action: bid)
@@ -471,13 +477,13 @@ struct WatchCard: View {
     private func finishedActions(_ state: (k: String, t: String, tone: String)) -> some View {
         if state.k == "won" {
             NavigationLink(value: item.invoiceId.map { Route.purchase(id: $0) } ?? Route.purchases) {
-                Text(app.words.buy?.seePurchase ?? "").font(Txt.strong).foregroundStyle(Palette.onInk).padding(.horizontal, 20).frame(height: 42)
-                    .background(Palette.ink, in: Capsule())
+                Text(app.words.buy?.seePurchase ?? "").font(Txt.strong).foregroundStyle(Palette.onInk).padding(.horizontal, 20).padding(.vertical, 8).frame(minHeight: 42)
+                    .background(Palette.ink, in: PillShape())
             }
             .buttonStyle(PressStyle())
         } else if state.k == "offers" {
             NavigationLink(value: Route.listing(id: item.id)) {
-                Text("Make an offer").font(Txt.strong).foregroundStyle(.white).padding(.horizontal, 20).frame(height: 42).background(Palette.blueFill, in: Capsule())
+                Text("Make an offer").font(Txt.strong).foregroundStyle(.white).padding(.horizontal, 20).padding(.vertical, 8).frame(minHeight: 42).background(Palette.blueFill, in: PillShape())
             }
             .buttonStyle(PressStyle())
         }
@@ -492,7 +498,7 @@ struct WatchCard: View {
             ChipRow(choices: (w?.short ?? []).map { (value: $0.hours ?? 0, label: $0.label) }, selected: current, colour: Palette.sky, onColour: Palette.brightInk) { h in
                 set(h == 0 ? nil : h, always: false)
             }
-            Button(w?.always ?? "") { set(item.reminder, always: true) }.font(Txt.small).foregroundStyle(Palette.blue)
+            Button(w?.always ?? "") { set(item.reminder, always: true) }.font(Txt.small).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
         }
     }
 
@@ -535,19 +541,22 @@ struct NoteSheet: View {
         let max = app.words.remind?.noteMax ?? 500
         NavigationStack {
             VStack(alignment: .leading, spacing: 12) {
-                Text(item.lot.title).font(Txt.title).foregroundStyle(Palette.ink)
+                WholeWords(item.lot.title, .title).foregroundStyle(Palette.ink)
                 TextEditor(text: $text)
                     .font(Txt.body)
                     .frame(minHeight: 140)
                     .padding(8)
                     .scrollContentBackground(.hidden)
                     .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .fieldEdge()
                     .overlay(alignment: .topLeading) {
                         if text.isEmpty {
                             Text(app.words.watch?.notePlaceholder ?? "").font(Txt.body).foregroundStyle(Palette.muted).padding(16).allowsHitTesting(false)
                         }
                     }
                     .onChange(of: text) { _, now in if now.count > max { text = String(now.prefix(max)) } }
+                    .accessibilityLabel("Note")
+                    .accessibilityHint(text.isEmpty ? app.words.watch?.notePlaceholder ?? "" : "")
                 Text(app.words.watch?.noteHint["idle"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
                 if let error { NoticeBox(text: error) }
                 PillButton(title: busy ? (app.words.watch?.noteHint["saving"] ?? "Saving…") : "Save note", wide: true) {

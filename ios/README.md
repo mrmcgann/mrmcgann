@@ -68,6 +68,43 @@ for it (`Route.spread`). `tests/unit/applayout.test.mjs` holds the two apps toge
   `.refreshable`), 1 to 4 are the tabs and [ goes back (`Keys.swift`; the Android app's are the same, with Ctrl). In a chat
   Return sends, and Shift and Return starts a new line.
 
+## For everybody
+
+Somebody who can't see the screen, can't hold the phone, needs words bigger or talks to it can do everything in the app
+(register section 135; WCAG 2.2's level AA). VoiceOver reads it, Voice Control and Switch Control press it, and it goes by how the
+device is set: words as big as they go, Bold Text, Increase Contrast, dark and Reduce Motion.
+
+- A box that's typed in is a `FieldBox`, or has `.fieldEdge()` (an edge that can be seen, and a thicker one while it's being
+  typed in) and an `accessibilityLabel` that says what it's for. What's wrong with it is a `ProblemLine` under it, and its hint.
+- A button says what's written on it. One that's only a picture has an `accessibilityLabel`, and one that's on every row says
+  which one it is ("Remove photo 2").
+- What's said as something happens goes through `aloud()` (`Forms.swift`), or `.spoken()` on the words themselves: once, a moment
+  after what was pressed has said itself. A question asked on the page is `AskedHere`, which takes VoiceOver to it.
+- Words grow: a font is one of `Txt`'s, which follow the device's size (up to three times ours) and Bold Text. Nothing with words
+  in it has a fixed height, and no words are cut short or broken in two. How, for the whole app, is in `BigWords.swift`:
+  `\.bigWords` says theirs are too big for two things to go side by side where it's asked. So what's beside each other is a
+  `Beside { }`, or an `Ends { } second: { }` (one at each end of a line), which put them one under the other then. Words held to so
+  many lines say `.lines(2)`, never `.lineLimit(2)`; something that's so wide beside something else says `.wide(…)`; a button or a
+  label that may go to two lines is a `PillShape`, never a `Capsule`; and the few words that can't get much bigger (a dot's
+  number, what's over the camera) say `.noBigger()`. A heading or a button is `WholeWords("…", .d2)`: a little smaller when one of
+  its words is too long for a line by itself ("Notifications." at three times the size), rather than broken in two. Our icons
+  (`Glyph`) grow with the words beside them, and so does anything drawn there that's a `.square(30)` or a `.mark(22)` (a tick or a
+  ring, level with the first line). A sheet on an iPad says how wide it is itself (`\.column`).
+- More contrast is `STRONG` in `src/lib/appLooks.ts`, the Android app's too: `Color.look()` gives it while Increase Contrast is on.
+- `tests/unit/appaccess.test.mjs` holds most of this. To see it, the workflow "iPhone pictures" draws every screen with `text`
+  ("accessibility-extra-extra-extra-large" is the biggest there is) or `strong`, and with `audit` opens each one and asks Apple's own checks about it
+  (`Audit/AuditTests.swift`; `AUDIT=1 Pictures/draw.sh` on a Mac): what's too small to press, or has no name. What's meant to be as it
+  is goes in `fine`, with why.
+- A link (words that do something) is `.buttonStyle(LinkStyle())`: its words line up however many lines they need, and it can be pressed
+  a little way round them. Everything else that's pressed is `PressStyle`, all of it and not only what's drawn, and a pill over a
+  picture is `ViewerPill`. Padding or a background put on the button itself can't be pressed: it goes in the button's label.
+
+**What to say in App Store Connect** (the app's page, Accessibility). Each is a claim, so each is made only once somebody has done
+what people come for with it, on a device: found something and read its listing, bid, bought, started a listing, topped up and logged
+in. Ready to be tried and claimed: VoiceOver, Voice Control, Larger Text, Dark Interface, Differentiate Without Color Alone, Sufficient
+Contrast, Reduced Motion. Never Captions or Audio Descriptions: the videos are sellers', on YouTube. The address it asks for is
+`https://tyrebiter.com.au/accessibility`.
+
 ## Seeing it
 
 `Pictures/` is a second app, never shipped, made from the app's own sources: it opens the main screens (`ScreenPicture.all`)

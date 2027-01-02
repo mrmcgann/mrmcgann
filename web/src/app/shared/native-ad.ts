@@ -63,7 +63,7 @@ const optedOut = () => {
   `,
   template: `
     @if (shown(); as s) {
-      <aside class="nat-ad" data-spot="native" [attr.aria-label]="label()">
+      <div class="nat-ad" role="group" data-spot="native" [attr.aria-label]="label()">
         @if (s.href) {
           <a #link class="nat" [href]="s.href" [attr.target]="s.external ? '_blank' : null" [attr.rel]="s.external ? 'sponsored noopener' : 'sponsored'" data-testid="ad-native">
             <ng-container *ngTemplateOutlet="card; context: { $implicit: s }" />
@@ -75,7 +75,7 @@ const optedOut = () => {
         } @else {
           <div class="nat" data-testid="ad-native-preview"><ng-container *ngTemplateOutlet="card; context: { $implicit: s }" /></div>
         }
-      </aside>
+      </div>
       @if (about() && picked(); as b) {
         <tb-ad-about [banner]="b" spot="native" [chosen]="chosen(b)" (closed)="shut()" />
       }

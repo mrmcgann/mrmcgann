@@ -19,7 +19,7 @@ struct SpinPage: View {
             .overlay(alignment: .topLeading) { TagView(label: app.shared.words.spin("tag"), colour: Palette.ink, ink: Palette.onInk).padding(12) }
             .overlay(alignment: .bottom) {
                 Text(app.shared.words.spin("open")).font(Txt.jakarta("Bold", 14, .subheadline)).foregroundStyle(Palette.ink)
-                    .padding(.horizontal, 14).padding(.vertical, 8).background(Palette.card.opacity(0.92), in: Capsule()).padding(.bottom, 34)
+                    .padding(.horizontal, 14).padding(.vertical, 8).background(Palette.card.opacity(0.92), in: PillShape(corner: 20)).padding(.bottom, 34)
             }
             .contentShape(Rectangle())
         }
@@ -247,12 +247,9 @@ struct SpinViewer: View {
                     Spacer()
                     if ready && !insideOn {
                         Button(playing ? words.spin("stop") : words.spin("play")) { moved = true; playing.toggle() }
-                            .font(Txt.jakarta("Bold", 14, .subheadline)).foregroundStyle(Palette.ink)
-                            .padding(.horizontal, 14).padding(.vertical, 8).background(.white, in: Capsule())
+                            .buttonStyle(ViewerPill(white: true, font: Txt.jakarta("Bold", 14, .subheadline)))
                     }
-                    Button("Close") { dismiss() }
-                        .font(Txt.strong).foregroundStyle(.white)
-                        .padding(.horizontal, 14).frame(minHeight: 44).background(.white.opacity(0.14), in: Capsule())
+                    Button { dismiss() } label: { Text("Close").fixedSize() }.buttonStyle(ViewerPill())
                 }
                 .padding(16)
                 if spin.inside != nil {
@@ -285,13 +282,14 @@ struct SpinViewer: View {
                 } else if let note {
                     Text(note)
                         .font(Txt.jakarta("Bold", 14, .subheadline)).foregroundStyle(Palette.ink)
-                        .padding(.horizontal, 14).padding(.vertical, 8).background(.white.opacity(0.92), in: Capsule())
+                        .padding(.horizontal, 14).padding(.vertical, 8).background(.white.opacity(0.92), in: PillShape(corner: 20))
                         .padding(.bottom, 32)
                 }
             }
         }
-        // a viewer's black, with its buttons, cards and notes white on it: the same day and night
+        // a viewer's black, with its buttons, cards and notes white on it: the same day and night, and the buttons stop growing where they'd hide what they're for
         .onBright()
+        .noBigger(.accessibility2)
         .statusBarHidden()
         .task { await pictures.load() }
         .task(id: playing) {
@@ -316,7 +314,7 @@ struct SpinViewer: View {
     private func switchButton(_ label: String, on: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(label).font(Txt.jakarta("Bold", 15, .subheadline)).foregroundStyle(on ? Palette.ink : .white)
-                .padding(.horizontal, 18).frame(minHeight: 36).background(on ? Color.white : Color.clear, in: Capsule())
+                .padding(.horizontal, 18).frame(minHeight: 40).background(on ? Color.white : Color.clear, in: Capsule())
         }
         .buttonStyle(PressStyle())
         .accessibilityAddTraits(on ? .isSelected : [])

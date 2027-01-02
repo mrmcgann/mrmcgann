@@ -27,7 +27,7 @@ struct PurchasesView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text(app.words.account?.purchasesTitle ?? "").font(Txt.d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                WholeWords(app.words.account?.purchasesTitle ?? "", .d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                 if let list = model.list {
                     if list.isEmpty {
                         Text(app.words.account?.purchasesEmpty ?? "").font(Txt.body).foregroundStyle(Palette.muted)
@@ -55,12 +55,12 @@ struct PurchasesView: View {
     private func row(_ p: PurchaseItem) -> some View {
         let tag = p.tag
         return VStack(alignment: .leading, spacing: 6) {
-            HStack {
+            Ends {
                 Text(p.ref).font(Txt.strong).foregroundStyle(Palette.ink)
-                Spacer()
+            } second: {
                 TagView(label: tag.text, colour: Palette.tone(tag.tone), ink: Palette.onTone(tag.tone))
             }
-            Text(p.what).font(Txt.title).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
+            WholeWords(p.what, .title).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
             Text("\(Words.moneyAuto(p.total)) · \(Words.dateLong(p.createdAt))").font(Txt.muted).foregroundStyle(Palette.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -148,7 +148,7 @@ struct PurchaseView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text(dw["heading"]).font(Txt.strong).foregroundStyle(Palette.ink)
                 Text(line).font(Txt.body).foregroundStyle(Palette.ink)
-                Button(dw["see"]) { nav.push(.dispute(id: report.id)) }.font(Txt.strong).foregroundStyle(Palette.blue)
+                Button(dw["see"]) { nav.push(.dispute(id: report.id)) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)
@@ -157,7 +157,7 @@ struct PurchaseView: View {
         if d.canFileDispute() {
             VStack(alignment: .leading, spacing: 4) {
                 Text(dw["fileLead"]).font(Txt.small).foregroundStyle(Palette.muted)
-                Button(dw["file"]) { nav.push(.fileDispute(invoice: d.purchase.id)) }.font(Txt.strong).foregroundStyle(Palette.blue)
+                Button(dw["file"]) { nav.push(.fileDispute(invoice: d.purchase.id)) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
             }
         }
     }
@@ -167,16 +167,16 @@ struct PurchaseView: View {
         let p = d.purchase
         return ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                Text("\(d.title).").font(Txt.d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                WholeWords("\(d.title).", .d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(Words.purchaseRecord(p.ref)).font(Txt.title).foregroundStyle(Palette.ink)
+                    WholeWords(Words.purchaseRecord(p.ref), .title).foregroundStyle(Palette.ink)
                     // several from a Buy Now only listing (migration 89): how many, and the price each
                     Text(p.quantity > 1 && p.unitPrice != nil
                          ? Words.purchaseBoughtSome(d.who, quantity: p.quantity, each: p.unitPrice ?? 0, price: p.price)
                          : Words.purchaseBought(d.who, price: p.price)).font(Txt.body).foregroundStyle(Palette.ink)
                     Text("\(Words.purchaseGst(d.gstStatus == "inc")) Listing #\(p.lotId).").font(Txt.small).foregroundStyle(Palette.muted)
                     NavigationLink(value: Route.listing(id: p.lotId)) { Text("See the listing").font(Txt.strong).foregroundStyle(Palette.blue) }
-                        .buttonStyle(PressStyle())
+                        .buttonStyle(LinkStyle())
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(22)
@@ -230,7 +230,7 @@ struct PurchaseView: View {
         let arrange = words?.arrange ?? WordSet()
         let p = d.purchase
         return VStack(alignment: .leading, spacing: 14) {
-            Text(Words.purchasePay(d.who, price: d.toPay, by: p.dueAt)).font(Txt.h).tracking(-0.4).foregroundStyle(Palette.ink)
+            WholeWords(Words.purchasePay(d.who, price: d.toPay, by: p.dueAt), .h).tracking(-0.4).foregroundStyle(Palette.ink)
             if let pay = d.pay {
                 // the account's changed since they bought it: ring the seller first (migration 181)
                 if let note = pay.note(words: w) { NoticeBox(text: note).accessibilityIdentifier("pay-changed") }
@@ -275,12 +275,14 @@ struct PurchaseView: View {
     }
 
     private func payRow(_ label: String, _ value: String) -> some View {
-        HStack(spacing: 8) {
+        // (all in the one row: in a row of its own at the end of it, an account number gets half the width and is broken in two)
+        Beside(gap: 8, under: 4) {
             Text(label).font(Txt.muted).foregroundStyle(Palette.muted)
-            Spacer(minLength: 8)
+            Apart()
             Text(value).font(Txt.strong).foregroundStyle(Palette.ink).textSelection(.enabled)
             CopyButton(value: value, label: label)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 10)
         .overlay(alignment: .bottom) { Divider() }
     }
@@ -294,7 +296,7 @@ struct PurchaseView: View {
                 Button { if let url = URL(string: "tel:\(mobile.filter { $0.isNumber || $0 == "+" })") { openURL(url) } } label: {
                     Text(Words.phoneShown(mobile)).font(Txt.strong).foregroundStyle(Palette.blue)
                 }
-                .buttonStyle(PressStyle())
+                .buttonStyle(LinkStyle())
             }
             if let email = s.email, !email.isEmpty { Text(email).font(Txt.body).foregroundStyle(Palette.ink).textSelection(.enabled) }
         }
@@ -343,7 +345,7 @@ struct FeedbackBox: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Feedback").font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords("Feedback", .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             if !view.hasName && view.mine == nil && isOpen {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("First, choose your member name (it goes with your feedback).").font(Txt.muted).foregroundStyle(Palette.ink)
@@ -362,7 +364,7 @@ struct FeedbackBox: View {
                             comment = mine.comment
                             editing = true
                         }
-                        .font(Txt.strong).foregroundStyle(Palette.blue)
+                        .font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                     }
                 }
             }
@@ -371,7 +373,7 @@ struct FeedbackBox: View {
             if let theirs = view.theirs { theirsBox(theirs) }
             if let error { NoticeBox(text: error) }
             Button("How feedback works ›") { nav.go(.help(anchor: "h-feedback")) }
-                .font(Txt.label).foregroundStyle(Palette.blue)
+                .font(Txt.label).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
@@ -398,15 +400,18 @@ struct FeedbackBox: View {
                 .padding(8)
                 .scrollContentBackground(.hidden)
                 .filled(Palette.card, radius: 14)
+                .fieldEdge()
                 .onChange(of: comment) { _, now in if now.count > max { comment = String(now.prefix(max)) } }
                 .accessibilityLabel("A few words about the trade")
             Text("\(max - comment.count) characters left. Anyone can read it on \(other == "the seller" ? "their" : "the buyer's") profile. You can change it for \(words?.changeDays ?? 30) days.")
                 .font(Txt.small).foregroundStyle(Palette.muted)
-            DisclosureGroup("The feedback rules", isExpanded: $showRules) {
+            DisclosureGroup(isExpanded: $showRules) {
                 VStack(alignment: .leading, spacing: 4) {
                     ForEach(words?.rules ?? [], id: \.self) { rule in Text("• \(rule)").font(Txt.small).foregroundStyle(Palette.ink) }
                 }
                 .padding(.top, 6)
+            } label: {
+                Text("The feedback rules").multilineTextAlignment(.leading)
             }
             .font(Txt.label).tint(Palette.blue)
             PillButton(title: busy ? "Sending…" : view.mine != nil ? "Save my feedback" : "Leave feedback", wide: true) { Task { await send() } }
@@ -425,11 +430,12 @@ struct FeedbackBox: View {
                 if let r = t.reply {
                     Text("Your reply: \(r)").font(Txt.muted).foregroundStyle(Palette.muted)
                 } else {
-                    HStack(spacing: 8) {
+                    Beside(gap: 8) {
                         TextField("Reply (once, and anyone can read it)", text: $reply)
                             .font(Txt.body)
                             .padding(.horizontal, 14).frame(minHeight: 46)
                             .filled(Palette.card, radius: 12)
+                            .fieldEdge(radius: 12)
                             .onChange(of: reply) { _, now in if now.count > max { reply = String(now.prefix(max)) } }
                         PillButton(title: "Reply", kind: .white, height: 46) { Task { await sendReply(t.id) } }
                             .disabled(busy)
@@ -438,7 +444,7 @@ struct FeedbackBox: View {
                 if let at = t.reportedAt {
                     Text("You reported it on \(Words.dateLong(at)). \(words?.promise ?? "")").font(Txt.small).foregroundStyle(Palette.muted)
                 } else {
-                    DisclosureGroup("Report it to our team", isExpanded: $reporting) {
+                    DisclosureGroup(isExpanded: $reporting) {
                         VStack(alignment: .leading, spacing: 8) {
                             Text("\(words?.notRemoved ?? "") \(words?.promise ?? "")").font(Txt.small).foregroundStyle(Palette.muted)
                             TextEditor(text: $report)
@@ -447,12 +453,15 @@ struct FeedbackBox: View {
                                 .padding(8)
                                 .scrollContentBackground(.hidden)
                                 .filled(Palette.card, radius: 14)
+                                .fieldEdge()
                                 .onChange(of: report) { _, now in if now.count > 1000 { report = String(now.prefix(1000)) } }
                                 .accessibilityLabel("Which rule it breaks, and why")
                             PillButton(title: "Send the report", kind: .white) { Task { await sendReport(t.id) } }
                                 .disabled(busy)
                         }
                         .padding(.top, 6)
+                    } label: {
+                        Text("Report it to our team").multilineTextAlignment(.leading)
                     }
                     .font(Txt.label).tint(Palette.blue)
                 }

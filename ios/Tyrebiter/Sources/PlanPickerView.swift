@@ -8,6 +8,7 @@ import TyrebiterKit
 /// is a tap away, and coming back picks up the new balance.
 struct PlanPickerView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.bigWords) private var big
     @Environment(MemberSession.self) private var member
     @Environment(Navigator.self) private var nav
     let lotId: Int64
@@ -108,10 +109,10 @@ struct PlanPickerView: View {
                     problem = nil
                 } label: {
                     VStack(alignment: .leading, spacing: 6) {
-                        HStack(alignment: .firstTextBaseline) {
-                            Text(p.name).font(Txt.title).foregroundStyle(Palette.ink)
-                            Spacer()
-                            VStack(alignment: .trailing, spacing: 2) {
+                        Ends(.firstTextBaseline, under: 2) {
+                            WholeWords(p.name, .title).foregroundStyle(Palette.ink)
+                        } second: {
+                            VStack(alignment: big ? .leading : .trailing, spacing: 2) {
                                 Text(Words.moneyAuto(v.packagePrices[p.key] ?? 0)).font(Txt.price).foregroundStyle(Palette.ink)
                                 if let words = w?.priceTest, let usual = PriceTestLines.usual(price: v.packagePrices[p.key] ?? 0, usual: v.usualPackagePrices?[p.key], words: words) {
                                     Text(usual).font(Txt.small).foregroundStyle(Palette.muted)
@@ -133,7 +134,7 @@ struct PlanPickerView: View {
                 .disabled(off)
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
-            Text(w?.plan["extras"] ?? "").font(Txt.title).foregroundStyle(Palette.ink)
+            WholeWords(w?.plan["extras"] ?? "", .title).foregroundStyle(Palette.ink)
             ForEach(w?.offered(checks: v.checks) ?? [], id: \.key) { e in
                 let packageName = w?.packages.first { $0.key == plan.package }?.name ?? plan.package
                 let had = v.locked && Plans.has(v.current, e.key, included: included)
@@ -161,16 +162,16 @@ struct PlanPickerView: View {
             Text(w?.plan["noPromise"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
             VStack(alignment: .leading, spacing: 6) {
                 if v.paid > 0 {
-                    HStack {
+                    Ends(under: 0) {
                         Text(v.covered.flatMap { $0.now ? w?.covered.paidBy($0.tier) : nil } ?? w?.plan["paid"] ?? "")
-                        Spacer()
+                    } second: {
                         Text(Words.moneyAuto(v.paid))
                     }
                     .font(Txt.body).foregroundStyle(Palette.muted)
                 }
-                HStack {
-                    Text(Words.planDue(due)).font(Txt.title)
-                    Spacer()
+                Ends(under: 0) {
+                    WholeWords(Words.planDue(due), .title)
+                } second: {
                     Text(Words.moneyAuto(due)).font(Txt.price)
                 }
                 .foregroundStyle(Palette.ink)
@@ -228,7 +229,7 @@ struct PlanPickerView: View {
             if v.short(due) > 0 {
                 if way != .account {
                     Text(Words.planBalanceShort(Words.moneyAuto(max(v.balance, 0))) + (byCard ? "" : " " + (w?.plan["short"] ?? ""))).font(Txt.small).foregroundStyle(Palette.muted)
-                    Button("\(w?.plan["topItUp"] ?? "") ›") { nav.push(.balance) }.font(Txt.strong).foregroundStyle(Palette.blue)
+                    Button("\(w?.plan["topItUp"] ?? "") ›") { nav.push(.balance) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                 }
             } else if way == .balance, due > v.balance, let covers = app.words.autopay?.pay["covers"] {
                 // AutoPay (migration 133) lets this take the balance below zero: say so

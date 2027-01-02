@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -35,7 +36,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.LinkAnnotation
@@ -248,8 +248,7 @@ private fun financeDetails(form: PartnerForm) = JsonObject(
 @Composable
 private fun ResultRow(label: String, value: String, last: Boolean = false) {
     Column {
-        Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(label, style = T.muted.copy(color = Color.White.copy(alpha = 0.7f)), modifier = Modifier.padding(end = 12.dp))
+        Ends(Modifier.padding(vertical = 12.dp), first = { Text(label, style = T.muted.copy(color = Color.White.copy(alpha = 0.7f))) }) {
             Text(value, style = T.strong.copy(color = Color.White))
         }
         if (!last) HorizontalDivider(color = Color.White.copy(alpha = 0.14f))
@@ -260,7 +259,7 @@ private fun ResultRow(label: String, value: String, last: Boolean = false) {
 @Composable
 private fun MoneyField(label: String, description: String, value: String, onChange: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(label, style = T.label)
+        FieldLabel(label)
         TextField(
             value = shownNumber(value), onValueChange = onChange, singleLine = true,
             prefix = { Text("$", style = T.strong.copy(color = C.muted)) },
@@ -270,7 +269,7 @@ private fun MoneyField(label: String, description: String, value: String, onChan
                 focusedContainerColor = C.soft, unfocusedContainerColor = C.soft, focusedIndicatorColor = Color.Transparent,
                 unfocusedIndicatorColor = Color.Transparent, cursorColor = C.blue, focusedTextColor = C.ink, unfocusedTextColor = C.ink,
             ),
-            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).semantics { contentDescription = description },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).fieldEdge().called(description),
         )
     }
 }
@@ -461,13 +460,9 @@ private fun Insurer(p: Partner, lot: CardLot?, form: PartnerForm, w: FinanceWord
         PartnerHead(p, w.insurance("sponsored"))
         Column {
             w.features.forEachIndexed { i, f ->
-                Row(
-                    Modifier.fillMaxWidth().padding(vertical = 9.dp).semantics(mergeDescendants = true) {},
-                    horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top,
-                ) {
-                    Text(f.label, style = T.muted, modifier = Modifier.weight(1f))
-                    Text(FinanceLines.feature(p.features[f.key], f.key, w), style = T.strong.copy(fontSize = 15.sp), textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(1f))
-                }
+                Ends(
+                    Modifier.padding(vertical = 9.dp).semantics(mergeDescendants = true) {}, first = { Text(f.label, style = T.muted) },
+                ) { Text(FinanceLines.feature(p.features[f.key], f.key, w), style = T.strong.copy(fontSize = 15.sp), textAlign = if (bigWords) null else androidx.compose.ui.text.style.TextAlign.End) }
                 if (i < w.features.size - 1) HorizontalDivider(color = C.line)
             }
         }
@@ -568,7 +563,7 @@ fun LeadDialog(
                     }
                     Field(FinanceLines.leadPostcode(kind, needPostcode), postcode, { postcode = digitsOnly(it) }, kind = FieldKind.Postcode)
                     TickRow(agree, { agree = it }, androidx.compose.ui.text.AnnotatedString(FinanceLines.consent(partner, !about.isNullOrEmpty() || lotId != null, w.kindNoun)))
-                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         TextLink(lead["ourPrivacy"].orEmpty(), { nav.web("/privacy") })
                         partner.privacyUrl?.takeIf { it.isNotEmpty() }?.let { u -> TextLink(FinanceLines.theirPrivacy(partner.name), { Browser.open(context, u) }) }
                     }
@@ -601,10 +596,7 @@ fun LeadDialog(
 @Composable
 private fun LeadRow(label: String, value: String, last: Boolean = false) {
     Column {
-        Row(Modifier.fillMaxWidth().padding(vertical = 12.dp).semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text(label, style = T.muted)
-            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { Text(value, style = T.strong) }
-        }
+        Ends(Modifier.padding(vertical = 12.dp).semantics(mergeDescendants = true) {}, gap = 16.dp, first = { Text(label, style = T.muted) }) { Text(value, style = T.strong) }
         if (!last) HorizontalDivider(color = C.line)
     }
 }

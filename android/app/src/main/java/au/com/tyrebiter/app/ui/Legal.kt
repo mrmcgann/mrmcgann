@@ -1,7 +1,6 @@
 package au.com.tyrebiter.app.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,7 +35,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -246,7 +244,7 @@ fun HelpContent(help: HelpDoc, w: HelpWords, anchor: String?, phone: String?, em
                             focusedContainerColor = C.card, unfocusedContainerColor = C.card,
                             focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, cursorColor = C.blue,
                         ),
-                        modifier = Modifier.fillMaxWidth().border(1.dp, C.line, RoundedCornerShape(50)).semantics { contentDescription = w.searchLabel },
+                        modifier = Modifier.fillMaxWidth().fieldEdge(shape = RoundedCornerShape(50)).called(w.searchLabel),
                     )
                     // the answers found as you type
                     if (words.isNotEmpty()) {

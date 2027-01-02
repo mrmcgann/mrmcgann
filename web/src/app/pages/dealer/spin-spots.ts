@@ -47,7 +47,7 @@ interface Draft {
     .ss-view{max-width:760px;border-radius:16px;overflow:hidden}
     .ss-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;max-width:760px}
     .ss-item{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--panel)}
-    .ss-n{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:14px;background:var(--blue);color:#FFFFFF;font-size:13px;font-weight:800}
+    .ss-n{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:14px;background:var(--blue-fill);color:#FFFFFF;font-size:13px;font-weight:800}
     .ss-n.damage{background:var(--urgent)}
     .ss-text{display:flex;flex-direction:column;gap:2px;min-width:0}
     .ss-text span{font-size:13px;color:var(--ink2)}

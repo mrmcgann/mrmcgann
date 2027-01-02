@@ -93,7 +93,7 @@ interface Pick { label: string; href: { path: string; query: Record<string, stri
                       @if (address(x); as a) { <span>{{ a }}</span> }
                       @if (x.phone) { <a class="blue" [href]="tel(x.phone)" [attr.data-testid]="'dd-phone-' + x.slug">{{ x.phone }}</a> }
                     </span>
-                    <a class="dd-count" [routerLink]="['/stores', x.slug]" fragment="listings">{{ count(x.listings) }}</a>
+                    <a class="dd-count" [routerLink]="['/stores', x.slug]" fragment="listings" [attr.aria-label]="count(x.listings) + ': ' + x.name">{{ count(x.listings) }}</a>
                   </li>
                 }
               </ol>

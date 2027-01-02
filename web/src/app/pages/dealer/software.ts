@@ -64,7 +64,7 @@ import { DealerData } from './data';
         </div>
       }
 
-      <form class="admin-card sw-card" (submit)="connect($event)" novalidate role="region" aria-labelledby="sw-connect-h" data-testid="sw-connect">
+      <form class="admin-card sw-card" (submit)="connect($event)" novalidate aria-labelledby="sw-connect-h" data-testid="sw-connect">
         <h3 id="sw-connect-h">{{ w.connectTitle }}</h3>
         @if (l.connections.length >= l.max) {
           <p class="muted" style="margin:0" data-testid="sw-max">{{ w.max }}</p>

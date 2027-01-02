@@ -42,11 +42,11 @@ interface Checks { listing: (ScreenCheck & { cleared_by: string | null }) | null
             @if (l.cleared_at) { <span data-testid="check-cleared">{{ w.cleared(l.cleared_by || w.someone, when(l.cleared_at), l.cleared_note, l.cleared_right) }}</span> }
             <span class="pill-row">
               @if (open(l)) {
-                <tb-staff-action action="screen" [payload]="{ do: 'clear', checkId: l.id }" [label]="w.fine" tone="soft" [field]="{ name: 'note', placeholder: w.fineWhy }" testid="check-fine" (done)="checks.load()" />
-                @if (l.verdict === 'flag') { <tb-staff-action action="screen" [payload]="{ do: 'right', checkId: l.id }" [label]="w.right" tone="soft" [field]="{ name: 'note', placeholder: w.rightWhy }" testid="check-right" (done)="checks.load()" /> }
+                <tb-staff-action action="screen" [payload]="{ do: 'clear', checkId: l.id }" [label]="w.fine" tone="soft" [field]="{ name: 'note', placeholder: w.fineWhy }" testid="check-fine" says (done)="checks.load()" />
+                @if (l.verdict === 'flag') { <tb-staff-action action="screen" [payload]="{ do: 'right', checkId: l.id }" [label]="w.right" tone="soft" [field]="{ name: 'note', placeholder: w.rightWhy }" testid="check-right" says (done)="checks.load()" /> }
               }
               @if (l.status === 'done' || l.status === 'failed') {
-                <tb-staff-action action="screen" [payload]="{ do: 'again', checkId: l.id }" [label]="w.again" tone="soft" testid="check-again" (done)="checks.load()" />
+                <tb-staff-action action="screen" [payload]="{ do: 'again', checkId: l.id }" [label]="w.again" tone="soft" testid="check-again" says (done)="checks.load()" />
               }
             </span>
           </div>
@@ -59,9 +59,9 @@ interface Checks { listing: (ScreenCheck & { cleared_by: string | null }) | null
               <span>"{{ q.question }}"@if (q.answer) {<br /><span class="muted">{{ q.answer }}</span>}</span>
               <span class="notice bad"><b>{{ line(q) }}</b>@if (q.verdict === 'flag' && q.note) {. {{ q.note }}}</span>
               <span class="pill-row">
-                <tb-staff-action action="screen" [payload]="{ do: 'clear', checkId: q.id }" [label]="w.fine" tone="soft" [field]="{ name: 'note', placeholder: w.fineWhy }" testid="check-question-fine" (done)="checks.load()" />
-                @if (q.verdict === 'flag') { <tb-staff-action action="screen" [payload]="{ do: 'right', checkId: q.id }" [label]="w.right" tone="soft" [field]="{ name: 'note', placeholder: w.rightWhy }" testid="check-question-right" (done)="checks.load()" /> }
-                <tb-staff-action action="screen" [payload]="{ do: 'again', checkId: q.id }" [label]="w.again" tone="soft" testid="check-question-again" (done)="checks.load()" />
+                <tb-staff-action action="screen" [payload]="{ do: 'clear', checkId: q.id }" [label]="w.fine" tone="soft" [field]="{ name: 'note', placeholder: w.fineWhy }" testid="check-question-fine" says (done)="checks.load()" />
+                @if (q.verdict === 'flag') { <tb-staff-action action="screen" [payload]="{ do: 'right', checkId: q.id }" [label]="w.right" tone="soft" [field]="{ name: 'note', placeholder: w.rightWhy }" testid="check-question-right" says (done)="checks.load()" /> }
+                <tb-staff-action action="screen" [payload]="{ do: 'again', checkId: q.id }" [label]="w.again" tone="soft" testid="check-question-again" says (done)="checks.load()" />
                 <a class="blue" style="font-size:14px" routerLink="/admin/questions" [queryParams]="{ id: q.item }">{{ w.openQuestion }}</a>
               </span>
             </div>

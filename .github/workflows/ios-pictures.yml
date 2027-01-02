@@ -27,6 +27,17 @@ on:
       looks:
         description: Which looks
         default: light dark
+      text:
+        description: With somebody's text this big ("accessibility-extra-large")
+        default: ""
+      strong:
+        description: With Increase Contrast on
+        type: boolean
+        default: false
+      audit:
+        description: No pictures, Apple's own accessibility audit of each screen
+        type: boolean
+        default: false
       mac:
         description: Which of GitHub's Macs, when it's short of one ("macos-26" is another; "macos-15-intel" is there at once, but slow)
         default: macos-latest
@@ -38,14 +49,14 @@ permissions:
 
 # one of each at a time: a phone, an iPad and a window's size can be drawn side by side
 concurrency:
-  group: ios-pictures-${{ github.ref }}-${{ inputs.watch }}-${{ inputs.device }}-${{ inputs.turned }}-${{ inputs.size }}-${{ inputs.mac }}
+  group: ios-pictures-${{ github.ref }}-${{ inputs.watch }}-${{ inputs.device }}-${{ inputs.turned }}-${{ inputs.size }}-${{ inputs.text }}-${{ inputs.strong }}-${{ inputs.audit }}-${{ inputs.mac }}
   cancel-in-progress: true
 
 jobs:
   draw:
     name: Draw the iPhone app's screens
     runs-on: ${{ inputs.mac || 'macos-latest' }}
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -71,6 +82,9 @@ jobs:
           SIZE: ${{ inputs.size }}
           ONLY: ${{ inputs.only }}
           LOOKS: ${{ inputs.looks || 'light dark' }}
+          TEXT: ${{ inputs.text }}
+          STRONG: ${{ inputs.strong && '1' || '' }}
+          AUDIT: ${{ inputs.audit && '1' || '' }}
         run: ios/Pictures/draw.sh
       - name: What stopped the app, if anything did
         if: failure()
@@ -80,6 +94,6 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
-          name: ${{ inputs.watch && 'watch-pictures' || 'iphone-pictures' }}
+          name: ${{ inputs.watch && 'watch-pictures' || inputs.audit && 'iphone-audit' || 'iphone-pictures' }}
           path: ios/build/pictures
           retention-days: 14

@@ -201,7 +201,7 @@ describe('LotPage: a business listing (migration 85)', () => {
   it("its dealer services (migration 107): each one's own page, or asked about in the email to the business", async () => {
     const { f, q } = await page(serviced());
     const box = q('dealer-box-services')!;
-    expect(box.querySelector('b')!.textContent).toBe('Dealer services');
+    expect(box.querySelector('h3,h4,.boxh')!.textContent).toBe('Dealer services');
     expect([...box.querySelectorAll('.dsv-tile b')].map((b) => b.textContent)).toEqual(['Workshop & servicing', 'Trade-ins', 'Finance', 'Warranties']);
     const view = q('service-view-workshop') as HTMLAnchorElement;
     expect([view.getAttribute('href'), view.getAttribute('rel'), view.getAttribute('target')]).toEqual(['https://westsidetrucks.example/service', 'noopener noreferrer nofollow', '_blank']);

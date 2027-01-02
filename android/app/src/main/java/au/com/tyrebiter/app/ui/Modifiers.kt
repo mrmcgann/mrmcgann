@@ -2,6 +2,7 @@ package au.com.tyrebiter.app.ui
 
 import android.view.KeyEvent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -26,6 +27,7 @@ fun Modifier.clickableNoRipple(onClick: () -> Unit): Modifier = composed {
     val focused by touches.collectIsFocusedAsState()
     val hovered by touches.collectIsHoveredAsState()
     then(if (focused || hovered) Modifier.background(C.panel, RoundedCornerShape(6.dp)) else Modifier)
+        .then(if (focused) Modifier.border(2.dp, C.blue, RoundedCornerShape(6.dp)) else Modifier)
         .clickable(interactionSource = touches, indication = null, role = Role.Button, onClick = onClick)
 }
 

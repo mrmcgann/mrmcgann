@@ -225,7 +225,7 @@ export const CONTACT_PAGE = {
       : "Send us a message and we’ll reply within 1 business day.",
   scamLabel: "Scam check:",
   scam: "pay a seller only into the account on your purchase page, in the seller’s name, and top up only to the account on your balance page. Tyrebiter never sends bank details by email, text or phone. If something looks off, call us before you pay.",
-  topics: ["Buying", "Selling", "Your balance", "A listing or a member", "A complaint", "Something else"],
+  topics: ["Buying", "Selling", "Your balance", "A listing or a member", "Accessibility", "A complaint", "Something else"],
   name: "Name",
   email: "Email",
   topic: "Topic",
@@ -233,6 +233,53 @@ export const CONTACT_PAGE = {
   send: "Send message",
   sending: "Sending…",
   sent: "Thanks. We’ll be in touch within 1 business day.",
+};
+
+/**
+ * How everybody can use Tyrebiter (/accessibility): what works, what doesn't as well as it should, how it's checked, and how to tell us. Each line is
+ * something that's so: the robot that goes round the website (tests/access) and both apps' own checks are what the first ones rest on, so change them
+ * together. Sections of [what, more about it].
+ */
+export const ACCESS_PAGE = {
+  title: "Accessibility",
+  description: "Using Tyrebiter with a screen reader, a keyboard, big text or your voice: what works, what doesn’t yet, and how to tell us when something’s in your way.",
+  heading: "Made for everybody.",
+  lede: "However you read, see or press things, you should be able to do everything here. If something’s in your way, tell us: we’ll help you do it another way while we put it right.",
+  sections: [
+    ["On the website", [
+      ["With a keyboard alone", "Everything can be done with Tab, Enter, Space and the arrow keys, and you can always see where you are. Ctrl and K (Command and K on a Mac) goes to the search box from any page, and the first thing you come to on each page takes you past the menus."],
+      ["With a screen reader", "Each page says where you are, every button says what it does and which one it is, and you’re told about what changes: a new bid, an answer, what to fix on a form."],
+      ["Bigger", "Zoom in to four times the size and the page fits itself to your screen."],
+      ["Easier to see", "Words stand out from what’s behind them, and nothing’s said by colour alone. If your device is set to more contrast or less movement, we go by that."],
+      ["With your voice", "Say what’s written on a button to press it."],
+    ]],
+    ["In our apps", [
+      ["Your own settings", "They go by how your device is set: the size of your words, bold words, dark, more contrast and less movement."],
+      ["On iPhone and iPad", "They’re made for VoiceOver, Voice Control, Switch Control and a keyboard."],
+      ["On Android", "They’re made for TalkBack, Voice Access, Switch Access and a keyboard."],
+    ]],
+    ["What doesn’t work as well as it should", [
+      ["Photos", "What’s in a seller’s photos is only described by what the seller has written. If you can’t tell something from that, ask them a question on the listing."],
+      ["Videos", "Sellers’ videos play from YouTube, and many have no captions."],
+      ["360° spins", "You can turn one with the arrow keys, but what it shows isn’t described, except where the seller has marked something on it."],
+      ["Paying by card", "You do that on Stripe’s own page, which we don’t make. A top-up by PayID or bank transfer doesn’t need it."],
+    ]],
+    ["How we check", [
+      ["What we go by", "The Web Content Accessibility Guidelines (WCAG) 2.2, at level AA, as the Australian Human Rights Commission recommends."],
+      ["Every change", "A robot goes round every page the way somebody would who can’t use a mouse, needs things bigger or listens to the page, and a change that gets in their way doesn’t go up. It misses things people don’t, so what you tell us counts for more."],
+    ]],
+  ] as [string, [string, string][]][],
+  tell: "Tell us",
+  tellHow: "Say which page or screen it was, what you were trying to do, and what you use. We’ll reply within 1 business day, help you do it another way in the meantime, and tell you when it’s fixed.",
+  ring: (phone: string) => `Ring ${phone}, Monday to Friday, 8:30 am to 5 pm AEST, through the National Relay Service if that’s easier.`,
+  email: "Email",
+  write: "Send us a message",
+  complain: "If we don’t put it right",
+  complainHow: "You can complain to the Australian Human Rights Commission, which looks into complaints about disability discrimination and doesn’t charge for it. Ring 1300 656 419, or go to",
+  complainAt: "humanrights.gov.au",
+  complainUrl: "https://humanrights.gov.au/complaints",
+  /** what a message from here is about, already chosen on Contact us */
+  topic: "Accessibility",
 };
 
 /** Deleting an account (/delete-account, the page the app stores link to): how, and what stops it (the database's

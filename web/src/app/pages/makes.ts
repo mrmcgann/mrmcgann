@@ -92,6 +92,7 @@ interface Page { make: string | null; model: string | null; live: SearchResult |
             }
           </div>
           @if (live().length) {
+            <h2 class="sr-only">Listings</h2>
             <div class="grid" data-testid="make-lots">@for (l of live(); track l.id) { <tb-lot-card [lot]="l" /><tb-feed-ad [i]="$index" [count]="$count" /> }</div>
           }
           <a class="btn btn-dark" style="align-self:center" [routerLink]="search().path" [queryParams]="search().query">{{ live().length ? w.searchAll(name) : w.searchSave(name) }}</a>

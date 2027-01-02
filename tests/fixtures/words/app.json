@@ -12326,6 +12326,10 @@
         "a": "Yes, on an iPhone, an iPad or an Apple Watch. Once your device is unlocked, say “How are my Tyrebiter bids”, “What's closing soon on Tyrebiter” or “How are my Tyrebiter listings”, and Siri tells you. On an iPhone or iPad you can also say “Search Tyrebiter”, “Start a Tyrebiter listing” or “Open a saved search on Tyrebiter” to go straight there. They're all in Apple's Shortcuts app too. Siri never bids, buys or answers an offer for you. On an Android device, hold the Tyrebiter icon for shortcuts to search, your watchlist, your listings and starting a new one."
       },
       {
+        "q": "Can I use Tyrebiter with a screen reader, a keyboard or big text?",
+        "a": "Yes, on the website and in both apps, and with your voice or a switch too. tyrebiter.com.au/accessibility says what works, what doesn't work as well as it should yet, and how to tell us when something's in your way. We'll help you do it another way while we put it right."
+      },
+      {
         "q": "How does feedback work?",
         "a": "After a sale, the buyer and the seller can each leave the other feedback once: positive, neutral or negative, with a few words about the trade. It shows on their profile and beside their listings. You can change yours for 30 days, and leave it up to 60 days after the sale. The person it's about can reply once. Selling as a business, your feedback and your replies can't say buyers have no refunds, returns, warranty or guarantees, or that it's sold as is: their rights under the Australian Consumer Law apply whatever you write. \"No refunds for change of mind\" is fine."
       },
@@ -12546,6 +12550,14 @@
         "a": "Pay only in a way the listing offers, into the account on your purchase page, in the seller's name (for an asking-price listing, the way you agree with the seller, once you've seen it). Tyrebiter never sends bank details by email or text and never asks you to pay anyone else. Never pay a deposit to hold something you haven't seen. Sellers: never hand over or send anything until the money is in your account, and never refund an overpayment."
       },
       {
+        "q": "Why does a message say it reads like a known scam?",
+        "a": "When somebody writes to you on Tyrebiter (a question, an email about your listing, live chat or a dispute report), we look for the things scammers say again and again: a PayID that has to be upgraded, money paid by mistake that you should send on, a courier who wants paying first, a code that's just come to your phone, a link to be paid, or a chat on WhatsApp instead. When a message reads like one, there's a warning under it that says what to do. Only you see it: whoever wrote the message isn't told, and nothing's stopped. It goes by the words alone, so it can be wrong. If it is, press It's fine, and we won't say the same about that person's messages again. If it isn't, press Report it, and our team looks at who wrote it. A message with no warning can still be a scam, so if something feels wrong, stop and ask us first."
+      },
+      {
+        "q": "I've sent money to somebody I think was a scammer, or told them a code. What do I do?",
+        "a": "Ring your bank straight away, on the number on your card or its own website, and ask it to stop the payment: the sooner you ring, the more chance there is. Don't send any more, and stop writing to them. If you told somebody a code or your password, change your password now. If they have your licence, passport or bank details, IDCARE helps for free: 1800 595 160, Monday to Friday, 8 am to 5 pm. Then tell us who it was, with Report it under their message or from Contact us, so that our team can look at their account. Report it to Scamwatch too (scamwatch.gov.au): that's how others are warned. And be careful of anybody who offers to get your money back for a fee. That's often the same people again."
+      },
+      {
         "q": "The seller's bank account changed after I bought something. What do I do?",
         "a": "Before you pay, ring the seller on a number you've already spoken to them on, and read the account on your purchase page back to them. We tell you when it changes, and your purchase page says which day they gave it to us, because it's the first thing someone who'd got into a seller's account would change. If it doesn't match, or you can't reach them, don't pay: contact us. If we tell you an account's been put back and you've already paid the other one, ring your bank straight away and ask them to stop the payment, then contact us."
       },
@@ -12600,8 +12612,8 @@
           43,
           44,
           69,
-          121,
-          132
+          122,
+          133
         ]
       },
       {
@@ -12618,8 +12630,8 @@
           43,
           44,
           69,
-          121,
-          132
+          122,
+          133
         ]
       },
       {
@@ -12670,8 +12682,8 @@
           50,
           51,
           74,
-          93,
-          118
+          94,
+          119
         ]
       },
       {
@@ -12683,7 +12695,7 @@
         "hits": [
           43,
           52,
-          98
+          99
         ]
       },
       {
@@ -12706,8 +12718,8 @@
         ],
         "hits": [
           0,
-          121,
-          124
+          122,
+          125
         ]
       },
       {
@@ -12724,10 +12736,10 @@
           62,
           75,
           85,
-          93,
           94,
           95,
-          96
+          96,
+          97
         ]
       },
       {
@@ -12738,7 +12750,7 @@
         ],
         "hits": [
           57,
-          90
+          91
         ]
       },
       {
@@ -98061,6 +98073,67 @@
       "label": "  Alloy   wheels ",
       "note": "New in May",
       "out": null
+    }
+  ],
+  "scamLines": [
+    {
+      "signs": [
+        "payid"
+      ],
+      "out": [
+        "PayID is free, and it never needs an upgrade or a business account. Nobody has to send anything extra for you to be paid. If the money isn't in your own bank's app, it hasn't been sent."
+      ]
+    },
+    {
+      "signs": [
+        "elsewhere",
+        "payid",
+        "code"
+      ],
+      "out": [
+        "PayID is free, and it never needs an upgrade or a business account. Nobody has to send anything extra for you to be paid. If the money isn't in your own bank's app, it hasn't been sent.",
+        "Never tell anybody a code that's been sent to you: it opens one of your own accounts. Nobody needs it to check you're real."
+      ]
+    },
+    {
+      "signs": [
+        "deposit",
+        "weather"
+      ],
+      "out": [
+        "Don't pay anything for it until you've seen it, or somebody you trust has. A good seller will wait."
+      ]
+    },
+    {
+      "signs": [
+        "weather"
+      ],
+      "out": []
+    },
+    {
+      "signs": [],
+      "out": []
+    },
+    {
+      "signs": [
+        "elsewhere",
+        "unseen",
+        "deposit",
+        "held",
+        "details",
+        "giftcard",
+        "paidmail",
+        "courier",
+        "overpaid",
+        "us",
+        "link",
+        "code",
+        "payid"
+      ],
+      "out": [
+        "PayID is free, and it never needs an upgrade or a business account. Nobody has to send anything extra for you to be paid. If the money isn't in your own bank's app, it hasn't been sent.",
+        "Never tell anybody a code that's been sent to you: it opens one of your own accounts. Nobody needs it to check you're real."
+      ]
     }
   ],
   "chatClean": [

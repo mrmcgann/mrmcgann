@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -68,7 +69,6 @@ import au.com.tyrebiter.app.data.PlanPay
 import au.com.tyrebiter.app.data.Relisted
 import au.com.tyrebiter.app.data.Plans
 import au.com.tyrebiter.app.data.SellLines
-import au.com.tyrebiter.app.data.SellerBackground
 import au.com.tyrebiter.app.data.SellerOffer
 import au.com.tyrebiter.app.data.SellerQuestion
 import au.com.tyrebiter.app.data.SellerSale
@@ -352,8 +352,8 @@ private fun MyListingRow(l: MyListing, shared: Shared, open: () -> Unit) {
     ) {
         MyListingThumb(l, shared, Modifier.size(width = 96.dp, height = 72.dp).clip(RoundedCornerShape(14.dp)))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(title(l, shared), style = T.strong, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(priceLine(l, w.words, shared.words.buy), style = T.small, maxLines = 2)
+            Text(title(l, shared), style = T.strong, maxLines = lines(2), overflow = TextOverflow.Ellipsis)
+            Text(priceLine(l, w.words, shared.words.buy), style = T.small, maxLines = lines(2))
             Tag(st.label, statusColour(st.colour))
         }
         Glyph(Ico.Chevron, size = 16.dp, color = C.muted)
@@ -400,6 +400,7 @@ fun SellerQuestionsBox(questions: List<SellerQuestion>, showListing: Boolean, sh
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(listOfNotNull(q.title.takeIf { showListing }, MineLines.asked(MineLines.askedDay(q.at))).joinToString(" · "), style = T.small)
                 Text(q.question, style = T.strong)
+                q.warning?.let { ScamWarning(it) }
                 WriteBox(typed, { text[q.id] = it.take(2000) }, w["placeholder"], placeholder = w["placeholder"])
                 errors[q.id]?.let { Notice(it) }
                 PillButton(if (busy == q.id) w["sending"] else w["answer"], {
@@ -614,7 +615,7 @@ fun MyListingContent(
                 PillButton(words[if (l.feePaid) "checkAndList" else "finish"], { nav.push(Route.ListItem(l.id)) }, Modifier.fillMaxWidth())
                 if (!l.feePaid) {
                     if (deleting) {
-                        Text(words["deleteAsk"], style = T.body)
+                        Asked(words["deleteAsk"], style = T.body)
                         PillButton(if (busy) words["deleting"] else words["deleteYes"], {
                             act(null, after = { nav.back() }) { actions.delete(l.id) }
                         }, Modifier.fillMaxWidth(), kind = ButtonKind.Danger, enabled = !busy)
@@ -649,7 +650,7 @@ fun MyListingContent(
                     val reason = ending
                     if (reason != null) {
                         NextBox(C.panel) {
-                            Text(if (reason == "sold") words["soldAsk"] else if (l.asking || l.buyOnly) words["takeDownAsk"] else words["takeDownAuction"], style = T.body)
+                            Asked(if (reason == "sold") words["soldAsk"] else if (l.asking || l.buyOnly) words["takeDownAsk"] else words["takeDownAuction"], style = T.body)
                             PillButton(if (busy) "…" else if (reason == "sold") words["soldIt"] else words["takeDown"], {
                                 act(MineLines.takenDown(reason == "sold"), after = { ending = null }) { actions.end(l.id, reason) }
                             }, Modifier.fillMaxWidth(), enabled = !busy)
@@ -780,14 +781,14 @@ private fun Facts(l: MyListing, words: WordSet, buy: BuyWords) {
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         rows.chunked(2).forEach { pair ->
-            EqualRow(across = 2) {
+            EqualRow(across = 2, always = true) {
                 pair.forEach { (k, v) ->
                     Filled(
                         C.panel, Modifier.heightIn(min = 58.dp).semantics(mergeDescendants = true) {},
                         round = 16.dp, pad = PaddingValues(12.dp), gap = 2.dp,
                     ) {
                         Text(k, style = T.small)
-                        Text(v, style = T.price, maxLines = 2)
+                        Text(v, style = T.price, maxLines = lines(2))
                     }
                 }
             }
@@ -799,14 +800,14 @@ private fun Facts(l: MyListing, words: WordSet, buy: BuyWords) {
 @Composable
 private fun Decide(amount: Double, offer: SellerOffer?, asking: Decision?, busy: Boolean, w: MineWords, ask: (Decision?) -> Unit, yes: (Decision) -> Unit) {
     val kind = if (offer == null) "referral" else "offer"
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         PillButton(MineLines.accept(amount, offer == null), { ask(Decision("accept_$kind", offer?.id, MineLines.acceptAsk(amount))) }, height = 44.dp)
         PillButton(w.decide["decline"], { ask(Decision("decline_$kind", offer?.id, MineLines.declineAsk(amount))) }, kind = ButtonKind.White, height = 44.dp)
     }
     if (asking != null && asking.offerId == offer?.id) {
         Filled(C.card, Modifier.fillMaxWidth(), round = 14.dp, pad = PaddingValues(12.dp), gap = 8.dp) {
-            Text(asking.text, style = T.body)
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Asked(asking.text, style = T.body)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 PillButton(if (busy) "…" else w.decide["yes"], { yes(asking) }, enabled = !busy, height = 44.dp)
                 PillButton(w.decide["no"], { ask(null) }, kind = ButtonKind.White, height = 44.dp)
             }
@@ -1165,8 +1166,8 @@ private fun ReserveBox(l: MyListing, shared: Shared, actions: MineActions) {
         PillButton(w["remove"], { ask = null to w["removeAsk"] }, Modifier.fillMaxWidth(), kind = ButtonKind.White)
         ask?.let { (to, text) ->
             Filled(C.card, Modifier.fillMaxWidth(), round = 14.dp, pad = PaddingValues(12.dp), gap = 8.dp) {
-                Text(text, style = T.body)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Asked(text, style = T.body)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     PillButton(if (busy) "…" else mine.decide["yes"], { change(to) }, enabled = !busy, height = 44.dp)
                     PillButton(mine.decide["no"], { ask = null }, kind = ButtonKind.White, height = 44.dp)
                 }

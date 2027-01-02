@@ -39,12 +39,12 @@ struct PayBox: View {
         let check = app.words.balance?.check ?? []
         VStack(alignment: .leading, spacing: 10) {
             ForEach(rows) { r in
-                HStack(spacing: 10) {
+                Ends {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(r.k).font(Txt.small).foregroundStyle(Palette.muted)
                         Text(r.v).font(r.highlight ? Txt.jakarta("ExtraBold", 20, .title3) : Txt.strong).foregroundStyle(Palette.ink).textSelection(.enabled)
                     }
-                    Spacer(minLength: 8)
+                } second: {
                     CopyButton(value: r.copy, label: r.k)
                 }
                 .padding(12)
@@ -127,7 +127,7 @@ struct TopUpBox: View {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Send \(Words.moneyAuto(w.total)) with the reference \(w.reference).").font(Txt.strong).foregroundStyle(Palette.ink)
                     PayBox(amount: w.total, reference: w.reference, bank: bank, note: app.words.balance?.arrives)
-                    Button("Top up a different way") { waiting = nil }.font(Txt.strong).foregroundStyle(Palette.blue)
+                    Button("Top up a different way") { waiting = nil }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                 }
             } else {
                 form
@@ -171,9 +171,9 @@ struct TopUpBox: View {
     }
 
     private func sumRow(_ k: String, _ v: String, strong: Bool = false) -> some View {
-        HStack {
+        Ends(under: 0) {
             Text(k).font(strong ? Txt.strong : Txt.muted).foregroundStyle(strong ? Palette.ink : Palette.muted)
-            Spacer()
+        } second: {
             Text(v).font(strong ? Txt.price : Txt.strong).foregroundStyle(Palette.ink)
         }
     }
@@ -225,7 +225,7 @@ extension TopUpBox {
                     NavigationLink(value: Route.savedCards) {
                         Text((saved.isEmpty ? cw.payWord("save") : cw.payWord("manage")) + " ›").font(Txt.strong).foregroundStyle(Palette.blue)
                     }
-                    .buttonStyle(PressStyle())
+                    .buttonStyle(LinkStyle())
                 }
             }
         }
@@ -447,7 +447,7 @@ struct BalanceView: View {
                 .padding(24)
                 .filled(Palette.night, radius: Metrics.card)
                 VStack(alignment: .leading, spacing: 10) {
-                    Text(authed ? "You're authenticated." : "Get authenticated to").font(Txt.title).foregroundStyle(Palette.ink)
+                    WholeWords(authed ? "You're authenticated." : "Get authenticated to", .title).foregroundStyle(Palette.ink)
                     Unlocks()
                     if !authed { Text("\(rules.authenticateLine) \(app.words.authFree)").font(Txt.small).foregroundStyle(Palette.muted) }
                 }
@@ -465,7 +465,7 @@ struct BalanceView: View {
                     section("\(w.word("manage")).") {
                         Text(AutoPayLines.balanceLine(b.autopay, words: w)).font(Txt.muted).foregroundStyle(Palette.muted)
                         Button("\(b.autopay?.on == true ? w.word("onWebsite") : w.word("setUp")) ›") { openURL(app.web("/account/autopay")) }
-                            .font(Txt.strong).foregroundStyle(Palette.blue)
+                            .font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                             .accessibilityHint(w.word("onWebsite"))
                     }
                 }
@@ -477,7 +477,7 @@ struct BalanceView: View {
                                     .font(Txt.strong).foregroundStyle(Palette.ink)
                                 PayBox(amount: p.total, reference: p.reference, bank: bank)
                                 Button("Cancel this top-up") { Task { await post { try await app.api.cancelTopUp(p.id) } } }
-                                    .font(Txt.strong).foregroundStyle(Palette.blue).disabled(busy)
+                                    .font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle()).disabled(busy)
                             }
                         }
                     }
@@ -488,13 +488,13 @@ struct BalanceView: View {
                     } else {
                         VStack(spacing: 0) {
                             ForEach(b.entries) { e in
-                                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                                Ends(.firstTextBaseline) {
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(app.words.balance?.entries[e.kind] ?? e.kind).font(Txt.strong).foregroundStyle(Palette.ink)
                                         Text([Words.day(e.at), e.note].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
                                             .font(Txt.small).foregroundStyle(Palette.muted)
                                     }
-                                    Spacer()
+                                } second: {
                                     Text(e.amount < 0 ? signed(e.amount) : "+" + Words.moneyAuto(e.amount)).font(Txt.strong)
                                         .foregroundStyle(e.amount < 0 ? Palette.badInk : Palette.okInk)
                                 }
@@ -514,7 +514,7 @@ struct BalanceView: View {
                                 Text(line).font(Txt.small).foregroundStyle(Palette.ink)
                             }
                             Button("Cancel it") { Task { await post { try await app.api.cancelWithdrawal(o.id) } } }
-                                .font(Txt.strong).foregroundStyle(Palette.blue).disabled(busy)
+                                .font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle()).disabled(busy)
                         }
                     } else if b.balance >= rules.leastWithdrawal {
                         withdrawForm(b, rules)
@@ -522,12 +522,12 @@ struct BalanceView: View {
                         Text("You can withdraw once your balance is \(Words.moneyAuto(rules.leastWithdrawal)) or more.").font(Txt.muted).foregroundStyle(Palette.muted)
                     }
                     ForEach(b.withdrawals.filter { $0.status != "requested" }) { x in
-                        HStack {
+                        Ends {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(x.status == "paid" ? "Paid to your bank" : "Cancelled").font(Txt.strong).foregroundStyle(Palette.ink)
                                 Text("\(Words.day(x.paidAt ?? x.at)) · account \(x.account)").font(Txt.small).foregroundStyle(Palette.muted)
                             }
-                            Spacer()
+                        } second: {
                             Text(Words.moneyAuto(x.payout)).font(Txt.strong).foregroundStyle(Palette.ink)
                         }
                     }
@@ -536,7 +536,7 @@ struct BalanceView: View {
                 if !model.refunds.isEmpty { RefundsList(refunds: model.refunds) }
                 section("GST receipts.") {
                     Text(app.words.balance?.gstLine ?? "").font(Txt.muted).foregroundStyle(Palette.muted)
-                    Button("See them on the website ›") { openURL(app.web("/account/balance")) }.font(Txt.strong).foregroundStyle(Palette.blue)
+                    Button("See them on the website ›") { openURL(app.web("/account/balance")) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                 }
             }
             .padding(.horizontal, Metrics.gutter)
@@ -550,7 +550,7 @@ struct BalanceView: View {
         return VStack(alignment: .leading, spacing: 12) {
             FieldBox(label: "Amount", text: $wAmount, kind: .decimal, placeholder: "Up to \(Words.moneyAuto(b.balance))")
             FieldBox(label: "Name on the account", text: $wName, kind: .name)
-            HStack(alignment: .top, spacing: 12) {
+            Beside(.top, gap: 12, under: 14) {
                 FieldBox(label: "BSB", text: $wBsb, kind: .number, placeholder: "000-000")
                 FieldBox(label: "Account number", text: $wAccount, kind: .number)
             }
@@ -572,7 +572,7 @@ struct BalanceView: View {
 
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(title).font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(title, .d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             content()
         }
     }

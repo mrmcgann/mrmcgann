@@ -64,7 +64,7 @@ struct MemberProfileView: View {
             TwoColumns(window, spacing: 22) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Member").font(Txt.eyebrow).foregroundStyle(Palette.grapeInk)
-                    Text(m.name).font(Txt.d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                    WholeWords(m.name, .d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                     let since = Words.sinceLine(m.since)
                     let facts = [since.isEmpty ? nil : since, m.business ? app.words.account?.membership?["label"] : nil, m.idVerified ? "ID verified" : nil,
                                  m.mobileVerified ? "Mobile verified" : nil].compactMap { $0 }
@@ -78,17 +78,15 @@ struct MemberProfileView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 22) {
                     VStack(alignment: .leading, spacing: 12) {
-                        Text(Words.feedbackLine(m.summary)).font(Txt.h).foregroundStyle(Palette.ink)
+                        WholeWords(Words.feedbackLine(m.summary), .h).foregroundStyle(Palette.ink)
                         FlowLayout(spacing: 8) {
                             ForEach(words?.ratings ?? [], id: \.key) { r in
                                 TagView(label: "\(r.label) \(count(m.summary, r.key))", colour: Palette.tone(r.tone), ink: Palette.onTone(r.tone))
                             }
                         }
-                        (Text("Feedback is left by the other person after a sale on Tyrebiter, and anyone can reply once. ")
-                            + Text("How feedback works").foregroundColor(Palette.blue))
+                        Text("Feedback is left by the other person after a sale on Tyrebiter, and anyone can reply once.")
                             .font(Txt.small).foregroundStyle(Palette.muted)
-                            .onTapGesture { nav.go(.help(anchor: "h-feedback")) }
-                            .accessibilityAddTraits(.isLink)
+                        Button("How feedback works") { nav.go(.help(anchor: "h-feedback")) }.font(Txt.label).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(20)
@@ -98,7 +96,7 @@ struct MemberProfileView: View {
                             Text(model.page > 1 ? "No feedback on this page." : "No feedback yet.").font(Txt.strong).foregroundStyle(Palette.ink)
                         }
                         ForEach(m.feedback) { f in row(f, m.name) }
-                        HStack(spacing: 10) {
+                        Beside {
                             if model.page > 1 { PillButton(title: "Newer", kind: .soft, height: 44) { model.page -= 1 } }
                             if m.feedback.count == 20 { PillButton(title: "Older", kind: .soft, height: 44) { model.page += 1 } }
                         }
@@ -107,7 +105,7 @@ struct MemberProfileView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 14) {
                     if !m.lots.isEmpty {
-                        Text("Selling now.").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                        WholeWords("Selling now.", .d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                         CardGrid(rows: window.side ? 26 : 14) {
                             ForEach(m.lots) { lot in
                                 NavigationLink(value: Route.listing(id: lot.id)) { LotCardView(lot: lot, brand: false) }
@@ -138,7 +136,7 @@ struct MemberProfileView: View {
         let from = f.fromRole == "buyer" ? "their buyer" : "their seller"
         let parts = ["From \(from) \(f.fromName ?? "")", f.lotTitle, Words.dateLong(f.createdAt)].compactMap { $0 }
         return VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Beside(.firstTextBaseline, gap: 8) {
                 TagView(label: r?.label ?? f.rating, colour: Palette.tone(tone), ink: Palette.onTone(tone))
                 Text(f.comment).font(Txt.body).foregroundStyle(Palette.ink)
             }

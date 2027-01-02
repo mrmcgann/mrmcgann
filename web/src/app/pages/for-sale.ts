@@ -50,6 +50,7 @@ interface Page { cat: CategoryKey; state: string | null; live: SearchResult | nu
           @if (live().length) {
             <!-- in the default order, which sellers can pay to be higher in (register section 119) -->
             <p class="muted" style="margin:0;font-size:14px" data-testid="paid-order">{{ filterWords.paid }} <a class="blue" style="font-weight:700" routerLink="/help" fragment="h-buying">{{ filterWords.paidHow }} ›</a></p>
+            <h2 class="sr-only">Listings</h2>
             <div class="grid" data-testid="forsale-lots">@for (l of live(); track l.id) { <tb-lot-card [lot]="l" /><tb-feed-ad [i]="$index" [count]="$count" [ctx]="adCtx()" /> }</div>
           }
           <a class="btn btn-dark" style="align-self:center" [routerLink]="search().path" [queryParams]="search().query">{{ live().length ? words.searchAll(c.label.toLowerCase()) : words.searchSave }}</a>

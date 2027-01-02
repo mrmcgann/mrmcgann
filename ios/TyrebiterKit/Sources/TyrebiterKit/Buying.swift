@@ -661,11 +661,13 @@ public struct PurchaseDetail: Decodable, Sendable, Hashable {
     public var problem: FellThroughView?
     /// A vehicle's background check, with its whole VIN (migration 157: sale_background()); nil for anything else.
     public var background: SaleBackground?
+    /// The seller's note about the shipping reads like a known scam (migration 186).
+    public var noteWarning: MessageWarning?
     /// The courier either of them has booked for it, and whether the buyer can send one ("book": migration 162).
     public var courier: CourierBooking?
     public var courierCan: String?
 
-    enum CodingKeys: String, CodingKey { case purchase, lot, contacts, feedback, problem, background }
+    enum CodingKeys: String, CodingKey { case purchase, lot, contacts, feedback, problem, background, noteWarning = "note_warning" }
     enum LotKeys: String, CodingKey { case title, category, gstStatus = "gst_status" }
     enum ContactKeys: String, CodingKey {
         case seller, pay, arrange, pickup, delivery, shipping, total, choices, combine
@@ -712,6 +714,7 @@ public struct PurchaseDetail: Decodable, Sendable, Hashable {
         disputeUntil = k?.maybe(.disputeUntil)
         problem = c.maybe(.problem)
         background = c.maybe(.background)
+        noteWarning = c.maybe(.noteWarning)
         courier = k?.maybe(.courier)
         courierCan = k?.maybe(.courierCan)
     }

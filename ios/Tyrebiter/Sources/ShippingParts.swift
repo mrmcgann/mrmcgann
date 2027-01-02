@@ -65,7 +65,7 @@ struct ShippingParts<Each: View>: View {
         ForEach(rows.indices, id: \.self) { i in
             if let each {
                 VStack(alignment: .leading, spacing: 12) {
-                    HStack(alignment: .bottom, spacing: 10) { cost(i) }
+                    Beside(.bottom, under: 12) { cost(i) }
                     each(i)
                     remove(i)
                 }
@@ -73,7 +73,7 @@ struct ShippingParts<Each: View>: View {
                 .filled(Palette.panel, radius: 22)
             } else {
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack(alignment: .bottom, spacing: 8) {
+                    Beside(.bottom, gap: 8) {
                         cost(i)
                         cross(i)
                     }
@@ -84,7 +84,7 @@ struct ShippingParts<Each: View>: View {
         }
         if each != nil { note(tw?["destLead"] ?? "") }
         if rows.count < (w?.shipMax ?? 10) {
-            Button(list["addShip"], action: change.add).font(Txt.strong).foregroundStyle(Palette.blue)
+            Button(list["addShip"], action: change.add).font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
         }
         note(list["shipHint"])
         if let courier { CourierEstimateBox(ask: courier) }
@@ -102,11 +102,11 @@ struct ShippingParts<Each: View>: View {
     private func cost(_ i: Int) -> some View {
         let row = change.row(i)
         FieldBox(label: tw?["where"] ?? "", text: row.label, placeholder: list["shipWhere"])
-        FieldBox(label: "\(tw?["cost"] ?? "") ($)", text: row.cost, kind: .decimal).frame(width: 96)
+        FieldBox(label: "\(tw?["cost"] ?? "") ($)", text: row.cost, kind: .decimal).wide(96)
     }
 
     private func remove(_ i: Int) -> some View {
-        Button(list["remove"]) { change.remove(i) }.font(Txt.strong).foregroundStyle(Palette.badInk)
+        Button(list["remove"]) { change.remove(i) }.font(Txt.strong).foregroundStyle(Palette.badInk).buttonStyle(LinkStyle())
     }
 
     /// The same at the end of a listing's own line, as a cross: the word left "Courier Australia-wide" too little room.

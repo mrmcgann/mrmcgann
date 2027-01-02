@@ -125,9 +125,9 @@ fun FinanceOfferPanel(offer: FinanceOfferView, ask: (() -> Unit)? = null) {
 @Composable
 private fun SumLine(r: OfferRow) {
     Column {
-        Row(Modifier.fillMaxWidth().padding(vertical = 9.dp).semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(r.label, style = T.muted, modifier = Modifier.weight(2f))
-            Text(r.value, style = T.strong.copy(fontSize = 15.sp), modifier = Modifier.weight(3f))
+        Beside(Modifier.fillMaxWidth().padding(vertical = 9.dp).semantics(mergeDescendants = true) {}, gap = 12.dp, align = Alignment.Top, under = 2.dp) {
+            Text(r.label, style = T.muted, modifier = Modifier.share(2f))
+            Text(r.value, style = T.strong.copy(fontSize = 15.sp), modifier = Modifier.share(3f))
         }
         HorizontalDivider(color = C.line)
     }

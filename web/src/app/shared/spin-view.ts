@@ -33,11 +33,11 @@ export type SpinTap = { frame: number; x: number; y: number };
     .sv-tag{position:absolute;left:12px;top:12px;height:30px;padding:0 11px;border-radius:15px;background:var(--ink);color:#FFFFFF;font-size:13px;font-weight:800;display:flex;align-items:center;gap:6px}
     .sv-hint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);height:34px;padding:0 14px;border-radius:17px;background:rgba(255,255,255,.92);color:var(--ink);font-size:14px;font-weight:700;display:flex;align-items:center;white-space:nowrap}
     .sv-bar{position:absolute;left:12px;right:12px;bottom:12px;height:6px;border-radius:3px;background:rgba(255,255,255,.7);overflow:hidden}
-    .sv-bar i{display:block;height:100%;background:var(--blue)}
+    .sv-bar i{display:block;height:100%;background:var(--blue-fill)}
     .sv-play{position:absolute;right:12px;top:12px;height:34px;padding:0 14px;border-radius:17px;border:0;background:#FFFFFF;color:var(--ink);font-size:14px;font-weight:700}
     .sv-fail{position:absolute;inset:0;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;background:rgba(255,255,255,.9)}
     .sv-dots{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:inherit}
-    .sv-dot{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;padding:0;border:3px solid #FFFFFF;border-radius:50%;background:var(--blue);color:#FFFFFF;font:800 13px/24px inherit;
+    .sv-dot{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;padding:0;border:3px solid #FFFFFF;border-radius:50%;background:var(--blue-fill);color:#FFFFFF;font:800 13px/24px inherit;
       text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.35);pointer-events:auto;cursor:pointer}
     .sv-dot.damage{background:var(--urgent)}
     .sv-dot.draft{background:#FFFFFF;color:var(--ink);border-color:var(--ink);pointer-events:none}

@@ -34,6 +34,7 @@ struct SavedCount: View {
 /// each opening newest first with the new ones marked.
 struct SavedSearchesRow: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.appWindow) private var window
     let items: [SavedSearch]
 
     var body: some View {
@@ -45,16 +46,17 @@ struct SavedSearchesRow: View {
                 NavigationLink(value: Route.savedSearches) {
                     Text((w?["all"] ?? "") + " ›").font(Txt.strong).foregroundStyle(Palette.blue)
                 }
+                .buttonStyle(LinkStyle())
             }
             .padding(.horizontal, Metrics.gutter)
             Shelf(w?.first(items) ?? [], gap: 10, each: 232, arrows: 36) { s in
                 NavigationLink(value: Route.results(query: s.openQuery, title: s.label)) {
                     VStack(alignment: .leading, spacing: 10) {
-                        Text(s.label).font(Txt.strong).foregroundStyle(Palette.ink).lineLimit(3).multilineTextAlignment(.leading)
+                        WholeWords(s.label, .strong).foregroundStyle(Palette.ink).lines(3).multilineTextAlignment(.leading)
                         Spacer(minLength: 0)
                         SavedCount(count: s.newCount)
                     }
-                    .frame(width: 200, alignment: .leading)
+                    .frame(width: window.card(232) - 32, alignment: .leading)
                     .frame(minHeight: 84, maxHeight: .infinity, alignment: .topLeading)
                     .padding(16)
                     .filled(Palette.panel, radius: 20)
@@ -82,7 +84,7 @@ struct SavedSearchList: View {
                 ForEach(list) { s in
                     HStack(spacing: 12) {
                         NavigationLink(value: Route.results(query: s.openQuery, title: s.label)) {
-                            HStack(spacing: 12) {
+                            Beside(gap: 12, under: 6) {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(s.label).font(Txt.strong).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
                                     Text("Saved \(Words.day(s.createdAt))").font(Txt.small).foregroundStyle(Palette.muted)
@@ -118,7 +120,7 @@ struct SavedSearchesView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Text("Saved searches.").font(Txt.d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                WholeWords("Saved searches.", .d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                 if let error { NoticeBox(text: error) }
                 if let items {
                     SavedSearchList(list: items) { s in Task { await delete(s) } }
@@ -174,6 +176,7 @@ struct SavedNoteBox: View {
             NavigationLink(value: Route.savedSearches) {
                 Text((w?["all"] ?? "") + " ›").font(Txt.strong).foregroundStyle(Palette.blue)
             }
+            .buttonStyle(LinkStyle())
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)

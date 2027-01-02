@@ -56,7 +56,7 @@ struct DealerBox: View {
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(store.name).font(Txt.strong).foregroundStyle(ink)
-                    if let tagline = store.tagline, !tagline.isEmpty { Text(tagline).font(Txt.small).foregroundStyle(ink.opacity(0.9)) }
+                    if let tagline = store.tagline, !tagline.isEmpty { Text(tagline).font(Txt.small).foregroundStyle(ink) }
                 }
                 Spacer(minLength: 0)
             }
@@ -82,10 +82,10 @@ struct DealerBox: View {
                 NavigationLink(value: Route.store(slug: store.slug, cat: nil, q: nil)) {
                     Text(lot["dealerOther"]).font(Txt.strong).foregroundStyle(Palette.blue)
                 }
-                .buttonStyle(PressStyle())
+                .buttonStyle(LinkStyle())
                 if site.hasPrefix("https://"), let url = URL(string: site) {
                     Button { openURL(url) } label: { Text(lot["website"]).font(Txt.strong).foregroundStyle(Palette.blue) }
-                        .buttonStyle(PressStyle())
+                        .buttonStyle(LinkStyle())
                 }
             }
             .padding(16)
@@ -128,12 +128,12 @@ struct StoresView: View {
                     Button { openURL(app.web("/account/store")) } label: {
                         Text(w?.list["open"] ?? "").font(Txt.strong).foregroundStyle(Palette.blue)
                     }
-                    .buttonStyle(PressStyle())
+                    .buttonStyle(LinkStyle())
                     // the dealer directory (migration 110), on the website: every store on show by state and suburb
                     Button { openURL(app.web("/dealers")) } label: {
                         Text(w?.list["directory"] ?? "").font(Txt.strong).foregroundStyle(Palette.blue)
                     }
-                    .buttonStyle(PressStyle())
+                    .buttonStyle(LinkStyle())
                 }
                 switch model.state {
                 case .loading:
@@ -173,9 +173,9 @@ struct StoresView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                     .accessibilityHidden(true)
             }
-            Text(s.name).font(Txt.h).foregroundStyle(ink)
-            if let tagline = s.tagline, !tagline.isEmpty { Text(tagline).font(Txt.body).foregroundStyle(ink.opacity(0.9)) }
-            if !place.isEmpty { Text(place).font(Txt.small).foregroundStyle(ink.opacity(0.8)) }
+            WholeWords(s.name, .h).foregroundStyle(ink)
+            if let tagline = s.tagline, !tagline.isEmpty { Text(tagline).font(Txt.body).foregroundStyle(ink) }
+            if !place.isEmpty { Text(place).font(Txt.small).foregroundStyle(ink) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(20)
@@ -209,6 +209,7 @@ final class StoreModel {
 /// open." when it isn't on show.
 struct StoreView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.bigWords) private var big
     @Environment(Navigator.self) private var nav
     @Environment(\.openURL) private var openURL
     @Environment(\.appWindow) private var window
@@ -303,16 +304,16 @@ struct StoreView: View {
             Picture(url: s.bannerURL, colour: storeFill(s.colour)).frame(height: 140).frame(maxWidth: .infinity)
                 .padding(.horizontal, -window.margin(.full))
                 .accessibilityHidden(true)
-            HStack(spacing: 16) {
+            Beside(gap: 16, under: 12) {
                 if s.logoURL != nil {
                     Picture(url: s.logoURL, colour: .white).frame(width: 72, height: 72)
                         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                         .accessibilityLabel(s.name + " logo")
                 }
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(s.name).font(Txt.d3).tracking(-1).foregroundStyle(ink).accessibilityAddTraits(.isHeader)
+                    WholeWords(s.name, .d3).tracking(-1).foregroundStyle(ink).accessibilityAddTraits(.isHeader)
                     if !tagline.isEmpty { Text(tagline).font(Txt.strong).foregroundStyle(ink) }
-                    if !meta.isEmpty { Text(meta).font(Txt.small).foregroundStyle(ink.opacity(0.85)) }
+                    if !meta.isEmpty { Text(meta).font(Txt.small).foregroundStyle(ink) }
                 }
                 Spacer(minLength: 0)
             }
@@ -353,24 +354,24 @@ struct StoreView: View {
                 Text(address).font(Txt.body).foregroundStyle(Palette.ink).textSelection(.enabled)
             }
             if !phone.isEmpty {
-                HStack(spacing: 4) {
+                Beside(gap: 4, under: 0) {
                     Text(w?["phone"] ?? "").font(Txt.body).foregroundStyle(Palette.ink)
                     Button { call(phone) } label: { Text(phone).font(Txt.strong).foregroundStyle(Palette.blue) }
-                        .buttonStyle(PressStyle())
+                        .buttonStyle(LinkStyle())
                 }
             }
             if let url = URL(string: site), !site.isEmpty {
                 Button { openURL(url) } label: { Text(siteLabel).font(Txt.strong).foregroundStyle(Palette.blue) }
-                    .buttonStyle(PressStyle())
+                    .buttonStyle(LinkStyle())
             }
-            HStack(spacing: 4) {
+            Beside(gap: 4, under: 2) {
                 Text(Words.feedbackLine(page.summary)).font(Txt.body).foregroundStyle(Palette.ink)
                 if let member = page.member {
-                    Text("·").font(Txt.body).foregroundStyle(Palette.ink)
+                    if !big { Text("·").font(Txt.body).foregroundStyle(Palette.ink) }
                     NavigationLink(value: Route.member(name: member)) {
                         Text(w?["feedback"] ?? "").font(Txt.strong).foregroundStyle(Palette.blue)
                     }
-                    .buttonStyle(PressStyle())
+                    .buttonStyle(LinkStyle())
                 }
             }
             if !record.isEmpty { Text(record).font(Txt.small).foregroundStyle(Palette.muted) }
@@ -381,8 +382,8 @@ struct StoreView: View {
                     (Text(w["hours"]).font(Txt.strong).foregroundColor(Palette.ink)
                         + Text(" · \(w["hoursZone"].replacingOccurrences(of: "{city}", with: app.shared.zone(s.state).name))").font(Txt.body).foregroundColor(Palette.muted))
                     ForEach(w.days, id: \.value) { d in
-                        HStack(alignment: .firstTextBaseline, spacing: 12) {
-                            Text(d.label).font(Txt.label).foregroundStyle(Palette.ink).frame(width: 110, alignment: .leading)
+                        Beside(.firstTextBaseline, gap: 12, under: 0) {
+                            Text(d.label).font(Txt.label).foregroundStyle(Palette.ink).wide(110)
                             Text(StoreLines.hoursLine(s.hours, day: d.value)).font(Txt.body).foregroundStyle(Palette.ink)
                         }
                     }
@@ -397,7 +398,7 @@ struct StoreView: View {
     /// Its pin on our own map (migration 166), put there by its owner, with its address and directions.
     private func place(_ s: StorePage.Store, _ map: StoreMap) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(app.words.map?["title"] ?? "").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink)
+            WholeWords(app.words.map?["title"] ?? "", .d3).tracking(-1).foregroundStyle(Palette.ink)
                 .accessibilityAddTraits(.isHeader)
             StoreMapView(map: map, name: s.name, address: StoreLines.address(street: s.street, suburb: s.suburb, state: s.state, postcode: s.postcode))
         }
@@ -408,7 +409,7 @@ struct StoreView: View {
     /// order, each a tap away (and still under Selling now).
     private func picks(_ page: StorePage, _ w: StoreWords?) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(w?["topPicks"] ?? "").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink)
+            WholeWords(w?["topPicks"] ?? "", .d3).tracking(-1).foregroundStyle(Palette.ink)
                 .accessibilityAddTraits(.isHeader)
             Shelf(page.picks, margin: 0) { lot in
                 NavigationLink(value: Route.listing(id: lot.id)) { MiniCardView(lot: lot) }
@@ -422,7 +423,7 @@ struct StoreView: View {
     /// live, opening its page.
     private func locations(_ page: StorePage, _ w: StoreWords?) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(w?["locations"] ?? "").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink)
+            WholeWords(w?["locations"] ?? "", .d3).tracking(-1).foregroundStyle(Palette.ink)
                 .accessibilityAddTraits(.isHeader)
             CardGrid(min: 320, gap: 12, even: true) {
                 ForEach(page.locations) { l in
@@ -444,7 +445,7 @@ struct StoreView: View {
             }
             VStack(alignment: .leading, spacing: 4) {
                 Text(l.name).font(Txt.strong).foregroundStyle(ink)
-                if !line.isEmpty { Text(line).font(Txt.small).foregroundStyle(ink.opacity(0.85)) }
+                if !line.isEmpty { Text(line).font(Txt.small).foregroundStyle(ink) }
             }
             Spacer(minLength: 0)
         }
@@ -469,7 +470,7 @@ struct StoreView: View {
         }
         return VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 12) {
-                Text(w?.selling(page.lots.count) ?? "").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink)
+                WholeWords(w?.selling(page.lots.count) ?? "", .d3).tracking(-1).foregroundStyle(Palette.ink)
                     .accessibilityAddTraits(.isHeader)
                 if searching {
                     HStack(spacing: 10) {
@@ -482,6 +483,7 @@ struct StoreView: View {
                     .padding(.horizontal, 16)
                     .frame(minHeight: 52)
                     .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .fieldEdge()
                     .frame(maxWidth: Spread.page.rawValue)
                     if cats.count > 1 {
                         ChipRow(choices: chips, selected: category, edges: true) { k in category = k == category ? nil : k }
@@ -568,7 +570,7 @@ struct StorePromosView: View {
                     Button { paused.toggle() } label: {
                         Text(paused ? words["play"] : words["pause"]).font(Txt.strong).foregroundStyle(Palette.blue)
                     }
-                    .buttonStyle(PressStyle())
+                    .buttonStyle(LinkStyle())
                 }
             }
             TabView(selection: $index) {

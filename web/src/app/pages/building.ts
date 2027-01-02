@@ -10,7 +10,7 @@ import { Title } from '@angular/platform-browser';
   template: `
     <div class="wrap" style="padding:96px 16px">
       <div class="empty" data-testid="building">
-        <b>{{ name }} is on its way.</b>
+        <h1 class="boxh">{{ name }} is on its way.</h1>
         <span class="muted">This part of the new Tyrebiter is being built. Browse and search everything in the meantime.</span>
         <a class="btn btn-blue" routerLink="/auctions">Search everything</a>
       </div>

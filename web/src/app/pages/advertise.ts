@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ViewEncapsulation, computed, inject } from '@angular/core';
 import { ADVERTISE_PAGE, AD_SPOTS, AD_SPOT_KEYS, AD_SPOT_MAPS, NEVER_RUN, sizeText, sizesFor } from '@/lib/ads';
 import { Ads } from '../core/ads';
 import { pageMeta } from '../core/meta';
@@ -17,6 +17,9 @@ import { CarArt } from '../shared/car-art';
   selector: 'tb-advertise-page',
   imports: [CarArt],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // (for what's inside it too: its parts are components of their own)
+  encapsulation: ViewEncapsulation.None,
+  styleUrl: './advertise.css',
   template: `
     <div class="wrap adv">
       <div class="center hero" style="gap:18px">
@@ -47,7 +50,7 @@ import { CarArt } from '../shared/car-art';
         <h2 class="d3">{{ w.buysTitle }}</h2>
         <div class="adv-two" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))">
           @for (b of w.buys; track b[0]) {
-            <div class="adv-panel" style="gap:10px"><b style="font-size:22px;font-weight:800">{{ b[0] }}</b><span style="font-size:16px;line-height:1.55">{{ b[1] }}</span></div>
+            <div class="adv-panel" style="gap:10px"><h3 class="boxh" style="font-size:22px;font-weight:800">{{ b[0] }}</h3><span style="font-size:16px;line-height:1.55">{{ b[1] }}</span></div>
           }
         </div>
         <p class="muted" style="margin:0;font-size:15px">{{ w.buysNote }}</p>

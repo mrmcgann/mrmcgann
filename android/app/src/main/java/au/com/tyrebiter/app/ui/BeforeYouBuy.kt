@@ -202,9 +202,9 @@ private fun BookingCard(p: Partner, w: BeforeYouBuyWords, places: String?, facts
 /** A detail and what it says, one beside the other: a company's price, a line of a report. */
 @Composable
 fun DetailLine(label: String, value: String) {
-    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
-        Text(label, style = T.muted, modifier = Modifier.width(124.dp))
-        Text(value, style = T.muted.copy(color = C.ink, fontWeight = FontWeight.SemiBold), modifier = Modifier.weight(1f))
+    Beside(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, gap = 12.dp, align = Alignment.Top, under = 0.dp) {
+        Text(label, style = T.muted, modifier = Modifier.width(124.dp * wordsReach))
+        Text(value, style = T.muted.copy(color = C.ink, fontWeight = FontWeight.SemiBold), modifier = Modifier.share())
     }
 }
 

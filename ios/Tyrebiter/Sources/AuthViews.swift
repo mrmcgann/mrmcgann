@@ -105,16 +105,16 @@ struct SignInForm: View {
             FieldBox(label: "Email", text: $email, kind: .email)
             FieldBox(label: "Password", text: $password, kind: .password)
             Button("Forgot your password?") { go(.forgot, false) }
-                .font(Txt.strong).foregroundStyle(Palette.blue)
+                .font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
             if let error { NoticeBox(text: error) }
             PillButton(title: app.words.header[busy ? "loggingIn" : "logIn"] ?? "", wide: true, height: 58) { Task { await submit() } }
                 .disabled(busy)
             if ownSignIn {
                 PillButton(title: app.words.label("passkeyLogin"), kind: .soft, wide: true) { Task { await passkey() } }.disabled(busy)
             }
-            HStack(spacing: 6) {
+            Beside(gap: 6, under: 2) {
                 Text("New to Tyrebiter?").font(Txt.muted).foregroundStyle(Palette.muted)
-                Button("\(app.words.header["signUp"] ?? "") ›") { go(.join(step: 1), false) }.font(Txt.strong).foregroundStyle(Palette.blue)
+                Button("\(app.words.header["signUp"] ?? "") ›") { go(.join(step: 1), false) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
             }
             Text(app.words.join?.note ?? "").font(Txt.small).foregroundStyle(Palette.muted)
         }
@@ -240,10 +240,10 @@ struct JoinFlow: View {
 
     private var account: some View {
         VStack(alignment: .leading, spacing: 18) {
-            Text(words.join("accountTitle")).font(Txt.d2).tracking(-1.2).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
-            HStack(spacing: 6) {
+            WholeWords(words.join("accountTitle"), .d2).tracking(-1.2).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            Beside(gap: 6, under: 2) {
                 Text("Free to sign up. Already have an account?").font(Txt.muted).foregroundStyle(Palette.muted)
-                Button("\(words.header["logIn"] ?? "") ›") { nav.sheet = .signIn }.font(Txt.strong).foregroundStyle(Palette.blue)
+                Button("\(words.header["logIn"] ?? "") ›") { nav.sheet = .signIn }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
             }
             if let ms = words.account?.membership {
                 MembershipChoice(kinds: ms.kinds, business: $asBusiness).accessibilityLabel(ms["choose"])
@@ -253,7 +253,7 @@ struct JoinFlow: View {
             FieldBox(label: "Creator code (optional)", text: $creator, error: errors["creator"], kind: .email, placeholder: "If a creator gave you one")
             Toggle(isOn: $terms) { agreeText }
                 .toggleStyle(TickStyle())
-            if let e = errors["terms"] { Text(e).font(Txt.small).foregroundStyle(Palette.badInk) }
+            if let e = errors["terms"] { ProblemLine(text: e) }
             PillButton(title: busy ? "Creating…" : "Continue", wide: true, height: 58) { Task { await submitAccount() } }
                 .disabled(busy)
             ForEach(words.join?.perks ?? [], id: \.self) { perk in
@@ -271,9 +271,9 @@ struct JoinFlow: View {
         return VStack(alignment: .leading, spacing: 6) {
             Text(Self.agreeParts.map { a[$0] ?? "" }.joined())
                 .font(Txt.small).foregroundStyle(Palette.ink2)
-            HStack(spacing: 14) {
-                Button(a["terms"] ?? "Terms") { openURL(app.web("/terms")) }.font(Txt.label).foregroundStyle(Palette.blue)
-                Button(a["privacy"] ?? "Privacy policy") { openURL(app.web("/privacy")) }.font(Txt.label).foregroundStyle(Palette.blue)
+            Beside(gap: 14) {
+                Button(a["terms"] ?? "Terms") { openURL(app.web("/terms")) }.font(Txt.label).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
+                Button(a["privacy"] ?? "Privacy policy") { openURL(app.web("/privacy")) }.font(Txt.label).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
             }
         }
     }
@@ -311,18 +311,18 @@ struct JoinFlow: View {
 
     private var emailCode: some View {
         VStack(alignment: .leading, spacing: 18) {
-            Text(words.join("emailTitle")).font(Txt.d2).tracking(-1.2).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(words.join("emailTitle"), .d2).tracking(-1.2).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             Text(words.join("emailSub", ["email": email])).font(Txt.muted).foregroundStyle(Palette.muted)
             FieldBox(label: "Email code", text: $code, error: errors["emailcode"], kind: .code, placeholder: "••••••")
             if let notice { NoticeBox(text: notice, ok: true) }
             PillButton(title: busy ? "Checking…" : "Verify email", wide: true, height: 58) { Task { await submitEmailCode() } }
                 .disabled(busy)
-            Button("Send a new code") { Task { await resend() } }.font(Txt.strong).foregroundStyle(Palette.blue).frame(maxWidth: .infinity)
+            Button("Send a new code") { Task { await resend() } }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle()).inTheMiddle()
             Button("Use a different email") {
                 confirming = false
                 notice = nil
             }
-            .font(Txt.strong).foregroundStyle(Palette.muted).frame(maxWidth: .infinity)
+            .font(Txt.strong).foregroundStyle(Palette.muted).buttonStyle(LinkStyle()).inTheMiddle()
         }
     }
 
@@ -360,7 +360,7 @@ struct JoinFlow: View {
 
     private var detailsForm: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(words.join("detailsTitle")).font(Txt.d2).tracking(-1.2).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(words.join("detailsTitle"), .d2).tracking(-1.2).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             Text(words.join("detailsSub")).font(Txt.muted).foregroundStyle(Palette.muted)
             DetailsFields(details: $details, dob: $dob, dobChosen: $dobChosen, errors: errors)
             if let ms = words.account?.membership {
@@ -372,14 +372,14 @@ struct JoinFlow: View {
                             details.business = false
                             asBusiness = false
                         }
-                        .font(Txt.strong).foregroundStyle(Palette.blue)
+                        .font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                     }
                 } else if member.profile?.detailsDone != true {
                     Button(ms["businessInstead"]) {
                         details.business = true
                         asBusiness = true
                     }
-                    .font(Txt.strong).foregroundStyle(Palette.blue)
+                    .font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                 }
             }
             Text(words.join("intent")).font(Txt.label).foregroundStyle(Palette.ink)
@@ -420,15 +420,15 @@ struct JoinFlow: View {
 
     private var mobile: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(words.join("mobileTitle")).font(Txt.d2).tracking(-1.2).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(words.join("mobileTitle"), .d2).tracking(-1.2).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             Text(words.join("mobileSub", ["mobile": Words.maskMobile(member.profile?.mobile)])).font(Txt.muted).foregroundStyle(Palette.muted)
-            Button("Change number") { step = 2 }.font(Txt.strong).foregroundStyle(Palette.blue)
+            Button("Change number") { step = 2 }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
             FieldBox(label: "Verification code", text: $code, error: errors["code"], kind: .code, placeholder: "••••••")
             if member.me?.config?.testMode == true && member.me?.config?.sms != true { NoticeBox(text: words.join("testCode"), ok: true) }
             if let notice { NoticeBox(text: notice, ok: true) }
             PillButton(title: busy ? "Checking…" : "Verify mobile", wide: true, height: 58) { Task { await submitMobile() } }
                 .disabled(busy)
-            Button("Resend code") { Task { await sendCode(silent: false) } }.font(Txt.strong).foregroundStyle(Palette.blue).frame(maxWidth: .infinity)
+            Button("Resend code") { Task { await sendCode(silent: false) } }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle()).inTheMiddle()
         }
     }
 
@@ -460,14 +460,14 @@ struct JoinFlow: View {
 
     private var topUp: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(words.join("topupTitle")).font(Txt.d2).tracking(-1.2).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(words.join("topupTitle"), .d2).tracking(-1.2).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             Text(words.join("topupSub", ["min": Words.moneyAuto(member.minTopup)])).font(Txt.muted).foregroundStyle(Palette.muted)
             Unlocks()
             TopUpBox(compact: true) { paid in
                 if paid { Task { await finishTopUp() } }
             }
             Button("Do it later: \(laterWords)") { finish() }
-                .font(Txt.strong).foregroundStyle(Palette.muted).frame(maxWidth: .infinity)
+                .font(Txt.strong).foregroundStyle(Palette.muted).buttonStyle(LinkStyle()).inTheMiddle()
         }
     }
 
@@ -485,7 +485,7 @@ struct JoinFlow: View {
 
     private var ready: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(words.join("readyTitle")).font(Txt.d2).tracking(-1.2).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(words.join("readyTitle"), .d2).tracking(-1.2).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             Text(words.join("readySub")).font(Txt.muted).foregroundStyle(Palette.muted)
             PillButton(title: "Continue", wide: true, height: 58) { finish() }
         }
@@ -532,12 +532,13 @@ struct TickStyle: ToggleStyle {
                     .fill(configuration.isOn ? Palette.blueFill : Palette.card)
                     .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).stroke(configuration.isOn ? Palette.blueFill : Palette.muted, lineWidth: 1.5))
                     .overlay { if configuration.isOn { Glyph(ico: .check, size: 14).foregroundStyle(.white) } }
-                    .frame(width: 24, height: 24)
+                    .mark(24)
                 configuration.label
             }
         }
         .buttonStyle(PressStyle())
-        .accessibilityAddTraits(configuration.isOn ? .isSelected : [])
+        // (said as what it is: something that's on or off, not a button that happens to be picked)
+        .accessibilityRepresentation { Toggle(isOn: configuration.$isOn) { configuration.label }.toggleStyle(.switch) }
     }
 }
 
@@ -547,7 +548,7 @@ struct MembershipChoice: View {
     @Binding var business: Bool
 
     var body: some View {
-        HStack(alignment: .top, spacing: 10) {
+        Beside(.top) {
             ForEach(kinds, id: \.value) { k in
                 let on = (k.value == "business") == business
                 Button { business = k.value == "business" } label: {
@@ -577,7 +578,7 @@ struct BusinessFields: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(words["businessTitle"]).font(Txt.title).foregroundStyle(Palette.ink)
+            WholeWords(words["businessTitle"], .title).foregroundStyle(Palette.ink)
             Text(words["businessSub"]).font(Txt.small).foregroundStyle(Palette.muted)
             FieldBox(label: words["name"], text: $details.company, error: errors["company"], kind: .text)
             FieldBox(label: words["abn"], text: $details.abn, error: errors["abn"], hint: words["abnHint"], kind: .number)
@@ -603,27 +604,21 @@ struct DetailsFields: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .top, spacing: 12) {
+            Beside(.top, gap: 12, under: 14) {
                 FieldBox(label: "First name", text: $details.firstName, error: errors["first_name"], kind: .givenName)
                 FieldBox(label: "Last name", text: $details.lastName, error: errors["last_name"], kind: .familyName)
             }
             if Birthday.asked(member.profile, details, refused: errors["dob"] != nil) { birthday }
             FieldBox(label: "Mobile", text: $details.mobile, error: errors["mobile"], kind: .phone, placeholder: "04xx xxx xxx")
             FieldBox(label: "Street address", text: $details.street, error: errors["street"], kind: .street)
-            HStack(alignment: .top, spacing: 12) {
+            Beside(.top, gap: 12, under: 14) {
                 FieldBox(label: "Suburb", text: $details.suburb, error: errors["suburb"], kind: .suburb)
                 VStack(alignment: .leading, spacing: 6) {
                     Text("State").font(Txt.label).foregroundStyle(Palette.ink)
-                    Picker("State", selection: $details.state) {
-                        ForEach(app.words.states, id: \.self) { Text($0).tag($0) }
-                    }
-                    .pickerStyle(.menu)
-                    .frame(maxWidth: .infinity, minHeight: 52)
-                    .padding(.horizontal, 6)
-                    .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    if let e = errors["state"] { Text(e).font(Txt.small).foregroundStyle(Palette.badInk) }
+                    SelectBox(label: "State", options: app.words.states.map { FilterOption(value: $0, label: $0) }, selected: details.state, wrong: errors["state"] != nil) { details.state = $0 }
+                    if let e = errors["state"] { ProblemLine(text: e) }
                 }
-                .frame(width: 104)
+                .wide(104)
             }
             FieldBox(label: "Postcode", text: $details.postcode, error: errors["postcode"], kind: .postcode)
         }
@@ -647,10 +642,11 @@ struct DetailsFields: View {
                     Text("Choose your date of birth").font(Txt.body).foregroundStyle(Palette.blue)
                         .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading).padding(.horizontal, 16)
                         .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .fieldEdge(wrong: errors["dob"] != nil)
                 }
                 .buttonStyle(PressStyle())
             }
-            if let e = errors["dob"] { Text(e).font(Txt.small).foregroundStyle(Palette.badInk) }
+            if let e = errors["dob"] { ProblemLine(text: e) }
             Text(w[Birthday.renames(member.profile, details) ? "renamed" : "hint"]).font(Txt.small).foregroundStyle(Palette.muted)
         }
     }
@@ -712,7 +708,7 @@ struct ForgotForm: View {
                         FieldBox(label: "Code", text: $code, kind: .code, placeholder: String(repeating: "•", count: digits))
                         if let error { NoticeBox(text: error) }
                         PillButton(title: busy ? "Checking…" : "Continue", wide: true, height: 58) { Task { await check() } }.disabled(busy)
-                        Button("Send a new code") { Task { await send() } }.font(Txt.strong).foregroundStyle(Palette.blue).frame(maxWidth: .infinity)
+                        Button("Send a new code") { Task { await send() } }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle()).inTheMiddle()
                     default:
                         Text("Choose a new password: at least \(app.words.passwordMin) characters.").font(Txt.muted).foregroundStyle(Palette.muted)
                         FieldBox(label: "New password", text: $password, kind: .newPassword)
@@ -720,7 +716,7 @@ struct ForgotForm: View {
                         PillButton(title: busy ? "Saving…" : "Save my new password", wide: true, height: 58) { Task { await save() } }.disabled(busy)
                     }
                 }
-                Button(app.words.header["backToLogIn"] ?? "") { go(.signIn) }.font(Txt.strong).foregroundStyle(Palette.muted).frame(maxWidth: .infinity)
+                Button(app.words.header["backToLogIn"] ?? "") { go(.signIn) }.font(Txt.strong).foregroundStyle(Palette.muted).buttonStyle(LinkStyle()).inTheMiddle()
             }
             .padding(Metrics.gutter)
         }

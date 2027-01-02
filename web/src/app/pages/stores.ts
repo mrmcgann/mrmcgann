@@ -28,9 +28,9 @@ interface StoreCard { slug: string; name: string; tagline: string | null; logo_u
           @for (s of list; track s.slug) {
             <a [routerLink]="['/stores', s.slug]" class="soft store-card" [style.background]="s.colour" [style.color]="ink(s.colour)" [attr.data-testid]="'store-' + s.slug">
               @if (s.logo_url) { <img [tbPhoto]="s.logo_url" photoSizes="64px" alt="" width="64" height="64" class="store-logo" /> }
-              <b style="font-size:22px">{{ s.name }}</b>
-              @if (s.tagline) { <span style="opacity:.9">{{ s.tagline }}</span> }
-              <span style="opacity:.8;font-size:14px">{{ place(s) }}</span>
+              <h2 class="boxh" style="font-size:22px">{{ s.name }}</h2>
+              @if (s.tagline) { <span>{{ s.tagline }}</span> }
+              <span style="font-size:14px">{{ place(s) }}</span>
             </a>
           }
           @if (!list.length) { <div class="empty"><b>{{ w.empty }}</b><a class="btn btn-blue" routerLink="/account/store">{{ w.openFirst }}</a></div> }

@@ -4,7 +4,10 @@ import android.content.ClipData
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -41,16 +45,29 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.contentType
+import androidx.compose.ui.semantics.error as wrong
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.hintText
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -84,7 +101,7 @@ object Tone {
     /** Words on that colour. */
     @Composable
     @ReadOnlyComposable
-    fun on(css: String): Color = if (css == "var(--berry)") Color.White else C.on(of(css))
+    fun on(css: String): Color = C.on(of(css))
 }
 
 /**
@@ -98,7 +115,7 @@ fun Field(
 ) {
     val code = kind == FieldKind.Code
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(label, style = T.label)
+        FieldLabel(label)
         TextField(
             value = value, onValueChange = onChange, singleLine = true, enabled = enabled,
             placeholder = if (placeholder.isEmpty()) null else ({ Text(placeholder, style = (if (code) T.h else T.body).copy(color = C.muted)) }),
@@ -111,18 +128,95 @@ fun Field(
                 focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, errorIndicatorColor = Color.Transparent,
                 disabledIndicatorColor = Color.Transparent, cursorColor = C.blue, focusedTextColor = C.ink, unfocusedTextColor = C.ink, disabledTextColor = C.muted,
             ),
-            modifier = Modifier.fillMaxWidth().heightIn(min = if (code) 60.dp else 52.dp)
-                .then(if (error.isNullOrEmpty()) Modifier else Modifier.border(1.5.dp, C.badInk, RoundedCornerShape(Shape.field)))
-                .semantics {
-                    contentDescription = label
-                    fill(kind)?.let { contentType = it }
-                },
+            modifier = Modifier.fillMaxWidth().heightIn(min = if (code) 60.dp else 52.dp).fieldEdge(enabled, error)
+                .called(label, error).semantics { fill(kind)?.let { contentType = it } },
         )
         when {
-            !error.isNullOrEmpty() -> Text(error, style = T.small.copy(color = C.badInk))
+            !error.isNullOrEmpty() -> Text(error, style = T.small.copy(color = C.badInk), modifier = Modifier.spoken(error))
             !hint.isNullOrEmpty() -> Text(hint, style = T.small)
         }
     }
+}
+
+/**
+ * The edge of something that's typed in or chosen from, so it can be found: blue while it's the one being typed in, red while what's in it is wrong, and hardly
+ * there while it can't be changed.
+ */
+@Composable
+fun Modifier.fieldEdge(enabled: Boolean = true, problem: String? = null, shape: RoundedCornerShape = RoundedCornerShape(Shape.field)): Modifier {
+    var on by remember { mutableStateOf(false) }
+    val wrong = !problem.isNullOrEmpty()
+    val colour = when { wrong -> C.badInk; on -> C.blue; enabled -> C.edge; else -> C.line }
+    return onFocusChanged { on = it.isFocused }.border(if (on) 2.dp else if (wrong) 1.5.dp else 1.dp, colour, shape)
+}
+
+/** The words over a text box, which says them itself ([called]), so TalkBack doesn't say them twice. */
+@Composable
+fun FieldLabel(label: String) = Text(label, style = T.label, modifier = Modifier.semantics { hideFromAccessibility() })
+
+/**
+ * What a text box is for, which TalkBack says with what's been typed in it, and what's wrong with that. Never its contentDescription: that's read in place of
+ * what's in it, so nobody could hear what they'd typed.
+ */
+fun Modifier.called(label: String, problem: String? = null): Modifier = semantics {
+    hintText = label
+    if (!problem.isNullOrEmpty()) wrong(problem)
+}
+
+/**
+ * Words that have just appeared (what's wrong, how it went), read out as they do. TalkBack reads out what changes in something that was there before, never
+ * something that arrives with its words already in it, so it's given them a moment after they're drawn.
+ */
+@Composable
+fun Modifier.spoken(words: String, title: Boolean = false): Modifier {
+    var said by remember { mutableStateOf("") }
+    LaunchedEffect(words) { delay(100); said = words }
+    return clearAndSetSemantics {
+        liveRegion = LiveRegionMode.Polite
+        contentDescription = said
+        if (title) heading()
+    }
+}
+
+/**
+ * Says [words] once to whoever's listening, with nothing drawn and nothing left behind to swipe past: what's come or changed on a screen that was there already (a
+ * message, somebody's bid, an answer further down). [atFirst] false: only what comes after the first.
+ */
+@Composable
+fun Aloud(words: String, modifier: Modifier = Modifier, atFirst: Boolean = true) {
+    val first = remember { words }
+    var said by remember { mutableStateOf("") }
+    LaunchedEffect(words) {
+        if (words.isEmpty() || (!atFirst && words == first)) return@LaunchedEffect
+        delay(100)
+        said = words
+        delay(5_000)
+        said = ""
+    }
+    Box(modifier.size(1.dp).semantics { liveRegion = LiveRegionMode.Polite; if (said.isNotEmpty()) contentDescription = said })
+}
+
+/** Words that have just appeared, read out as they do ([spoken]): what it's doing, how it went. */
+@Composable
+fun Said(text: String, style: TextStyle, modifier: Modifier = Modifier) = Text(text, style = style, modifier = modifier.spoken(text))
+
+/**
+ * The question before something that can't be undone, asked on the page where the button for it was. What they pressed has gone, so this is where TalkBack and a
+ * keyboard go on from: it's read out as it appears, and the answers come next.
+ */
+@Composable
+fun Asked(question: String, modifier: Modifier = Modifier, style: TextStyle = T.strong) {
+    val here = remember { FocusRequester() }
+    val touches = remember { MutableInteractionSource() }
+    val on by touches.collectIsFocusedAsState()
+    val keys = LocalInputModeManager.current.inputMode == InputMode.Keyboard
+    val drawn = LocalInspectionMode.current
+    LaunchedEffect(question) { if (!drawn) here.requestFocus() }
+    Text(
+        question, style = style,
+        modifier = modifier.focusRequester(here).focusable(interactionSource = touches)
+            .then(if (on && keys) Modifier.border(2.dp, C.blue, RoundedCornerShape(6.dp)) else Modifier),
+    )
 }
 
 private fun keyboard(kind: FieldKind): KeyboardType = when (kind) {
@@ -158,12 +252,12 @@ private fun fill(kind: FieldKind): ContentType? = when (kind) {
     else -> null
 }
 
-/** A message under a form: done (green) or a problem (red). */
+/** A message under a form: done (green) or a problem (red), read out as it appears. */
 @Composable
 fun Notice(text: String, modifier: Modifier = Modifier, ok: Boolean = false) {
     Text(
         text, style = T.muted.copy(color = if (ok) C.okInk else C.badInk),
-        modifier = modifier.fillMaxWidth().background(if (ok) C.okBg else C.badBg, RoundedCornerShape(Shape.field)).padding(14.dp),
+        modifier = modifier.spoken(text).fillMaxWidth().background(if (ok) C.okBg else C.badBg, RoundedCornerShape(Shape.field)).padding(14.dp),
     )
 }
 
@@ -171,14 +265,14 @@ fun Notice(text: String, modifier: Modifier = Modifier, ok: Boolean = false) {
  * A row of choices, one picked (chips, as the website's): an amount, a reminder, why someone's here. Not [enabled]: what
  * stays as it is (a live listing's state, say), greyed. With [edges] (straight on the page, not in a box), what doesn't fit
  * goes on to the edge of the screen, past the page's margin. In a wide window they go on as many lines as they need instead,
- * because a mouse can't swipe a row along.
+ * because a mouse can't swipe a row along, and so they do for somebody whose words are big, where hardly any would be in sight.
  */
 @Composable
 fun <V> ChipRow(
     choices: List<Pair<V, String>>, selected: V, modifier: Modifier = Modifier, colour: Color = C.ink, onColour: Color = C.on(colour), enabled: Boolean = true,
     edges: Boolean = false, pick: (V) -> Unit,
 ) {
-    if (LocalAppWindow.current.side) {
+    if (LocalAppWindow.current.side || (bigWords && choices.size <= 12)) {
         ChipWrap(choices, selected, modifier.alpha(if (enabled) 1f else 0.6f), colour, onColour, enabled, pick)
         return
     }
@@ -273,7 +367,7 @@ fun MenuRow(title: String, onClick: () -> Unit, sub: String? = null, icon: Ico? 
             }
             if (badge != null && badge > 0) {
                 Text(
-                    Words.count(badge), style = T.label.copy(fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = Color.White),
+                    Words.count(badge), style = T.label.copy(fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = C.on(C.berry)),
                     modifier = Modifier.background(C.berry, RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 3.dp),
                 )
             }

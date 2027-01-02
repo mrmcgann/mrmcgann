@@ -79,7 +79,7 @@ struct AccountMenu: View {
         ScrollView {
             if let me = member.me, let p = me.profile {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(AppTab.account.title).font(Txt.h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                    WholeWords(AppTab.account.title, .h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                         .padding(.leading, 12).padding(.top, 4).padding(.bottom, 10)
                     item("Overview", .home, .account)
                     item("My listings", .truck, .myListings(tab: nil))
@@ -178,24 +178,26 @@ struct MyTyrebiterView: View {
             if let me = member.me, let p = me.profile {
                 VStack(alignment: .leading, spacing: 28) {
                     HStack {
-                        Text("Hi\(p.firstName.map { ", " + $0 } ?? "").").font(Txt.d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                        WholeWords("Hi\(p.firstName.map { ", " + $0 } ?? "").", .d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                         Spacer()
                     }
                     if let name = me.memberName { Text("Member name: \(name)").font(Txt.muted).foregroundStyle(Palette.muted) }
                     status(me, p)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Your account.").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                        WholeWords("Your account.", .d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                         ForEach(rows(me, p)) { r in
-                            HStack(spacing: 12) {
-                                ZStack {
-                                    Circle().fill(r.ok ? Palette.mint : Palette.panel2).frame(width: 30, height: 30)
-                                    if r.ok { Glyph(ico: .check, size: 16).foregroundStyle(Palette.brightInk) } else { Text("\(r.n)").font(Txt.label).foregroundStyle(Palette.ink) }
+                            Ends(under: 8) {
+                                HStack(spacing: 12) {
+                                    ZStack {
+                                        Circle().fill(r.ok ? Palette.mint : Palette.panel2).square(30)
+                                        if r.ok { Glyph(ico: .check, size: 16).foregroundStyle(Palette.brightInk) } else { Text("\(r.n)").font(Txt.label).foregroundStyle(Palette.ink).noBigger() }
+                                    }
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        WholeWords(r.label, .strong).foregroundStyle(Palette.ink)
+                                        Text(r.detail).font(Txt.small).foregroundStyle(Palette.muted)
+                                    }
                                 }
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(r.label).font(Txt.strong).foregroundStyle(Palette.ink)
-                                    Text(r.detail).font(Txt.small).foregroundStyle(Palette.muted)
-                                }
-                                Spacer(minLength: 8)
+                            } second: {
                                 PillButton(title: r.action, kind: r.ok ? .soft : .blue, height: 40) { nav.go(r.route) }
                             }
                             .padding(.vertical, 10)
@@ -211,9 +213,9 @@ struct MyTyrebiterView: View {
                         }
                     }
                     VStack(alignment: .leading, spacing: 12) {
-                        Text("Selling.").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                        WholeWords("Selling.", .d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                         Text(app.words.account?.sellingLine ?? "").font(Txt.muted).foregroundStyle(Palette.muted)
-                        HStack(spacing: 10) {
+                        Beside {
                             PillButton(title: app.words.header["list"] ?? "", icon: .plus, height: 46) { nav.push(.listItem(id: nil)) }
                             PillButton(title: "My listings", kind: .soft, height: 46) { nav.go(.myListings(tab: nil)) }
                         }
@@ -248,7 +250,7 @@ struct MyTyrebiterView: View {
     private func status(_ me: Me, _ p: Profile) -> some View {
         let s = Words.accountStatus(detailsDone: p.detailsDone, mobileVerified: p.mobileVerified, balance: p.balance, missing: me.missing.count, min: member.minTopup)
         return VStack(alignment: .leading, spacing: 8) {
-            Text(s.title).font(Txt.h).foregroundStyle(Palette.ink)
+            WholeWords(s.title, .h).foregroundStyle(Palette.ink)
             Text(s.body).font(Txt.body).foregroundStyle(Palette.ink)
             if p.suspended { NoticeBox(text: Words.suspendedLine(p.suspendedReason)) }
         }
@@ -326,7 +328,7 @@ struct DetailsView: View {
                 settingsPanel("Change email") {
                     if emailCodeSent {
                         FieldBox(label: app.words.label("code"), text: $emailCode, kind: .code, placeholder: "••••••")
-                        HStack(spacing: 10) {
+                        Beside {
                             PillButton(title: app.words.label("continue"), kind: .soft) {
                                 let digits = emailCode.filter(\.isNumber)
                                 guard digits.count == 6 else {
@@ -387,7 +389,7 @@ struct DetailsView: View {
 
     private func settingsPanel<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         Panel(fill: Palette.panel) {
-            Text(title).font(Txt.title).foregroundStyle(Palette.ink)
+            WholeWords(title, .title).foregroundStyle(Palette.ink)
             content()
         }
     }
@@ -406,7 +408,7 @@ struct DetailsView: View {
                 if !business {
                     Toggle(isOn: $agree) { Text(ms["switchAgree"]).font(Txt.small).foregroundStyle(Palette.ink2) }.toggleStyle(TickStyle())
                 }
-                HStack(spacing: 10) {
+                Beside {
                     PillButton(title: business ? ms["save"] : ms["switchGo"], kind: .soft) {
                         guard business || agree else {
                             message = (ms["agreeError"], false)
@@ -494,11 +496,11 @@ struct DeleteAccountView: View {
                     LoadingView()
                 }
                 Panel(fill: Palette.panel) {
-                    Text(w["waitTitle"] ?? "").font(Txt.title).foregroundStyle(Palette.ink)
+                    WholeWords(w["waitTitle"] ?? "", .title).foregroundStyle(Palette.ink)
                     Text(w["wait"] ?? "").font(Txt.small).foregroundStyle(Palette.ink2)
                 }
                 Panel(fill: Palette.panel) {
-                    Text(w["keepTitle"] ?? "").font(Txt.title).foregroundStyle(Palette.ink)
+                    WholeWords(w["keepTitle"] ?? "", .title).foregroundStyle(Palette.ink)
                     Text(w["keep"] ?? "").font(Txt.small).foregroundStyle(Palette.ink2)
                 }
             }

@@ -72,7 +72,7 @@ struct SavedCardsView: View {
 
     private func row(_ c: SavedCard) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 14) {
+            Beside(.top, gap: 14) {
                 CardFace(brand: c.brand, last4: c.last4, gone: c.expired)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(c.name).font(Txt.strong).foregroundStyle(Palette.ink)
@@ -85,7 +85,7 @@ struct SavedCardsView: View {
                     }
                     if model.asking != c.id {
                         Button { model.asking = c.id } label: { Text(w?.word("remove") ?? "").font(Txt.strong).foregroundStyle(Palette.blue) }
-                            .buttonStyle(PressStyle())
+                            .buttonStyle(LinkStyle())
                             .padding(.top, 4)
                     }
                 }
@@ -93,9 +93,9 @@ struct SavedCardsView: View {
             }
             if model.asking == c.id {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text(w?.word("removeAsk", ["card": c.name]) ?? "").font(Txt.strong).foregroundStyle(Palette.ink)
+                    AskedHere(w?.word("removeAsk", ["card": c.name]) ?? "")
                     Text((model.mine?.autopay == c.id ? (w?.word("removeAutoPay") ?? "") + " " : "") + (w?.word("removeLead") ?? "")).font(Txt.small).foregroundStyle(Palette.muted)
-                    HStack(spacing: 10) {
+                    Beside {
                         PillButton(title: model.busy ? w?.word("removing") ?? "" : w?.word("removeYes") ?? "", kind: .dark, height: 44) { Task { await remove(c) } }
                             .disabled(model.busy)
                         PillButton(title: w?.word("keepIt") ?? "", kind: .soft, height: 44) { model.asking = nil }
@@ -202,6 +202,7 @@ struct CardFace: View {
         Text(last4)
             .font(Txt.jakarta("ExtraBold", 12, .caption))
             .foregroundStyle(gone ? Palette.muted : .white)
+            .noBigger(.xxxLarge)
             .padding(6)
             .frame(width: 64, height: 42, alignment: .bottomTrailing)
             .background(LinearGradient(colors: colours, startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 8, style: .continuous))

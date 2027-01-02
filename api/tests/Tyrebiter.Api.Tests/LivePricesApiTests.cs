@@ -158,8 +158,9 @@ public sealed class LivePricesApiTests(ApiFactory api)
     public async Task NothingNewIsSaidAsMuchAndNeverKept()
     {
         var lot = await ListingAsync("Test Live Quiet");
-        using var host = api.WithWebHostBuilder((b) => b.UseSetting("Prices:HoldMs", "300").UseSetting("Prices:Most", "2"));
+        using var host = api.WithWebHostBuilder((b) => b.UseSetting("Prices:HoldMs", "1500").UseSetting("Prices:Most", "2"));
         var anon = host.CreateClient();
+        var hub = host.Services.GetRequiredService<LiveHub>();
         var res = await Ask(anon, $"{lot}.0");
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
         Assert.Empty((await Json(res))["lots"]!.AsArray());
@@ -169,7 +170,7 @@ public sealed class LivePricesApiTests(ApiFactory api)
         Assert.Empty((await Json(await Ask(anon, "999999999.0")))["lots"]!.AsArray());
         // as many as this server takes: the rest look every few seconds, and try again in a while
         var waiting = new[] { Ask(anon, $"{lot}.0"), Ask(anon, $"{lot}.0") };
-        await Task.Delay(100);
+        await InAsync(hub, 2);
         res = await Ask(anon, $"{lot}.0");
         Assert.Equal(HttpStatusCode.ServiceUnavailable, res.StatusCode);
         Assert.Equal("30", Assert.Single(res.Headers.GetValues("Retry-After")));
@@ -177,14 +178,21 @@ public sealed class LivePricesApiTests(ApiFactory api)
         await Task.WhenAll(waiting);
         // what a page can do without is the first to go
         waiting = [Ask(anon, $"{lot}.0")];
-        await Task.Delay(100);
+        await InAsync(hub, 1);
         Assert.Equal(HttpStatusCode.ServiceUnavailable, (await Ask(anon, $"{lot}.0", extra: true)).StatusCode);
         waiting = [.. waiting, Ask(anon, $"{lot}.0")];
         Assert.All(await Task.WhenAll(waiting), (r) => Assert.Equal(HttpStatusCode.OK, r.StatusCode));
-        Assert.Equal((0, HttpStatusCode.OK), (host.Services.GetRequiredService<LiveHub>().Now.People, (await Ask(anon, $"{lot}.0")).StatusCode));
+        Assert.Equal((0, HttpStatusCode.OK), (hub.Now.People, (await Ask(anon, $"{lot}.0")).StatusCode));
         // and what isn't a list of listings is said to be nothing
         foreach (var l in new[] { "", "x", "5", "5.", ".5", "5.x", "-5.1", "5.1,5.2", "0.1", string.Join(',', Enumerable.Range(1, 61).Select((n) => $"{n}.0")) })
             Assert.Equal(HttpStatusCode.BadRequest, (await Ask(anon, l)).StatusCode);
+    }
+
+    /// <summary>However long a slow computer takes over it: this many are waiting to be told.</summary>
+    private static async Task InAsync(LiveHub hub, int people)
+    {
+        for (var i = 0; i < 500 && hub.Now.People < people; i++) await Task.Delay(20);
+        Assert.Equal(people, hub.Now.People);
     }
 
     /// <summary>One machine can't take every place there is: past its share it's told to look for itself, and everybody else is told as they were.</summary>
@@ -192,7 +200,7 @@ public sealed class LivePricesApiTests(ApiFactory api)
     public async Task NobodyTakesEveryPlace()
     {
         var lot = await ListingAsync("Test Live Share");
-        using var host = api.WithWebHostBuilder((b) => b.UseSetting("Prices:HoldMs", "600").UseSetting("Prices:MostEach", "3"));
+        using var host = api.WithWebHostBuilder((b) => b.UseSetting("Prices:HoldMs", "2000").UseSetting("Prices:MostEach", "3"));
         HttpClient From(string place)
         {
             var c = host.CreateClient();
@@ -201,7 +209,7 @@ public sealed class LivePricesApiTests(ApiFactory api)
         }
         var (one, other) = (From("203.0.113.9"), From("198.51.100.7"));
         var waiting = Enumerable.Range(0, 3).Select((n) => Ask(one, $"{lot}.0,{900_000 + n}.0")).ToArray();
-        await Task.Delay(150);
+        await InAsync(host.Services.GetRequiredService<LiveHub>(), 3);
         Assert.Equal(HttpStatusCode.ServiceUnavailable, (await Ask(one, $"{lot}.0")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await Ask(other, $"{lot}.0")).StatusCode);
         Assert.All(await Task.WhenAll(waiting), (r) => Assert.Equal(HttpStatusCode.OK, r.StatusCode));

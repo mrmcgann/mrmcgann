@@ -83,7 +83,7 @@ const num = (s: string) => Number(String(s).replace(/[^0-9.]/g, '')) || 0;
                 @let est = estimate(p);
                 <article class="partner">
                   <div class="ph-head">
-                    <span style="display:flex;flex-direction:column;gap:2px"><b style="font-size:20px">{{ p.name }}</b><span class="muted" style="font-size:13px">{{ about(p) }}</span></span>
+                    <span style="display:flex;flex-direction:column;gap:2px"><h3 class="boxh" style="font-size:20px">{{ p.name }}</h3><span class="muted" style="font-size:13px">{{ about(p) }}</span></span>
                     @if (p.sponsored) { <span class="tag" style="background:var(--panel)">{{ w.sponsored }}</span> }
                   </div>
                   <div class="nums">

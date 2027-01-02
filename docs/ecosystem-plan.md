@@ -46,7 +46,7 @@ wait for it, parts 34, 36 and 37), with who to work with for inspections and mec
 7. **As solid as Trade Me's, or better** (now, to June 2027). Twelve builds, numbered on from the comparison's:
    23, a launch-day rush (built: part 1); 24, when something breaks, the rest keeps working (built: part 2); 25, live prices the moment
    they change, and closing on the second (built: part 3); 26, safe updates that undo themselves (built: part 4); 27, a backup city (built, off until Rory says: part 5); 28, knowing before members do (built: part 6); 29, security,
-   attacked on purpose and ready for an outside test (built: part 7); 30, accessibility; 31, robot testers on every change (and on other days: `tests/another-day.sh`); 32, our own numbers, asked in plain
+   attacked on purpose and ready for an outside test (built: part 7); 30, accessibility (built: part 8); 31, robot testers on every change (and on other days: `tests/another-day.sh`); 32, our own numbers, asked in plain
    English; 33, market data and online ad booking, ready for a company and prices; 34, the move, rehearsed (the data and
    photos, the clocks and sign-in switched over). Then Zendesk, and the launch gate.
 8. **More data and AI**, after launch.
@@ -1921,3 +1921,26 @@ Not yet: any of it on Google Cloud and Fastly, where the alarms are to be rung f
 things only he can lock (`infra/README.md`, step 32: each company's account, the domain, the DNS records that stop anybody writing as us, and the log nobody can delete).
 
 Next: build 30, accessibility.
+
+## Stage 7, part 8: everybody can use it, and messages that read like a scam (built)
+
+Rory (2 January 2027 in Auckland): "Build 30 next and add that warning". Migration 186; register section 135; CLAUDE.md, "Everybody can use it" and "Messages that read
+like a scam"; what the robot does, and what it can't, is `tests/access/README.md`.
+
+- **The whole website with a keyboard alone**: finding something, bidding, buying, offering, asking, listing, topping up, logging in and the staff's queue, with where
+  they are always in sight, and never left on nothing.
+- **With a screen reader**: every page says where it is, every button what it does and which one it is, and what changes is read out once. A form that's sent back goes to
+  the first thing that's wrong.
+- **Easier to see**: words stand out from what's behind them (our pink has dark words now), what's typed in has an edge, links in the middle of words are underlined,
+  every page fits at four times its size, and it goes by a device that's set to more contrast or less movement.
+- **A robot goes round every page on every change**, and does what people come for by what things are called. No version goes up until it passes.
+- **Both apps**: VoiceOver and TalkBack, Voice Control and Voice Access, a switch and a keyboard; words twice the size and bigger, bold and with more contrast. Apple's own
+  checks are run on each screen.
+- **A page that says what works**, what doesn't as well as it should, and how to tell us; our tax invoices and reports read out in order.
+- **A message from another member that reads like a known scam says so** to whoever gets it, on the website, in both apps and in the email: a PayID to be upgraded, money
+  paid by mistake, a courier paid first, a code asked for. Whoever wrote it isn't told, nothing's stopped, and our team hears when it's reported or when several people
+  have had one.
+
+Not yet: people who use these every day trying all of it on their own devices, before the launch and paid for their time.
+
+Next: build 31, robot testers.

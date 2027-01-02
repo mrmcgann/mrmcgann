@@ -184,7 +184,7 @@ struct ChatView: View {
                     .filled(Palette.night, radius: 12)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(w?.word("title", ["store": store.name]) ?? store.name).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                    WholeWords(w?.word("title", ["store": store.name]) ?? store.name, .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                     HStack(spacing: 6) {
                         Circle().fill(store.online ? Palette.online : Palette.line).frame(width: 9, height: 9).accessibilityHidden(true)
                         Text((store.online ? w?.word("online") : w?.word("offline")) ?? "").font(Txt.label).foregroundStyle(Palette.ink2)
@@ -196,6 +196,7 @@ struct ChatView: View {
                 Button { nav.push(.listing(id: Int64(id))) } label: {
                     Text(w?.word("about", ["title": g.title]) ?? g.title).font(Txt.label).foregroundStyle(Palette.blue).multilineTextAlignment(.leading)
                 }
+                .buttonStyle(LinkStyle())
                 .disabled(!g.isLive)
             }
         }
@@ -215,6 +216,7 @@ struct ChatView: View {
                         .frame(maxWidth: .infinity)
                 } else {
                     bubble(who: w.map { ChatLines.from(m, store: store.name, words: $0) } ?? "", when: ChatLines.when(m.at, zone: zone), body: m.body, mine: m.mine)
+                    if let warning = m.warning { ScamWarningView(warning: warning) }
                     if m.id == seen {
                         Text(w?.word("seen") ?? "").font(Txt.small).foregroundStyle(Palette.muted).frame(maxWidth: .infinity, alignment: .trailing)
                     }
@@ -247,13 +249,13 @@ struct ChatView: View {
         @Bindable var model = model
         let ready = !model.busy && !model.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let send: () -> Void = { if ready { Task { await model.send(app.api, lot: lot, words: w, member: member) } } }
-        return HStack(alignment: .bottom, spacing: 8) {
+        return Beside(.bottom, gap: 8) {
             TextField(w?.word("placeholder") ?? "", text: $model.draft, axis: .vertical)
                 .lineLimit(1...6)
                 .font(Txt.body)
                 .padding(12)
                 .filled(Palette.bg, radius: 14)
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.line))
+                .fieldEdge(typing: writing)
                 .focused($writing)
                 // on a keyboard, Return sends it, and Shift and Return starts a new line
                 .onKeyPress(keys: [.return]) { key in
@@ -281,7 +283,7 @@ struct ChatView: View {
     }
 
     private func link(_ title: String?, tint: Color = Palette.blue, action: @escaping () -> Void) -> some View {
-        Button(action: action) { Text(title ?? "").font(Txt.label).foregroundStyle(tint) }
+        Button(action: action) { Text(title ?? "").font(Txt.label).foregroundStyle(tint) }.buttonStyle(LinkStyle())
     }
 
     /// What's asked first, on the screen: sharing their details, ending it, or what's wrong.
@@ -290,15 +292,15 @@ struct ChatView: View {
         return VStack(alignment: .leading, spacing: 10) {
             switch a {
             case .share:
-                Text(w?.word("shareAsk", ["store": store.name]) ?? "").font(Txt.body).foregroundStyle(Palette.ink)
+                AskedHere(w?.word("shareAsk", ["store": store.name]) ?? "", font: Txt.body)
                 PillButton(title: w?.word("shareYes") ?? "", kind: .dark, wide: true) { Task { await model.act(member) { try await app.api.shareChat($0, after: $1) } } }
                 PillButton(title: w?.word("notNow") ?? "", kind: .white, wide: true) { model.asking = nil }
             case .end:
-                Text(w?.word("endAsk") ?? "").font(Txt.body).foregroundStyle(Palette.ink)
+                AskedHere(w?.word("endAsk") ?? "", font: Txt.body)
                 PillButton(title: w?.word("endYes") ?? "", kind: .dark, wide: true) { Task { await model.act(member) { try await app.api.closeChat($0, after: $1) } } }
                 PillButton(title: w?.word("keep") ?? "", kind: .white, wide: true) { model.asking = nil }
             case .report:
-                Text(w?.word("reportLede") ?? "").font(Txt.body).foregroundStyle(Palette.ink)
+                AskedHere(w?.word("reportLede") ?? "", font: Txt.body)
                 ForEach(w?.reasons ?? [], id: \.key) { r in
                     Button { model.reason = r.key } label: {
                         HStack(spacing: 10) {
@@ -311,6 +313,7 @@ struct ChatView: View {
                 TextField(w?.word("reportNote") ?? "", text: $model.note, axis: .vertical)
                     .lineLimit(2...5).font(Txt.body).padding(12)
                     .filled(Palette.card, radius: 14)
+                    .fieldEdge()
                 PillButton(title: w?.word("reportSend") ?? "", kind: .dark, wide: true) {
                     Task { await model.act(member, said: w?.word("reported")) { try await app.api.reportChat($0, reason: model.reason, note: model.note, after: $1) } }
                 }
@@ -405,16 +408,16 @@ struct ChatsView: View {
                 .filled(Palette.night, radius: 12)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                HStack {
-                    Text(c.store.name).font(Txt.strong).foregroundStyle(Palette.ink).lineLimit(1)
-                    Spacer(minLength: 8)
+                Ends(gap: 8, under: 0) {
+                    Text(c.store.name).font(Txt.strong).foregroundStyle(Palette.ink).lines(1)
+                } second: {
                     Text(ChatLines.when(c.lastAt, zone: .current)).font(Txt.small).foregroundStyle(Palette.muted)
                 }
-                Text(c.title).font(Txt.label).foregroundStyle(Palette.ink2).lineLimit(1)
-                HStack {
+                Text(c.title).font(Txt.label).foregroundStyle(Palette.ink2).lines(1)
+                Ends(gap: 8) {
                     Text(w.map { ChatLines.lastLine(c.last, store: c.store.name, words: $0) } ?? "")
-                        .font(c.unread > 0 ? Txt.strong : Txt.small).foregroundStyle(c.unread > 0 ? Palette.ink : Palette.muted).lineLimit(1)
-                    Spacer(minLength: 8)
+                        .font(c.unread > 0 ? Txt.strong : Txt.small).foregroundStyle(c.unread > 0 ? Palette.ink : Palette.muted).lines(1)
+                } second: {
                     if c.unread > 0 {
                         Text("\(c.unread)").font(Txt.eyebrow).foregroundStyle(.white).padding(.horizontal, 7).frame(minWidth: 22, minHeight: 22)
                             .background(Palette.blueFill, in: Capsule())

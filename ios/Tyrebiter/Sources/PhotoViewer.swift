@@ -60,10 +60,7 @@ struct PhotoViewer: View {
             HStack {
                 TagView(label: "\(at + 1) / \(photos.count)", colour: .white)
                 Spacer()
-                Button("Close") { dismiss() }
-                    .font(Txt.strong).foregroundStyle(Palette.brightInk)
-                    .padding(.horizontal, 18).frame(minHeight: 40).background(.white, in: Capsule())
-                    .keyboardShortcut(.cancelAction)
+                Button("Close") { dismiss() }.buttonStyle(ViewerPill(white: true)).keyboardShortcut(.cancelAction)
             }
             .padding(16)
         }

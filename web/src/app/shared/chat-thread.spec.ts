@@ -58,6 +58,14 @@ function open(o: { side?: 'buyer' | 'team'; chatId?: number | null; lotId?: numb
 }
 
 describe('ChatThread', () => {
+  it('a message that reads like a known scam says so under it, in the chat itself (migration 186)', async () => {
+    const t = open({ chatId: 9, initial: doc({ messages: [msg(1, 'buyer', 'Is it still for sale?', { mine: true }), msg(2, 'team', 'Yes! Upgrade your PayID first.', { warning: { id: 5, signs: ['payid'] } })], last: 2 }) });
+    await t.settle();
+    expect(t.q('chat-msg-2')!.querySelector('[data-testid="scam-warning"]')!.textContent).toContain('PayID is free');
+    expect(t.q('chat-msg-1')!.querySelector('[data-testid="scam-warning"]')).toBeNull();
+    expect(t.q('chat-log')!.contains(t.q('scam-warning'))).toBe(true);
+  });
+
   beforeEach(() => Object.defineProperty(document, 'hidden', { configurable: true, value: false }));
   afterEach(() => { vi.useRealTimers(); TestBed.resetTestingModule(); });
 

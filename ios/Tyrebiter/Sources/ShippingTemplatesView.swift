@@ -65,10 +65,6 @@ struct ShippingTemplatesView: View {
                 } close: { editing = nil }
             }
         }
-        .onChange(of: said) { _, now in
-            // done, and the page has changed: VoiceOver says so
-            if let now, !now.isEmpty { UIAccessibility.post(notification: .announcement, argument: now) }
-        }
     }
 
     @ViewBuilder
@@ -85,25 +81,25 @@ struct ShippingTemplatesView: View {
     /// One template: its name, how many listings are on it, how a listing on it reads, and what can be done with it.
     private func box(_ t: ShippingTemplate, _ w: TemplateWords) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(t.name).font(Txt.h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(t.name, .h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             Text(w.on(t.listings)).font(Txt.label).foregroundStyle(Palette.muted)
             TemplateReads(template: t, zone: zone)
             if asking == t.id {
-                Text(w.removeAsk(t.listings)).font(Txt.strong).foregroundStyle(Palette.ink)
+                AskedHere(w.removeAsk(t.listings))
                 if let error { NoticeBox(text: error) }
                 PillButton(title: busy ? w["removing"] : w["removeYes"], kind: .danger, wide: true) { Task { await delete(t, w) } }.disabled(busy)
                 PillButton(title: w["keep"], kind: .white, wide: true) { asking = nil; error = nil }.disabled(busy)
             } else if using == t.id {
                 useOn(t, w)
             } else {
-                HStack(spacing: 10) {
+                Beside {
                     PillButton(title: w["edit"], kind: .white, wide: true, height: 46) { start(t, w) }
                     PillButton(title: w["use"], kind: .white, wide: true, height: 46) { Task { await use(t) } }
                 }
                 Button(w["remove"]) {
                     (asking, using, said, error) = (t.id, nil, nil, nil)
                 }
-                .font(Txt.strong).foregroundStyle(Palette.badInk)
+                .font(Txt.strong).foregroundStyle(Palette.badInk).buttonStyle(LinkStyle())
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -121,7 +117,7 @@ struct ShippingTemplatesView: View {
             if listings.isEmpty {
                 Text(w["noListings"]).font(Txt.muted).foregroundStyle(Palette.muted)
             } else {
-                Button(w["all"]) { ticked = Set(listings.filter(\.can).map(\.id)) }.font(Txt.strong).foregroundStyle(Palette.blue)
+                Button(w["all"]) { ticked = Set(listings.filter(\.can).map(\.id)) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                 ForEach(listings) { l in
                     let why = note(l, on: t, w)
                     VStack(alignment: .leading, spacing: 0) {
@@ -312,7 +308,7 @@ struct TemplateEditor: View {
     /// One that ships has delivery times (migration 93): how soon it's sent and from when, with each way's own above.
     @ViewBuilder
     private var times: some View {
-        Text(w["times"]).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+        WholeWords(w["times"], .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
         Text(w["timesLead"]).font(Txt.small).foregroundStyle(Palette.muted)
         PickBox(label: w["handling"], options: options(w.handling), selected: draft.handling, none: w["choose"], hint: w["handlingHint"]) { draft.handling = $0 }
         PickBox(label: w["cutoff"], options: options(w.cutoffs), selected: draft.cutoff, none: w["choose"], hint: w["cutoffHint"]) { draft.cutoff = $0 }

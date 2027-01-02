@@ -85,9 +85,9 @@ struct DeliveryTotals: View {
     }
 
     private func row(_ label: String, _ value: String, strong: Bool) -> some View {
-        HStack(alignment: .firstTextBaseline) {
+        Ends(.firstTextBaseline, under: 0) {
             Text(label).font(strong ? Txt.strong : Txt.body)
-            Spacer(minLength: 8)
+        } second: {
             Text(value).font(strong ? Txt.price : Txt.strong)
         }
         .accessibilityElement(children: .combine)
@@ -122,6 +122,7 @@ struct PurchaseDelivery: View {
                 if let cell = Words.shippingCell(d, shipping: detail.shipping, quantity: q, note: detail.shipNote, words: w) {
                     (Text("\(w["shipping"]): ").foregroundStyle(Palette.muted) + Text(cell).font(Txt.strong).foregroundStyle(Palette.ink)).font(Txt.body)
                 }
+                if let warning = detail.noteWarning { ScamWarningView(warning: warning) }
                 if let to = detail.shipTo {
                     (Text("\(w["sendTo"]): ").foregroundStyle(Palette.muted) + Text(Words.shipToLine(to)).foregroundStyle(Palette.ink)).font(Txt.small)
                 }

@@ -100,7 +100,7 @@ import { Site } from '../../core/site';
         </div>
       }
 
-      <form class="admin-card lc-card" (submit)="ask($event)" novalidate role="region" aria-labelledby="lc-add-h" data-testid="lc-add">
+      <form class="admin-card lc-card" (submit)="ask($event)" novalidate aria-labelledby="lc-add-h" data-testid="lc-add">
         <h3 id="lc-add-h">{{ w.add }}</h3>
         <label class="field" style="max-width:520px"><span>{{ w.address }}</span>
           <input class="input" type="text" inputmode="url" autocomplete="off" maxlength="300" [value]="address()" (input)="address.set($any($event.target).value)"

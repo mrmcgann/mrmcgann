@@ -97,7 +97,7 @@ function details(lot: Lot, checked: boolean): [string, string][] {
         <span class="n">{{ lot.title }}</span>
         <span style="display:flex;gap:18px;align-items:center;font-size:14px;flex-shrink:0">
           <span class="muted hide-sm">#{{ lot.id }}</span>
-          <a class="pill" href="#bid" style="background:var(--blue);color:#FFFFFF;height:34px">{{ lot.status !== 'live' || stolen() ? 'Details' : asking() ? askingWords.contactSeller : lot.method === 'buynow' ? bidWords.buyNow : bidWords.placeBid }}</a>
+          <a class="pill" href="#bid" style="background:var(--blue-fill);color:#FFFFFF;height:34px">{{ lot.status !== 'live' || stolen() ? 'Details' : asking() ? askingWords.contactSeller : lot.method === 'buynow' ? bidWords.buyNow : bidWords.placeBid }}</a>
         </span>
       </div></div>
       <div class="wrap mlot">
@@ -121,9 +121,71 @@ function details(lot: Lot, checked: boolean): [string, string][] {
         <tb-gallery [photos]="b.photos" [spin]="b.spin" [video]="lot.youtube" [backdrop]="lot.backdrop" [type]="lot.vehicle_type" [title]="lot.title" />
 
         <div class="lotgrid">
+          <!-- what it costs and how to get it: first for whoever goes through the page in order, beside the rest of it where there's room -->
+          <section class="bidcard" id="bid" aria-labelledby="bid-h">
+            <h2 class="sr-only" id="bid-h">{{ stolen() ? bgWords.title : asking() ? lotWords.priceAsking : buyOnly() ? lotWords.priceBuy : lotWords.price }}</h2>
+            <!-- a seller's Fixed Price Offer sent to this member, or asking the seller for one (migration 131) -->
+            @if (me()?.fixed_offer || me()?.fixed_ask) { <tb-fixed-offer-box [lot]="lot" [me]="me()" [choices]="b.delivery ?? []" (changed)="reload()" /> }
+            <!-- what its background check says, where they're about to bid or buy (on a phone the check itself is further down) -->
+            @if (open() && !stolen() && b.background?.state === 'done') {
+              <a class="mlot-check" [routerLink]="['/lot', lot.id]" fragment="background" data-testid="lot-check">
+                <tb-record-mark [look]="checkLook()" />
+                <span class="t"><span class="muted">{{ bgWords.title }}</span><b>{{ checkBrief() }}</b></span>
+                <span class="blue">{{ brief.see }}</span>
+              </a>
+            }
+            <!-- recorded as stolen (migration 157): nobody bids on it, buys it or is put in touch with its seller -->
+            @if (stolen()) {
+              <div class="notice bad" style="display:flex;flex-direction:column;gap:8px;padding:22px 24px" data-testid="lot-stolen">
+                <h3 class="boxh" style="font-size:22px;letter-spacing:-0.02em">{{ bgWords.stolenYes }}</h3>
+                <span>{{ bgWords.stolenHelp }}</span>
+              </div>
+            } @else if (asking()) {
+              <tb-asking-box [lot]="lot" [me]="me()" [listed]="listed()" [forms]="b.seller?.store?.forms ?? null" [finance]="!!b.offers?.finance" (changed)="onChanged()"><ng-container [ngTemplateOutlet]="special" /></tb-asking-box>
+            } @else if (buyOnly()) {
+              <tb-buy-box [lot]="lot" [me]="me()" [member]="session.me()" [choices]="b.delivery ?? []" (changed)="onChanged()" (news)="news.set($event)" (statusChanged)="onStatus()" />
+            } @else {
+              <tb-bid-panel [lot]="lot" [history]="b.history" [me]="me()" [member]="session.me()" [relist]="b.relist ?? null" [choices]="b.delivery ?? []" (changed)="onChanged()" (news)="news.set($event)" (statusChanged)="onStatus()" />
+            }
+            <!-- something extra from its business for whoever buys it while it's on (migration 163): with its price, whichever way it's sold -->
+            @if (!asking()) { <ng-container [ngTemplateOutlet]="special" /> }
+            <ng-template #special>@if (open() && !stolen() && b.offers?.special; as so) { <tb-special-offer [offer]="so" [ask]="canAsk()" (asked)="askAbout($event)" /> }</ng-template>
+            <!-- making an offer on a private seller's listing that takes them, and where theirs is up to (migration 150) -->
+            @if (!stolen() && !me()?.is_seller && (lot.takes_offers || me()?.price_offer)) {
+              <tb-offer-box [lot]="current()" [me]="me()" [check]="b.background" [member]="session.me()" [choices]="b.delivery ?? []" (changed)="onChanged()" (look)="lookAgain()" (stopped)="reload()" />
+            }
+            <!-- live chat with the business while the listing's live and it has it on (migration 137) -->
+            @if (b.seller?.store; as cs) { @if (cs.chat && !stolen()) { <tb-chat-card [lotId]="lot.id" [store]="cs" /> } }
+            @if (open() && !parts() && !stolen()) {
+              <div class="soft finbox" data-testid="lot-finance">
+                <h3 class="boxh">{{ fin.title }}</h3>
+                <!-- the business's own finance offer (migration 163), in place of our lenders' estimate -->
+                @if (b.offers?.finance; as fo) {
+                  <tb-finance-offer [offer]="fo" [ask]="canAsk()" (asked)="askFinance()" />
+                } @else if (b.finance; as est) {
+                  <div class="figs">
+                    <div class="fig"><span>{{ fin.repayments }}</span><b>{{ money(est.weekly) }} {{ fin.weekly }}*</b></div>
+                    <div class="fig"><span>{{ fin.comparisonFrom }}</span><b>{{ est.comparison_rate }}% p.a.*</b></div>
+                  </div>
+                  <span class="hint">{{ fin.note(est, !!lot.buy_now_price, asking(), lot.price_type) }}</span>
+                } @else {
+                  <span class="muted" style="font-size:15px">{{ fin.none }}</span>
+                }
+                <a class="btn" style="height:46px;font-size:15px" routerLink="/finance" [queryParams]="{ lot: lot.id }" [class.btn-dark]="!b.offers?.finance" [class.btn-soft]="!!b.offers?.finance" [style.background]="b.offers?.finance ? '#FFFFFF' : null" data-testid="lot-finance-compare">{{ b.offers?.finance?.compare ?? fin.compare }}</a>
+                <a class="btn btn-soft" style="height:46px;font-size:15px;background:#FFFFFF" routerLink="/insurance" [queryParams]="{ lot: lot.id }">{{ fin.insurance }}</a>
+              </div>
+            }
+            @if (!asking() || stolen()) {
+              <div class="soft" style="gap:6px">
+                @if (!stolen()) { <span class="muted" style="font-size:14px" data-testid="safe-market">{{ safeLine }}</span> }
+                <a class="blue" routerLink="/help" fragment="h-scams" style="font-weight:700;font-size:15px" data-testid="safe-advice">{{ lotWords.safe }}</a>
+                <tb-report-button [lotId]="lot.id" />
+              </div>
+            }
+          </section>
           <div class="lotmain">
             @if (keyFacts().length) {
-              <div class="mlot-keyfacts" data-testid="lot-keyfacts">@for (f of keyFacts(); track f.icon) {<span class="mlot-chip"><tb-fact-icon [icon]="f.icon" />{{ f.text }}</span>}</div>
+              <ul role="list" class="mlot-keyfacts" data-testid="lot-keyfacts">@for (f of keyFacts(); track f.icon) {<li class="mlot-chip"><tb-fact-icon [icon]="f.icon" />{{ f.text }}</li>}</ul>
             }
             <!-- its background check, right under what it is, as the reference site shows one (migration 157) -->
             @if (b.background; as bg) {
@@ -142,16 +204,16 @@ function details(lot: Lot, checked: boolean): [string, string][] {
             }
             <div class="lotsec mlot-sec" data-testid="lot-details">
               <h2 class="mlot-h">{{ lotWords.details }}</h2>
-              <div class="mlot-facts">@for (f of facts(); track f[0]) { <div><span class="muted">{{ f[0] }}</span><b>{{ f[1] }}</b></div> }</div>
+              <dl class="mlot-facts">@for (f of facts(); track f[0]) { <div><dt class="muted">{{ f[0] }}</dt><dd>{{ f[1] }}</dd></div> }</dl>
               @if (truck().length) {
                 <div class="tspec" data-testid="truck-details">
                   @for (g of truck(); track g.key) {
                     <div class="tspec-g" [attr.data-group]="g.key"><h3>{{ g.title }}</h3>
-                      <div class="rows">@for (r of g.rows; track r[0]) { <div><span class="muted">{{ r[0] }}</span><b style="text-align:right">{{ r[1] }}</b></div> }</div></div>
+                      <dl class="rows">@for (r of g.rows; track r[0]) { <div><dt class="muted">{{ r[0] }}</dt><dd style="text-align:right">{{ r[1] }}</dd></div> }</dl></div>
                   }
                 </div>
               }
-              @if (features().length) { <div class="tfeat" data-testid="truck-features">@for (f of features(); track f) { <span>{{ f }}</span> }</div> }
+              @if (features().length) { <ul role="list" class="tfeat" data-testid="truck-features">@for (f of features(); track f) { <li>{{ f }}</li> }</ul> }
             </div>
 
             <!-- a car's safety stars and what it uses (migration 158) -->
@@ -227,7 +289,7 @@ function details(lot: Lot, checked: boolean): [string, string][] {
             <div id="questions" class="lotsec mlot-sec">
               <h2 class="mlot-h">{{ lotWords.questions }}</h2>
               @if (!b.questions.length) { <p class="muted" style="margin:0">{{ asking() ? noQuestionsAsking : noQuestions }}</p> }
-              @for (q of b.questions; track $index) { <div class="qa"><b>{{ q.question }}</b><span>{{ q.answer }}</span></div> }
+              @if (b.questions.length) {<ul role="list" class="qas">@for (q of b.questions; track $index) { <li class="qa"><b>{{ q.question }}</b><span>{{ q.answer }}</span></li> }</ul>}
               <tb-question-box [lotId]="lot.id" [open]="open()" [mine]="me()?.questions || []" (asked)="loadMe()" />
             </div>
             @if (b.seller?.store?.branded && b.seller?.store; as st) {
@@ -242,67 +304,6 @@ function details(lot: Lot, checked: boolean): [string, string][] {
               <tb-ad-slot spot="lot" [ctx]="adCtx()" />
             }
           </div>
-
-          <aside class="bidcard" id="bid">
-            <!-- a seller's Fixed Price Offer sent to this member, or asking the seller for one (migration 131) -->
-            @if (me()?.fixed_offer || me()?.fixed_ask) { <tb-fixed-offer-box [lot]="lot" [me]="me()" [choices]="b.delivery ?? []" (changed)="reload()" /> }
-            <!-- what its background check says, where they're about to bid or buy (on a phone the check itself is further down) -->
-            @if (open() && !stolen() && b.background?.state === 'done') {
-              <a class="mlot-check" [routerLink]="['/lot', lot.id]" fragment="background" data-testid="lot-check">
-                <tb-record-mark [look]="checkLook()" />
-                <span class="t"><span class="muted">{{ bgWords.title }}</span><b>{{ checkBrief() }}</b></span>
-                <span class="blue">{{ brief.see }}</span>
-              </a>
-            }
-            <!-- recorded as stolen (migration 157): nobody bids on it, buys it or is put in touch with its seller -->
-            @if (stolen()) {
-              <div class="notice bad" style="display:flex;flex-direction:column;gap:8px;padding:22px 24px" data-testid="lot-stolen">
-                <b style="font-size:22px;letter-spacing:-0.02em">{{ bgWords.stolenYes }}</b>
-                <span>{{ bgWords.stolenHelp }}</span>
-              </div>
-            } @else if (asking()) {
-              <tb-asking-box [lot]="lot" [me]="me()" [listed]="listed()" [forms]="b.seller?.store?.forms ?? null" [finance]="!!b.offers?.finance" (changed)="onChanged()"><ng-container [ngTemplateOutlet]="special" /></tb-asking-box>
-            } @else if (buyOnly()) {
-              <tb-buy-box [lot]="lot" [me]="me()" [member]="session.me()" [choices]="b.delivery ?? []" (changed)="onChanged()" (news)="news.set($event)" (statusChanged)="onStatus()" />
-            } @else {
-              <tb-bid-panel [lot]="lot" [history]="b.history" [me]="me()" [member]="session.me()" [relist]="b.relist ?? null" [choices]="b.delivery ?? []" (changed)="onChanged()" (news)="news.set($event)" (statusChanged)="onStatus()" />
-            }
-            <!-- something extra from its business for whoever buys it while it's on (migration 163): with its price, whichever way it's sold -->
-            @if (!asking()) { <ng-container [ngTemplateOutlet]="special" /> }
-            <ng-template #special>@if (open() && !stolen() && b.offers?.special; as so) { <tb-special-offer [offer]="so" [ask]="canAsk()" (asked)="askAbout($event)" /> }</ng-template>
-            <!-- making an offer on a private seller's listing that takes them, and where theirs is up to (migration 150) -->
-            @if (!stolen() && !me()?.is_seller && (lot.takes_offers || me()?.price_offer)) {
-              <tb-offer-box [lot]="current()" [me]="me()" [check]="b.background" [member]="session.me()" [choices]="b.delivery ?? []" (changed)="onChanged()" (look)="lookAgain()" (stopped)="reload()" />
-            }
-            <!-- live chat with the business while the listing's live and it has it on (migration 137) -->
-            @if (b.seller?.store; as cs) { @if (cs.chat && !stolen()) { <tb-chat-card [lotId]="lot.id" [store]="cs" /> } }
-            @if (open() && !parts() && !stolen()) {
-              <div class="soft finbox" data-testid="lot-finance">
-                <b style="font-size:17px">{{ fin.title }}</b>
-                <!-- the business's own finance offer (migration 163), in place of our lenders' estimate -->
-                @if (b.offers?.finance; as fo) {
-                  <tb-finance-offer [offer]="fo" [ask]="canAsk()" (asked)="askFinance()" />
-                } @else if (b.finance; as est) {
-                  <div class="figs">
-                    <div class="fig"><span>{{ fin.repayments }}</span><b>{{ money(est.weekly) }} {{ fin.weekly }}*</b></div>
-                    <div class="fig"><span>{{ fin.comparisonFrom }}</span><b>{{ est.comparison_rate }}% p.a.*</b></div>
-                  </div>
-                  <span class="hint">{{ fin.note(est, !!lot.buy_now_price, asking(), lot.price_type) }}</span>
-                } @else {
-                  <span class="muted" style="font-size:15px">{{ fin.none }}</span>
-                }
-                <a class="btn" style="height:46px;font-size:15px" routerLink="/finance" [queryParams]="{ lot: lot.id }" [class.btn-dark]="!b.offers?.finance" [class.btn-soft]="!!b.offers?.finance" [style.background]="b.offers?.finance ? '#FFFFFF' : null" data-testid="lot-finance-compare">{{ b.offers?.finance?.compare ?? fin.compare }}</a>
-                <a class="btn btn-soft" style="height:46px;font-size:15px;background:#FFFFFF" routerLink="/insurance" [queryParams]="{ lot: lot.id }">{{ fin.insurance }}</a>
-              </div>
-            }
-            @if (!asking() || stolen()) {
-              <div class="soft" style="gap:6px">
-                @if (!stolen()) { <span class="muted" style="font-size:14px" data-testid="safe-market">{{ safeLine }}</span> }
-                <a class="blue" routerLink="/help" fragment="h-scams" style="font-weight:700;font-size:15px" data-testid="safe-advice">{{ lotWords.safe }}</a>
-                <tb-report-button [lotId]="lot.id" />
-              </div>
-            }
-          </aside>
         </div>
 
         @if (b.more?.length && b.seller?.store; as st) {
@@ -325,7 +326,7 @@ function details(lot: Lot, checked: boolean): [string, string][] {
         }
       </div>
     } @else if (missing()) {
-      <div class="wrap" style="padding:80px 16px"><div class="empty"><b>We can't find that listing.</b><span class="muted">It may have been taken down, or the number is wrong.</span><a class="btn btn-blue" routerLink="/auctions">Search everything</a></div></div>
+      <div class="wrap" style="padding:80px 16px"><div class="empty"><h1 class="boxh">We can't find that listing.</h1><span class="muted">It may have been taken down, or the number is wrong.</span><a class="btn btn-blue" routerLink="/auctions">Search everything</a></div></div>
     } @else {
       <div class="wrap" style="padding:80px 16px" aria-busy="true"><div class="card" style="min-height:420px;background:var(--panel);border-radius:32px"></div></div>
     }

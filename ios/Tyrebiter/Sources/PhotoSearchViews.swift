@@ -70,14 +70,14 @@ struct PhotoSearchSheet: View {
                                 Text(problem == nil ? (w?["choose"] ?? "") : (w?["another"] ?? ""))
                                     .font(Txt.strong).foregroundStyle(Palette.ink)
                                     .frame(maxWidth: .infinity, minHeight: 52)
-                                    .soft(in: Capsule())
+                                    .soft(in: PillShape())
                             }
                         }
                         Text(w?["tips"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
                         VStack(alignment: .leading, spacing: 4) {
                             Text(w?["privacy"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
                             Button(w?["privacyLink"] ?? "") { close(); nav.go(.legal(doc: "privacy", anchor: nil)) }
-                                .font(Txt.small).foregroundStyle(Palette.blue)
+                                .font(Txt.small).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                         }
                     }
                 }
@@ -182,7 +182,7 @@ struct PhotoNoteBox: View {
                 (Text(w?["from"] ?? "").bold() + Text(" " + note.found.line)).font(Txt.body).foregroundStyle(Palette.ink)
                 if let widened = note.found.widened { Text(widened).font(Txt.small).foregroundStyle(Palette.ink) }
                 Text(w?["notQuite"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
-                Button(w?["another"] ?? "", action: again).font(Txt.strong).foregroundStyle(Palette.blue)
+                Button(w?["another"] ?? "", action: again).font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
             }
             Spacer(minLength: 0)
         }

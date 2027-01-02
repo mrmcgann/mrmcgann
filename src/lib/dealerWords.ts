@@ -9,6 +9,7 @@ import { enquiryWhen, tradeLines, type EnquiryKind, type TradeIn } from "./enqui
 import { SUBTITLE_MAX } from "./listingWords.ts";
 import type { StockMarket } from "./marketInsights.ts";
 import type { DealerAdsCampaign } from "./promotions.ts";
+import type { MessageWarning } from "./scamWords.ts";
 
 /** The periods the dashboard reads: the last 7, 14, 30 or 90 days (the database's dealer_days rule). */
 export const DEALER_DAYS = [7, 14, 30, 90] as const;
@@ -333,6 +334,8 @@ export interface InboxList { counts: Record<LeadStatus | "all", number>; kinds?:
 export interface InboxCounts { new: number; questions: number; chats?: number }
 /** dealer_lead(): one email in full, the listing as it is now, the same buyer's other emails to the business. */
 export interface LeadView extends InboxLead {
+  /** the email reads like a known scam (migration 186) */
+  warning?: MessageWarning | null;
   message: string; note: string | null; read_at: string | null; contacted_at: string | null; status_at: string | null;
   /** the buyer's mobile, when they chose to send it; when the business's automatic reply went to them */
   phone?: string | null; replied_at?: string | null;
@@ -672,8 +675,8 @@ export const TOP_PICKS_PAGE = {
   up: "Move up",
   down: "Move down",
   remove: "Remove",
-  upLabel: (title: string) => `Move ${title} up`,
-  downLabel: (title: string) => `Move ${title} down`,
+  upLabel: (title: string) => `Move up: ${title}`,
+  downLabel: (title: string) => `Move down: ${title}`,
   removeLabel: (title: string) => `Remove ${title} from your top picks`,
   listings: "Your live listings",
   search: "Find a listing",

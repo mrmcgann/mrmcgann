@@ -7,7 +7,7 @@ import { askingText } from '@/lib/priceWays';
 import { MARKET_RELIST_LINE } from '@/lib/marketplace';
 import { EDIT_WORDS, editState, isPartsCategory } from '@/lib/listItem';
 import { classifiedDays, planName, renewDays, renewWindowDays, runLine } from '@/lib/listingPlans';
-import { DECIDE, MY_STATUS, MY_STATUS_ASKING, MY_TABS, MY_WORDS, myListingsTab } from '@/lib/sellWords';
+import { DECIDE, LIST_DONE, MY_STATUS, MY_STATUS_ASKING, MY_TABS, MY_WORDS, myListingsTab } from '@/lib/sellWords';
 import { leftOf, olderCopy } from '@/lib/buyWords';
 import { bidsNow, livePick, type LiveDoc } from '@/lib/livePrices';
 import { ACCOUNT_PAY } from '@/lib/billing';
@@ -80,7 +80,7 @@ type Prices = Parameters<typeof classifiedDays>[0];
         <!-- offers waiting on the seller (migration 150), the one that runs out soonest first -->
         @if (offers().length) {
           <div class="soft" style="gap:10px" role="region" [attr.aria-label]="ow.toAnswer" data-testid="my-offers">
-            <b style="font-size:20px;letter-spacing:-0.01em">{{ ow.toAnswer }} ({{ offers().length }})</b>
+            <h2 class="boxh" style="font-size:20px;letter-spacing:-0.01em">{{ ow.toAnswer }} ({{ offers().length }})</h2>
             <span class="hint" style="margin:0">{{ ow.toAnswerLead }}</span>
             @for (t of offers(); track t.offer.id) {
               <div style="display:flex;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;align-items:baseline" [attr.data-testid]="'to-answer-' + t.offer.id">
@@ -93,7 +93,7 @@ type Prices = Parameters<typeof classifiedDays>[0];
         <!-- sending it on time (migration 95): what's paid for and still to send, late first (the reference site's sold items by status) -->
         @if (toSend().length) {
           <div class="soft" style="gap:10px" role="region" [attr.aria-label]="w.toSend" data-testid="my-to-send">
-            <b style="font-size:20px;letter-spacing:-0.01em">{{ w.toSend }} ({{ toSend().length }})</b>
+            <h2 class="boxh" style="font-size:20px;letter-spacing:-0.01em">{{ w.toSend }} ({{ toSend().length }})</h2>
             <span class="hint" style="margin:0">{{ w.toSendLead }}</span>
             @for (t of toSend(); track t.invoice) {
               <div style="display:flex;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;align-items:baseline" [attr.data-testid]="'to-send-' + t.invoice">
@@ -119,7 +119,7 @@ type Prices = Parameters<typeof classifiedDays>[0];
           @let st = status(l);
           <div class="soft white" style="border:1px solid var(--line);gap:14px;scroll-margin-top:96px" [attr.id]="'mine-' + l.id" [attr.data-testid]="'mine-' + l.id">
             <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline">
-              <a [routerLink]="['/lot', l.id]" style="font-size:24px;font-weight:800;letter-spacing:-0.02em">{{ l.title }}</a>
+              <h2 style="font-size:24px;font-weight:800;letter-spacing:-0.02em;line-height:inherit"><a [routerLink]="['/lot', l.id]">{{ l.title }}</a></h2>
               <span class="tag" [style.background]="st[1]" [attr.data-testid]="'mine-status-' + l.id">{{ st[0] }}</span>
             </div>
             @if (asking(l)) {
@@ -290,7 +290,7 @@ type Prices = Parameters<typeof classifiedDays>[0];
             @if (buyOnly(l) && l.sales?.length) {
               <!-- each purchase is a sale of its own: the buyer, their payment and the feedback both ways -->
               <div style="display:flex;flex-direction:column;gap:12px" [attr.data-testid]="'sales-' + l.id">
-                <b style="font-size:17px">{{ w.salesTitle(l.sales!.length) }}</b>
+                <h3 class="boxh" style="font-size:17px">{{ w.salesTitle(l.sales!.length) }}</h3>
                 @for (x of l.sales!; track x.invoice) {
                   <div class="soft white" style="gap:10px;border:2px solid var(--line)" [attr.data-testid]="'sale-' + x.invoice">
                     <b>{{ w.saleLine(x.quantity, x.price, x.at) }}</b>
@@ -464,6 +464,10 @@ export class MyListingsPage {
       this.asked.set('active');
     }
     await Promise.all([this.load(), this.loadQuestions(), this.loadPrices()]);
+    // just listed: said once it's here to see (pages/sell/list-item.ts)
+    const listed = Number(this.query.get('listed')) || null, it = listed && this.listings()?.find((l) => l.id === listed);
+    if (listed) this.location.replaceState('/sell/dashboard', 'tab=active');
+    if (it && (it.status === 'live' || it.status === 'scheduled')) this.paidNote.set(`${LIST_DONE.live} ${this.asking(it) ? LIST_DONE.liveLineAsking : this.buyOnly(it) ? '' : LIST_DONE.liveLine}`.trim());
   }
 
   private async loadPrices() {

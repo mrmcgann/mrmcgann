@@ -396,6 +396,8 @@ data class PurchaseDetail(
     val problem: FellThroughView? = null,
     /** A vehicle's background check, with its whole VIN (migration 157: sale_background()); null for anything else. */
     val background: SaleBackground? = null,
+    /** The seller's note about the shipping reads like a known scam (migration 186). */
+    @SerialName("note_warning") val noteWarning: MessageWarning? = null,
 ) {
     val awaiting: Boolean get() = purchase.status == "deposit_paid"
     val paid: Boolean get() = purchase.status == "paid"

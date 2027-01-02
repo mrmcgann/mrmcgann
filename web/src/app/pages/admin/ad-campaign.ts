@@ -140,7 +140,7 @@ export interface CampaignView extends CampaignRow {
         } @else {
           <p class="muted" style="margin:0">{{ w.noDays }}</p>
         }
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px" data-testid="campaign-parts">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:18px" data-testid="campaign-parts">
           <tb-bar-list [title]="w.sizesTitle" [rows]="sizes()" fmt="count" testid="campaign-sizes" />
           <tb-bar-list [title]="w.catsTitle" [rows]="cats()" fmt="count" testid="campaign-cats" />
           <tb-bar-list [title]="w.statesTitle" [rows]="states()" fmt="count" testid="campaign-states" />

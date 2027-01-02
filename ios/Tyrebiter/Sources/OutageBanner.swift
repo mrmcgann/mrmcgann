@@ -10,6 +10,8 @@ struct OutageBanner: View {
     @Environment(AppModel.self) private var app
     @Environment(Navigator.self) private var nav
     @Environment(\.openURL) private var openURL
+    @Environment(\.appWindow) private var window
+    @Environment(\.bigWords) private var big
     let top: ReachTop
 
     /// It's us, not them: a problem's colours. Anything else is said quietly, on the dark box the app has in both its looks.
@@ -17,6 +19,23 @@ struct OutageBanner: View {
     private var ink: Color { ours ? Palette.badInk : .white }
 
     var body: some View {
+        Group {
+            if big {
+                // three times the size, all of it could be taller than the window: it has up to about half of that, and the rest of it's scrolled to
+                UpTo(most: window.height * 0.45) { ScrollView { inside }.scrollBounceBehavior(.basedOnSize) }
+            } else {
+                inside
+            }
+        }
+        // the colour runs up under the status bar; the words stay below it
+        .background((ours ? Palette.badBg : Palette.night).ignoresSafeArea(edges: .top))
+        .accessibilityElement(children: .contain)
+        .onChange(of: top.title ?? top.old, initial: true) { _, now in
+            if let now { aloud(now) }
+        }
+    }
+
+    private var inside: some View {
         ViewThatFits(in: .horizontal) {
             HStack(alignment: .center, spacing: 16) {
                 said
@@ -31,12 +50,6 @@ struct OutageBanner: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, Metrics.gutter)
         .padding(.vertical, 12)
-        // the colour runs up under the status bar; the words stay below it
-        .background((ours ? Palette.badBg : Palette.night).ignoresSafeArea(edges: .top))
-        .accessibilityElement(children: .contain)
-        .onChange(of: top.title ?? top.old, initial: true) { _, now in
-            if let now { UIAccessibility.post(notification: .announcement, argument: now) }
-        }
     }
 
     private var said: some View {
@@ -67,7 +80,7 @@ struct OutageBanner: View {
         Button(action: go) {
             Text(title).font(Txt.label).underline()
         }
-        .buttonStyle(PressStyle())
+        .buttonStyle(LinkStyle())
         .foregroundStyle(ink)
     }
 }

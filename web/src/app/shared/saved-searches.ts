@@ -33,7 +33,7 @@ import { Session } from '../core/session';
     }
   `,
   styles: `
-    .sslist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px 14px}
+    .sslist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px 14px}
     .sslist a{display:flex;align-items:center;justify-content:space-between;gap:14px;height:100%;box-sizing:border-box;min-height:64px;padding:12px 18px;border-radius:20px;background:var(--panel);color:var(--ink);transition:background .15s ease}
     .sslist a:hover{background:#ECECF0}
     .ssname{min-width:0;font-size:16px;font-weight:700;letter-spacing:-0.01em;line-height:1.3;overflow-wrap:anywhere}

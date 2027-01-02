@@ -69,7 +69,7 @@ fun FellThroughBox(problem: FellThroughView, total: Double, w: WordSet, answer: 
         if (lines.ask) {
             when (answering) {
                 "agree" -> Filled(C.card, Modifier.fillMaxWidth(), round = Shape.field, pad = PaddingValues(16.dp)) {
-                    Text(w["agreeTitle"], style = T.strong)
+                    Asked(w["agreeTitle"])
                     Text(w["agreeLead"], style = T.body)
                     PillButton(if (busy) w["sending"] else w["agreeYes"], { send(true) }, Modifier.fillMaxWidth(), kind = ButtonKind.Dark, enabled = !busy)
                     PillButton(w["back"], { answering = null }, Modifier.fillMaxWidth(), kind = ButtonKind.White, enabled = !busy)

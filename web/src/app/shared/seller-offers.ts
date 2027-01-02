@@ -30,9 +30,9 @@ type Step = 'accept' | 'decline' | 'counter' | 'back';
   `,
   template: `
     @let v = view();
-    <div class="soft so" style="background:var(--panel)" role="region" [attr.aria-label]="w.title" [attr.data-testid]="'offers-' + lotId()">
+    <div class="soft so" style="background:var(--panel)" role="group" [attr.aria-label]="w.title" [attr.data-testid]="'offers-' + lotId()">
       <div class="row apart">
-        <b style="font-size:18px">{{ w.title }}@if (v.open.length) { ({{ v.open.length }})}</b>
+        <h3 class="boxh" style="font-size:18px">{{ w.title }}@if (v.open.length) { ({{ v.open.length }})}</h3>
         @if (v.can) { <button type="button" class="linkbtn" [disabled]="busy()" (click)="flip()" [attr.data-testid]="'offers-switch-' + lotId()">{{ v.on ? w.turnOff : w.turnOn }}</button> }
       </div>
       @if (v.can) {

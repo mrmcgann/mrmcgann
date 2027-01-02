@@ -109,7 +109,7 @@ struct OfferBox: View {
 
     private var makeBox: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(w["title"]).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(w["title"], .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             Text(w["lead"]).font(Txt.muted).foregroundStyle(Palette.muted)
             if !lot.isAsking && !lot.isBuyOnly { Text(w["auction"]).font(Txt.muted).foregroundStyle(Palette.muted) }
             PillButton(title: w["open"], kind: .dark, wide: true) { open() }
@@ -123,7 +123,7 @@ struct OfferBox: View {
 
     private func offerBox(_ o: PriceOffer, _ v: MyOfferLines, can: Bool) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(v.title).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(v.title, .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             Text(v.line).font(Txt.strong).foregroundStyle(Palette.ink).accessibilityIdentifier("my-offer-line")
             if let until = v.until { Text(until).font(Txt.muted).foregroundStyle(Palette.ink2) }
             switch v.act {
@@ -143,7 +143,7 @@ struct OfferBox: View {
                     ask(Words.fill(w["takeBackAsk"], ["most": "\(MakeOffer.most)"]), yes: w["takeBackYes"], no: w["keep"], op: "withdraw")
                 } else {
                     Button(w["takeBack"]) { asking = .takeBack }
-                        .font(Txt.strong).foregroundStyle(Palette.blue)
+                        .font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                         .disabled(busy)
                         .accessibilityIdentifier("offer-take-back")
                 }
@@ -171,7 +171,7 @@ struct OfferBox: View {
     /// Asked in the box before it's done, never a pop-up.
     private func ask(_ question: String, yes: String, no: String, op: String) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(question).font(Txt.body).foregroundStyle(Palette.ink)
+            AskedHere(question, font: Txt.body)
             PillButton(title: busy ? "…" : yes, kind: .dark, wide: true) { Task { await reply(op) } }
                 .disabled(busy)
                 .accessibilityIdentifier("offer-reply-yes")
@@ -425,20 +425,22 @@ struct HowMany: View {
 
     var body: some View {
         let w = app.words.buy?.buyOnly ?? WordSet()
-        HStack(spacing: 12) {
+        Ends(under: 8) {
             Text(label).font(Txt.strong).foregroundStyle(Palette.ink)
-            Spacer()
-            step("−", label: w["fewer"], enabled: quantity > 1) { quantity -= 1 }
-            Text("\(quantity)").font(Txt.jakarta("ExtraBold", 22, .title2)).monospacedDigit().foregroundStyle(Palette.ink)
-                .frame(minWidth: 44)
-                .accessibilityLabel("\(label) \(quantity)")
-            step("+", label: w["more"], enabled: quantity < most) { quantity += 1 }
+        } second: {
+            HStack(spacing: 12) {
+                step("−", label: w["fewer"], enabled: quantity > 1) { quantity -= 1 }
+                Text("\(quantity)").font(Txt.jakarta("ExtraBold", 22, .title2)).monospacedDigit().foregroundStyle(Palette.ink)
+                    .frame(minWidth: 44)
+                    .accessibilityLabel("\(label) \(quantity)")
+                step("+", label: w["more"], enabled: quantity < most) { quantity += 1 }
+            }
         }
     }
 
     private func step(_ glyph: String, label: String, enabled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(glyph).font(Txt.jakarta("Bold", 22, .title2)).foregroundStyle(Palette.ink).frame(width: 44, height: 44)
+            Text(glyph).font(Txt.jakarta("Bold", 22, .title2)).noBigger(.accessibility1).foregroundStyle(Palette.ink).square(44)
                 .soft(fill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .buttonStyle(PressStyle())
@@ -487,12 +489,12 @@ struct SellerOffersBox: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(offers.open.isEmpty ? w["title"] : "\(w["title"]) (\(offers.open.count))").font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(offers.open.isEmpty ? w["title"] : "\(w["title"]) (\(offers.open.count))", .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             if offers.can {
                 Text(MakeOffer.nowLine(on: offers.on, problem: offers.problem, words: w) + (offers.on ? "" : " " + (offers.open.isEmpty ? w["takeHint"] : w["offNote"])))
                     .font(Txt.muted).foregroundStyle(Palette.muted)
                 Button(w[offers.on ? "turnOff" : "turnOn"]) { Task { await flip() } }
-                    .font(Txt.strong).foregroundStyle(Palette.blue)
+                    .font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                     .disabled(busy)
                     .accessibilityIdentifier("offers-switch")
             }
@@ -508,7 +510,7 @@ struct SellerOffersBox: View {
                     }
                     .padding(.top, 8)
                 } label: {
-                    Text("\(w["earlier"]) (\(offers.earlier.count))").font(Txt.strong).foregroundStyle(Palette.ink)
+                    Text("\(w["earlier"]) (\(offers.earlier.count))").font(Txt.strong).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
                 }
                 .tint(Palette.ink)
             }
@@ -567,7 +569,7 @@ struct SellerOffersBox: View {
                     .accessibilityIdentifier("offer-decline")
             } else {
                 Button(w["takeBack"]) { start(o, .back) }
-                    .font(Txt.strong).foregroundStyle(Palette.blue)
+                    .font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                     .disabled(busy)
                     .accessibilityIdentifier("counter-back")
             }
@@ -598,7 +600,7 @@ struct SellerOffersBox: View {
         let accepting = check?.recheck == true ? checks?.offer("checking") : nil
         let yes = what == .accept ? (busy ? accepting ?? w["accepting"] : w["acceptYes"]) : w[what == .decline ? "declineYes" : "takeBackYes"]
         return VStack(alignment: .leading, spacing: 10) {
-            Text(question).font(Txt.body).foregroundStyle(Palette.ink)
+            AskedHere(question, font: Txt.body)
             if let line = checks?.offerLine(check, .seller) { Text(line).font(Txt.muted).foregroundStyle(Palette.muted) }
             PillButton(title: yes, kind: what == .accept ? .blue : .dark, wide: true) {
                 Task { await answer(o, op: what == .accept ? "accept" : what == .decline ? "decline" : "take-back") }
@@ -658,7 +660,7 @@ struct OffersToAnswerBox: View {
     var body: some View {
         let w = app.words.mine?.offers ?? WordSet()
         VStack(alignment: .leading, spacing: 10) {
-            Text("\(w["toAnswer"]) (\(items.count))").font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords("\(w["toAnswer"]) (\(items.count))", .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             Text(w["toAnswerLead"]).font(Txt.small).foregroundStyle(Palette.muted)
             ForEach(items) { t in
                 NavigationLink(value: Route.myListing(id: t.lot)) {

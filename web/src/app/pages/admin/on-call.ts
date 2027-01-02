@@ -48,7 +48,7 @@ interface OnCallData {
   imports: [HealthButton, LikelyCause, RouterLink, StaffAction, StaffState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
-    .oc-card{display:grid;gap:10px}
+    .oc-card{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
     .oc-card h2{font-size:20px;font-weight:800;margin:0}
     .oc-problem{border-left:6px solid #B4123E}
     .oc-problem.on{border-left-color:var(--sun)}
@@ -58,7 +58,7 @@ interface OnCallData {
     .oc-check b{overflow-wrap:anywhere}
     .oc-log{margin:0;padding-left:18px;display:grid;gap:4px;font-size:14px}
     .oc-form{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
-    .oc-form .field{min-width:180px}
+    .oc-form .field{min-width:min(180px,100%);max-width:100%}.oc-form .input{min-width:0;max-width:100%}
     .oc-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
   `],
   template: `
@@ -131,7 +131,7 @@ interface OnCallData {
         @if (!d.shifts.length) { <span class="muted" data-testid="oncall-no-shifts">{{ w.noShifts }}</span> }
         @else {
           <table class="admin-table">
-            <thead><tr>@for (c of w.columns; track $index) { <th>{{ c }}</th> }</tr></thead>
+            <thead><tr>@for (c of w.columns; track $index) { <th>{{ c }}@if (!c) {<span class="sr-only">What you can do</span>}</th> }</tr></thead>
             <tbody>
               @for (s of d.shifts; track s.id) {
                 <tr [attr.data-testid]="'oncall-shift-' + s.id">
@@ -184,7 +184,7 @@ interface OnCallData {
         @if (!d.recent.length) { <span class="muted">{{ w.noneRecent }}</span> }
         @else {
           <table class="admin-table">
-            <thead><tr>@for (c of w.recentColumns; track $index) { <th>{{ c }}</th> }</tr></thead>
+            <thead><tr>@for (c of w.recentColumns; track $index) { <th>{{ c }}@if (!c) {<span class="sr-only">What you can do</span>}</th> }</tr></thead>
             <tbody>
               @for (r of d.recent; track r.id) {
                 <tr [attr.data-testid]="'oncall-recent-' + r.id">

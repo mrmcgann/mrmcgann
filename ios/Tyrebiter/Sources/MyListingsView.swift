@@ -20,7 +20,7 @@ struct MyListingsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                Text(w?.words["title"] ?? "").font(Txt.d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                WholeWords(w?.words["title"] ?? "", .d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                 PillButton(title: w?.words["emptyGo"] ?? "", icon: .plus, wide: true) { nav.push(.listItem(id: nil)) }.frame(maxWidth: Layouts.price)
                 if let listings {
                     content(listings)
@@ -31,8 +31,8 @@ struct MyListingsView: View {
                 }
                 if listings != nil {
                     // pick-up and shipping under a name, for as many listings as they like (migration 92)
-                    Button(app.words.templates?["link"] ?? "") { nav.push(.shippingTemplates) }.font(Txt.strong).foregroundStyle(Palette.blue)
-                    Button(w?.words["terms"] ?? "") { nav.go(.legal(doc: "seller-terms", anchor: nil)) }.font(Txt.strong).foregroundStyle(Palette.blue)
+                    Button(app.words.templates?["link"] ?? "") { nav.push(.shippingTemplates) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
+                    Button(w?.words["terms"] ?? "") { nav.go(.legal(doc: "seller-terms", anchor: nil)) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                 }
             }
             .padding(.horizontal, Metrics.gutter)
@@ -106,7 +106,7 @@ struct ToSendBox: View {
     var body: some View {
         let w = app.words.mine?.words ?? WordSet()
         VStack(alignment: .leading, spacing: 10) {
-            Text("\(w["toSend"]) (\(items.count))").font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords("\(w["toSend"]) (\(items.count))", .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             Text(w["toSendLead"]).font(Txt.small).foregroundStyle(Palette.muted)
             ForEach(items) { t in
                 NavigationLink(value: Route.myListing(id: t.lot)) {
@@ -163,20 +163,19 @@ struct MyListingRow: View {
 
     var body: some View {
         let st = w?.status(of: listing) ?? StatusWords(label: listing.status, colour: "panel")
-        HStack(spacing: 14) {
+        Beside(gap: 14) {
             MyListingThumb(listing: listing)
                 .frame(width: 96, height: 72)
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             VStack(alignment: .leading, spacing: 5) {
                 Text(listing.title.isEmpty ? (app.shared.category(listing.category)?.label ?? "") : listing.title)
-                    .font(Txt.strong).foregroundStyle(Palette.ink).lineLimit(2).multilineTextAlignment(.leading)
-                Text(line).font(Txt.small).foregroundStyle(Palette.muted).lineLimit(2)
+                    .font(Txt.strong).foregroundStyle(Palette.ink).lines(2).multilineTextAlignment(.leading)
+                Text(line).font(Txt.small).foregroundStyle(Palette.muted).lines(2)
                 TagView(label: st.label, colour: Palette.named(st.colour))
             }
-            Spacer(minLength: 0)
-            Glyph(ico: .chevron, size: 16).foregroundStyle(Palette.muted)
+            RowArrow()
         }
-        .frame(maxHeight: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .padding(12)
         .filled(Palette.bg, radius: 22)
         .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Palette.line, lineWidth: 1))
@@ -205,6 +204,7 @@ struct MyListingRow: View {
 struct SellerQuestionsBox: View {
     @Environment(AppModel.self) private var app
     @Environment(MemberSession.self) private var member
+    @Environment(\.dynamicTypeSize) private var size
     let questions: [SellerQuestion]
     /// Which listing each is on (My listings); a listing's own page leaves it out.
     var showListing = false
@@ -219,7 +219,7 @@ struct SellerQuestionsBox: View {
     var body: some View {
         let open = questions.filter(\.open), done = questions.filter { $0.status == "answered" }
         VStack(alignment: .leading, spacing: 14) {
-            Text(Words.questionsTitle(open.count)).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(Words.questionsTitle(open.count), .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             if questions.isEmpty { Text(w["none"]).font(Txt.muted).foregroundStyle(Palette.muted) }
             ForEach(open) { q in answerForm(q) }
             if !done.isEmpty {
@@ -235,7 +235,7 @@ struct SellerQuestionsBox: View {
                     }
                     .padding(.top, 8)
                 } label: {
-                    Text(Words.questionsAnswered(done.count)).font(Txt.muted).foregroundStyle(Palette.muted)
+                    Text(Words.questionsAnswered(done.count)).font(Txt.muted).foregroundStyle(Palette.muted).multilineTextAlignment(.leading)
                 }
                 .tint(Palette.ink)
             }
@@ -251,12 +251,14 @@ struct SellerQuestionsBox: View {
             Text([showListing ? q.title : nil, Words.questionsAsked(Words.askedDay(q.at))].compactMap { $0 }.joined(separator: " · "))
                 .font(Txt.small).foregroundStyle(Palette.muted)
             Text(q.question).font(Txt.strong).foregroundStyle(Palette.ink)
+            if let warning = q.warning { ScamWarningView(warning: warning) }
             TextEditor(text: Binding(get: { text[q.id] ?? "" }, set: { text[q.id] = String($0.prefix(2000)) }))
                 .font(Txt.body)
                 .scrollContentBackground(.hidden)
                 .padding(8)
-                .frame(minHeight: 90)
+                .frame(minHeight: 90 * size.reach * size.reach)
                 .filled(Palette.card, radius: 14)
+                .fieldEdge()
                 .overlay(alignment: .topLeading) {
                     if typed.isEmpty {
                         Text(w["placeholder"]).font(Txt.body).foregroundStyle(Palette.muted).padding(.horizontal, 13).padding(.vertical, 16).allowsHitTesting(false)

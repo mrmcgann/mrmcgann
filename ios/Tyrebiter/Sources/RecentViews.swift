@@ -165,13 +165,14 @@ struct RecentlyViewedView: View {
                 NavigationLink(value: Route.results(query: "", title: "All listings")) {
                     Text((w?.word("browse") ?? "") + " ›").font(Txt.strong).foregroundStyle(Palette.blue)
                 }
+                .buttonStyle(LinkStyle())
             }
         } else {
-            HStack {
+            Ends {
                 Text(w?.countLine(kept.items.count) ?? "").font(Txt.muted).foregroundStyle(Palette.muted)
-                Spacer()
+            } second: {
                 Button { model.asking = .clear } label: { Text(w?.word("clear") ?? "").font(Txt.strong).foregroundStyle(Palette.blue) }
-                    .buttonStyle(PressStyle())
+                    .buttonStyle(LinkStyle())
             }
             if model.asking == .clear { ask(w?.word("clearAsk"), yes: w?.word("clearYes"), no: w?.word("clearNo")) { await change { try await app.api.clearRecentlyViewed() } } }
             CardGrid(rows: window.side ? 26 : 16) {
@@ -186,8 +187,8 @@ struct RecentlyViewedView: View {
     /// Asked on the screen, never in a pop-up: what happens, then yes or keep things as they are.
     private func ask(_ question: String?, yes: String?, no: String?, _ go: @escaping () async -> Void) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(question ?? "").font(Txt.strong).foregroundStyle(Palette.ink)
-            HStack(spacing: 10) {
+            AskedHere(question ?? "")
+            Beside {
                 PillButton(title: yes ?? "", kind: .dark, height: 44) { Task { await go() } }
                     .disabled(model.busy)
                 PillButton(title: no ?? "", kind: .soft, height: 44) { model.asking = nil }

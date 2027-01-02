@@ -46,7 +46,7 @@ type Served = StoreData & { store: StoreData['store'] & { logo_url: string | nul
   template: `
     @if (missing()) {
       <div class="wrap" style="padding:96px 16px">
-        <div class="empty" data-testid="store-missing"><b>{{ w.missing }}</b><span class="muted">{{ w.missingSub }}</span><a class="btn btn-blue" routerLink="/stores">{{ w.allStores }}</a></div>
+        <div class="empty" data-testid="store-missing"><h1 class="boxh">{{ w.missing }}</h1><span class="muted">{{ w.missingSub }}</span><a class="btn btn-blue" routerLink="/stores">{{ w.allStores }}</a></div>
       </div>
     } @else if (data(); as p) {
       @let s = p.store;
@@ -58,17 +58,17 @@ type Served = StoreData & { store: StoreData['store'] & { logo_url: string | nul
             <span style="display:flex;flex-direction:column;gap:6px;min-width:0;flex:1 1 280px">
               <h1 class="d2" [style.color]="ink()" style="word-break:break-word">{{ s.name }}</h1>
               @if (s.tagline) { <span style="font-size:19px;font-weight:600">{{ s.tagline }}</span> }
-              <span style="opacity:.85;font-size:15px">{{ meta() }}</span>
+              <span style="font-size:15px">{{ meta() }}</span>
             </span>
           </div>
           <div class="grid2">
             <div class="soft" style="gap:8px">
-              <b>{{ w.about }}</b>
+              <h2 class="boxh">{{ w.about }}</h2>
               <p style="margin:0;white-space:pre-line">{{ s.about || w.aboutDefault(s.name) }}</p>
               @if (p.makes?.length) {
                 <!-- the makes our team has checked it's an authorised dealer for (migration 111), each to its dealers in the directory -->
                 <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px" data-testid="store-makes">
-                  <b>{{ w.authorised }}</b>
+                  <h3 class="boxh" style="font-size:16px">{{ w.authorised }}</h3>
                   <div class="pill-row">
                     @for (m of p.makes; track m.slug) { <a class="pill pill-soft" [routerLink]="makeHref(m.slug)" [attr.data-testid]="'store-make-' + m.slug">{{ makeLabel(m) }}</a> }
                   </div>
@@ -76,7 +76,7 @@ type Served = StoreData & { store: StoreData['store'] & { logo_url: string | nul
               }
             </div>
             <div class="soft" style="gap:8px" data-testid="store-contact">
-              <b>{{ w.contact }}</b>
+              <h2 class="boxh">{{ w.contact }}</h2>
               @if (address()) { <span data-testid="store-address">{{ address() }}</span> }
               @if (s.phone) { <span>{{ w.phone }}&nbsp;<b style="user-select:all">{{ s.phone }}</b></span> }
               @if (s.website) { <a class="blue" [href]="s.website" target="_blank" rel="noopener noreferrer nofollow">{{ site() }}</a> }
@@ -132,7 +132,7 @@ type Served = StoreData & { store: StoreData['store'] & { logo_url: string | nul
                     @if (o.logo_url) { <img [tbPhoto]="o.logo_url" photoSizes="auto, 56px" alt="" width="56" height="56" class="store-loc-logo" loading="lazy" /> }
                     <span style="display:flex;flex-direction:column;gap:4px;min-width:0">
                       <b style="font-size:19px;overflow-wrap:anywhere">{{ o.name }}</b>
-                      <span style="opacity:.85;font-size:14px">{{ locLine(o) }}</span>
+                      <span style="font-size:14px">{{ locLine(o) }}</span>
                     </span>
                   </a>
                 }
@@ -167,13 +167,14 @@ type Served = StoreData & { store: StoreData['store'] & { logo_url: string | nul
   `,
   styles: `
     .store-page{display:flex;flex-direction:column;gap:32px;padding-bottom:clamp(40px,6vw,72px)}
+    .store-page>.wrap{width:100%}
     .store-banner{height:clamp(140px,22vw,300px)}
     .store-head{flex-direction:row;gap:20px;align-items:center;flex-wrap:wrap}
     .store-logo{width:96px;height:96px;border-radius:24px;object-fit:cover;background:#FFFFFF}
     .store-picks-wrap{display:flex;flex-direction:column;gap:16px;min-width:0}
     .store-picks{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(270px,300px);gap:24px;overflow-x:auto;padding-bottom:8px;scroll-snap-type:x proximity}
     .store-picks>*{scroll-snap-align:start}
-    .store-locs{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+    .store-locs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:16px}
     .store-loc{flex-direction:row;gap:14px;align-items:center;min-width:0;padding:18px 20px}
     .store-loc-logo{width:56px;height:56px;border-radius:14px;object-fit:cover;background:#FFFFFF;flex:none}
   `,

@@ -10,13 +10,14 @@ struct SearchView: View {
     @State private var suggestions: [Suggestion] = []
     @State private var photo = false
     @FocusState private var focused: Bool
+    @Environment(\.bigWords) private var big
 
     var body: some View {
         List {
             Section {
                 HStack(spacing: 10) {
                     Glyph(ico: .search).foregroundStyle(Palette.muted)
-                    TextField(app.words.search?["placeholder"] ?? "Search", text: $text)
+                    TextField(big ? "Search" : app.words.search?["placeholder"] ?? "Search", text: $text)
                         .font(Txt.body)
                         .focused($focused)
                         .submitLabel(.search)
@@ -188,6 +189,7 @@ final class ResultsModel {
 
 struct ResultsView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.bigWords) private var big
     @Environment(Navigator.self) private var nav
     @Environment(MemberSession.self) private var member
     @Environment(\.appWindow) private var window
@@ -272,11 +274,11 @@ struct ResultsView: View {
     private func filterColumn(_ words: SearchWords) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
-                HStack {
-                    Text(words["title"]).font(Txt.h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
-                    Spacer(minLength: 8)
+                Ends {
+                    WholeWords(words["title"], .h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                } second: {
                     if model.filters.keys.contains(where: { $0 != "sort" }) {
-                        Button(words["clear"]) { search(model.filters["sort"].map { ["sort": $0] } ?? [:]) }.font(Txt.strong).foregroundStyle(Palette.blue)
+                        Button(words["clear"]) { search(model.filters["sort"].map { ["sort": $0] } ?? [:]) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                     }
                 }
                 .frame(minHeight: 40)
@@ -365,7 +367,7 @@ struct ResultsView: View {
     private var head: some View {
         VStack(alignment: .leading, spacing: 12) {
             if !beside { categories }
-            HStack(spacing: 10) {
+            Beside {
                 if beside {
                     count
                     Spacer(minLength: 8)
@@ -373,7 +375,7 @@ struct ResultsView: View {
                     Button { filtering = true } label: {
                         HStack(spacing: 6) {
                             Glyph(ico: .filter, size: 18)
-                            Text((words?["title"] ?? "Refine") + (model.chips.isEmpty ? "" : " (\(model.chips.count))")).font(Txt.label).lineLimit(1)
+                            Text((words?["title"] ?? "Refine") + (model.chips.isEmpty ? "" : " (\(model.chips.count))")).font(Txt.label).lines(1)
                         }
                         .foregroundStyle(Palette.onInk)
                         .padding(.horizontal, 16)
@@ -404,7 +406,7 @@ struct ResultsView: View {
             NavigationLink(value: Route.help(anchor: "h-buying")) {
                 Text(paidText(words["paid"], how: words["paidHow"])).font(Txt.small).multilineTextAlignment(.leading)
             }
-            .buttonStyle(PressStyle())
+            .buttonStyle(LinkStyle())
             .padding(.horizontal, Metrics.gutter)
         }
     }
@@ -427,7 +429,7 @@ struct ResultsView: View {
     /// Things in a line: swiped along on a phone, or on as many lines as they need in a wide window (a mouse can't swipe).
     @ViewBuilder
     private func along(spacing: CGFloat, @ViewBuilder _ things: () -> some View) -> some View {
-        if window.side {
+        if window.side || big {
             FlowLayout(spacing: spacing) { things() }.padding(.horizontal, Metrics.gutter)
         } else {
             ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: spacing) { things() }.padding(.horizontal, Metrics.gutter) }
@@ -459,7 +461,7 @@ struct ResultsView: View {
             .foregroundStyle(on ? Palette.onInk : Palette.ink)
             .padding(.horizontal, 14)
             .frame(minHeight: 38)
-            .soft(on ? Palette.ink : nil, in: Capsule())
+            .soft(on ? Palette.ink : nil, in: PillShape())
         }
         .buttonStyle(PressStyle())
         .accessibilityAddTraits(on ? .isSelected : [])
@@ -478,9 +480,9 @@ struct ResultsView: View {
                 ForEach(sorts) { Text($0.label).tag($0.value) }
             }
         } label: {
-            Text((words?["sort"] ?? "Sort") + ": " + (sorts.first(where: { $0.value == current })?.label ?? "")).font(Txt.label).foregroundStyle(Palette.ink).lineLimit(1)
-                .padding(.horizontal, 14).frame(minHeight: 40)
-                .soft(in: Capsule())
+            Text((words?["sort"] ?? "Sort") + ": " + (sorts.first(where: { $0.value == current })?.label ?? "")).font(Txt.label).foregroundStyle(Palette.ink).lines(1).multilineTextAlignment(.leading)
+                .padding(.horizontal, 14).padding(.vertical, 6).frame(minHeight: 40)
+                .soft(in: PillShape(corner: 20))
         }
         .accessibilityLabel(words?["sort"] ?? "Order")
     }
@@ -512,7 +514,7 @@ struct ResultsView: View {
                 }
                 .foregroundStyle(Palette.ink)
                 .padding(.horizontal, 14).frame(minHeight: 36)
-                .background(Palette.panel2, in: Capsule())
+                .background(Palette.panel2, in: PillShape())
             }
             .buttonStyle(PressStyle())
             .accessibilityLabel("\(words?["remove"] ?? "Remove") \(chip.label)")
@@ -533,7 +535,7 @@ struct ResultsView: View {
             Text(saved ? save["saved"] ?? "" : model.saving ? save["saving"] ?? "" : (words?.saveLabel(model.filters) ?? save["save"] ?? ""))
                 .font(Txt.label).foregroundStyle(saved ? Palette.muted : .white)
                 .padding(.horizontal, 16).frame(minHeight: 36)
-                .background(saved ? Palette.panel2 : Palette.blueFill, in: Capsule())
+                .background(saved ? Palette.panel2 : Palette.blueFill, in: PillShape())
         }
         .buttonStyle(PressStyle())
         .disabled(saved || model.saving)
@@ -566,21 +568,27 @@ struct FilterSheet: View {
     let total: Int?
     let apply: ([String: String]) -> Void
     let close: () -> Void
+    @Environment(\.bigWords) private var big
+
+    private var narrowed: Bool { filters.keys.contains { $0 != "sort" } }
+    private var clear: some View { Button(words["clear"]) { apply(filters["sort"].map { ["sort": $0] } ?? [:]) } }
 
     var body: some View {
-        let f = filters
         NavigationStack {
             ScrollView {
-                FilterGroups(words: words, categories: categories, kinds: kinds, filters: filters, facets: facets, apply: apply).padding(Metrics.gutter)
+                VStack(alignment: .leading, spacing: 18) {
+                    if big && narrowed { clear.font(Txt.strong).foregroundStyle(Palette.blue) }
+                    FilterGroups(words: words, categories: categories, kinds: kinds, filters: filters, facets: facets, apply: apply)
+                }
+                .padding(Metrics.gutter)
             }
             .background(Palette.bg)
             .navigationTitle(words["title"])
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Close", action: close) }
-                if f.keys.contains(where: { $0 != "sort" }) {
-                    ToolbarItem(placement: .destructiveAction) { Button(words["clear"]) { apply(f["sort"].map { ["sort": $0] } ?? [:]) } }
-                }
+                // (beside big words there's no room for what the sheet is: it's at the top of the filters then)
+                if narrowed && !big { ToolbarItem(placement: .destructiveAction) { clear } }
             }
             .safeAreaInset(edge: .bottom) {
                 PillButton(title: words.show(total), wide: true, action: close)
@@ -744,7 +752,7 @@ struct FilterGroups: View {
 
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(title).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(title, .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             content()
         }
     }
@@ -755,7 +763,7 @@ struct FilterGroups: View {
 
     private func pair(_ l1: String, _ any1: String, _ o1: [FilterOption], _ k1: String, _ l2: String, _ any2: String, _ o2: [FilterOption], _ k2: String,
                       _ f: [String: String]) -> some View {
-        HStack(spacing: 10) {
+        Beside {
             one(l1, any1, o1, k1, f)
             one(l2, any2, o2, k2, f)
         }
@@ -784,6 +792,7 @@ struct SelectBox: View {
     let label: String
     let options: [FilterOption]
     let selected: String
+    var wrong = false
     let pick: (String) -> Void
 
     var body: some View {
@@ -794,13 +803,17 @@ struct SelectBox: View {
         } label: {
             HStack(spacing: 8) {
                 Text(options.first { $0.value == selected }?.label ?? selected)
-                    .font(Txt.body).foregroundStyle(Palette.ink).lineLimit(1)
+                    .font(Txt.body).foregroundStyle(Palette.ink).lines(1).multilineTextAlignment(.leading)
+                    // (nearly twice the size: past that "Comprehensive" has no room on a line of its own)
+                    .noBigger(.accessibility2)
                 Spacer(minLength: 4)
                 Glyph(ico: .chevron, size: 14).foregroundStyle(Palette.muted).rotationEffect(.degrees(90))
             }
             .padding(.horizontal, 16)
+            .padding(.vertical, 6)
             .frame(maxWidth: .infinity, minHeight: 52)
             .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .fieldEdge(wrong: wrong)
         }
         .accessibilityLabel(label)
         .accessibilityValue(options.first { $0.value == selected }?.label ?? selected)

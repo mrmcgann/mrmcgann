@@ -79,6 +79,7 @@ public static class Doors
             GET /api/purchases /api/purchases/{id:guid} /api/purchases/{id:guid}/dispute POST /api/disputes /api/disputes/{id:long}
             GET /api/disputes/{id:long} /api/disputes/{id:long}/pictures/{picture:long}
             GET /api/chats POST /api/chats GET /api/chats/{id:long} POST /api/chats/{id:long} GET /api/chats/lot/{lotId:long}
+            GET /api/messages/warnings/{id:long} POST /api/messages/warnings/{id:long}
             GET /api/balance POST /api/balance GET /api/balance/gst-receipts /api/balance/gst-receipt GET /api/refunds /api/refunds/{id}/note
             GET /api/cards POST /api/cards GET /api/autopay POST /api/autopay
             GET /api/listings POST /api/listings /api/listings/photos PUT /api/listings/photos DELETE /api/listings/photos

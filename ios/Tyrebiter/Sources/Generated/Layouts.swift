@@ -19,6 +19,7 @@ enum Layouts {
     static let gutterWide: CGFloat = 32
     static let card: CGFloat = 240
     static let sheet: CGFloat = 560
+    static let beside: CGFloat = 310
 }
 
 /// How far a screen's words and boxes may spread.

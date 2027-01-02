@@ -119,7 +119,7 @@ struct InsideMakerView: View {
             if model.photo == nil {
                 InsideHow(title: listing.title, w: w, reading: model.reading, error: model.error, picked: $picked, close: close)
             } else {
-                Beside { height in
+                TwoParts { height in
                     PhotoBox(height: height) { InsidePane(inside: SpinInside(url: "", small: "", heading: 0), title: listing.title, looking: model.looking, bare: true) }
                         .clipShape(RoundedRectangle(cornerRadius: Metrics.soft, style: .continuous))
                 } second: {
@@ -140,7 +140,7 @@ struct InsideMakerView: View {
         Text(i["preview"]).font(Txt.body).foregroundStyle(Palette.ink)
         PillButton(title: i["startHere"], kind: .soft, wide: true) {
             model.startHere(app.shared.words.insides)
-            UIAccessibility.post(notification: .announcement, argument: i["startSet"])
+            aloud(i["startSet"])
         }
         .disabled(sending)
         if model.set { Text(i["startSet"]).font(Txt.muted).foregroundStyle(Palette.muted) }
@@ -157,7 +157,7 @@ struct InsideMakerView: View {
                 }
             }
             ChoosePhoto(title: i["another"], filled: false, picked: $picked)
-            Button(i["cancel"], action: close).font(Txt.strong).foregroundStyle(Palette.muted)
+            Button(i["cancel"], action: close).font(Txt.strong).foregroundStyle(Palette.muted).buttonStyle(LinkStyle())
         }
     }
 }
@@ -175,10 +175,10 @@ struct InsideHow: View {
         let i = w.insides
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text(Words.fill(i["makerTitle"], ["title": title])).font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                WholeWords(Words.fill(i["makerTitle"], ["title": title]), .d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                 Text(i["lede"]).font(Txt.muted).foregroundStyle(Palette.muted)
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(i["howTitle"]).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                    WholeWords(i["howTitle"], .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                     Steps(steps: i.list("how"))
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

@@ -71,7 +71,7 @@ struct SpotCard: View {
                         Text(app.shared.words.video?["watch"] ?? "").font(Txt.jakarta("ExtraBold", 14, .subheadline))
                     }
                     .foregroundStyle(.white).padding(.horizontal, 14).frame(minHeight: 38)
-                    .background(Palette.ink, in: Capsule())
+                    .background(Palette.ink, in: PillShape())
                 }
                 .buttonStyle(PressStyle())
                 .accessibilityLabel(words?.video(spot) ?? spot.label)
@@ -105,9 +105,9 @@ struct SpotBar: View {
                 ForEach(Array(spots.enumerated()), id: \.element.id) { n, s in
                     Button { pick(s) } label: {
                         HStack(spacing: 7) {
-                            Text(String(n + 1)).font(Txt.jakarta("ExtraBold", 12, .caption)).foregroundStyle(.white)
+                            Text(String(n + 1)).font(Txt.jakarta("ExtraBold", 12, .caption)).foregroundStyle(.white).noBigger()
                                 .frame(width: 24, height: 24).background(spotColour(s), in: Circle())
-                            Text(s.label).font(Txt.jakarta("Bold", 13, .caption)).foregroundStyle(Palette.ink).lineLimit(1)
+                            Text(s.label).font(Txt.jakarta("Bold", 13, .caption)).foregroundStyle(Palette.ink).fixedSize()
                         }
                         .padding(.leading, 5).padding(.trailing, 12).frame(minHeight: 36)
                         .background(.white, in: Capsule())
@@ -118,7 +118,7 @@ struct SpotBar: View {
                     .accessibilityAddTraits(s.id == open ? .isSelected : [])
                 }
                 Button(shown ? (words?.word("hide") ?? "") : (words?.word("show") ?? "")) { shown.toggle() }
-                    .font(Txt.jakarta("Bold", 13, .caption)).foregroundStyle(.white).underline()
+                    .font(Txt.jakarta("Bold", 13, .caption)).foregroundStyle(.white).buttonStyle(LinkStyle()).underline()
                     .frame(minHeight: 36).padding(.horizontal, 8)
             }
             .padding(.horizontal, 16)

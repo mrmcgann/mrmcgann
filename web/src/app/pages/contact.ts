@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { CONTACT_PAGE } from '@/lib/pageWords';
 import { Api } from '../core/api';
@@ -26,7 +27,7 @@ import { Site } from '../core/site';
             <label class="field"><span>{{ w.name }}</span><input class="input" name="name" autocomplete="name" required /></label>
             <label class="field"><span>{{ w.email }}</span><input class="input" name="email" type="email" autocomplete="email" required /></label>
           </div>
-          <label class="field"><span>{{ w.topic }}</span><select class="input" name="topic">@for (t of w.topics; track t) { <option>{{ t }}</option> }</select></label>
+          <label class="field"><span>{{ w.topic }}</span><select class="input" name="topic">@for (t of w.topics; track t) { <option [selected]="t === topic">{{ t }}</option> }</select></label>
           <label class="field"><span>{{ w.message }}</span><textarea class="input" name="message" required minlength="10"></textarea></label>
           @if (err()) { <div class="notice bad" role="alert">{{ err() }}</div> }
           <button class="btn btn-blue" [disabled]="busy()">{{ busy() ? w.sending : w.send }}</button>
@@ -39,6 +40,8 @@ import { Site } from '../core/site';
 export class ContactPage {
   readonly w = CONTACT_PAGE;
   readonly site = inject(Site);
+  /** what it's about, already chosen by the page they came from (the accessibility page) */
+  readonly topic = inject(ActivatedRoute).snapshot.queryParamMap.get('topic') ?? '';
   private readonly api = inject(Api);
   readonly sent = signal(false);
   readonly busy = signal(false);

@@ -47,7 +47,7 @@ const H2 = 'font-size:36px;margin-bottom:8px';
           <div style="display:flex;flex-direction:column;gap:40px;max-width:860px;min-width:0" data-testid="account">
             <h1 class="d2">Hi{{ p.first_name ? ', ' + p.first_name : '' }}.</h1>
             <div class="soft" style="padding:28px" [style.background]="m.missing.length ? 'var(--sun)' : 'var(--mint)'" data-testid="acct-market-status">
-              <b style="font-size:22px;letter-spacing:-0.02em">{{ status().title }}</b>
+              <h2 class="boxh" style="font-size:22px;letter-spacing:-0.02em">{{ status().title }}</h2>
               <span>{{ status().body }}</span>
               @if (p.suspended) { <span class="notice bad" data-testid="acct-suspended">{{ suspended() }}</span> }
             </div>
@@ -69,7 +69,7 @@ const H2 = 'font-size:36px;margin-bottom:8px';
               <h2 class="d3" style="font-size:36px;margin-bottom:16px">{{ purchasesTitle }}</h2>
               @if (purchases(); as list) {
                 @if (list.length) {
-                  <div class="ss" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))" data-testid="purchases">
+                  <div class="ss" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))" data-testid="purchases">
                     @for (inv of list; track inv.id) {
                       @let tag = tagOf(inv);
                       <a [routerLink]="['/account/invoices', inv.id]" class="soft" style="background:#FFFFFF" [style.border]="'2px solid ' + tag[0]">

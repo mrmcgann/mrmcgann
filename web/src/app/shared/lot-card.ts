@@ -61,6 +61,9 @@ export class FactIcon {
  * live Premium listing larger, with its next two photos beside the cover (the reference site's "4x larger photos"), then who's
  * selling, the title, the facts row with its icons (cardFacts()) and the prices. Either card ends with the business's
  * logo and name while its store is on show (`brand`).
+ *
+ * The whole card is one link, its title's (styles.css stretches it over the card): one stop for a keyboard, and a heading
+ * a screen reader goes from card to card by. The title's first as it's read, then everything else, then what's on the photo.
  */
 @Component({
   selector: 'tb-lot-card',
@@ -71,40 +74,40 @@ export class FactIcon {
     @let l = lot();
     @if (wide()) {
       <article class="card mcard rcard" [class.big]="big()" [class.hl]="look().highlighted" [attr.data-testid]="look().featured ? 'card-featured' : look().highlighted ? 'card-highlighted' : 'card-market'">
-        <div class="rc-pics">
-          <a [routerLink]="['/lot', l.id]" [class]="'stage rc-main bg-' + l.backdrop" [attr.aria-label]="l.title"><ng-container *ngTemplateOutlet="photo" /></a>
-          @if (big()) {
-            <a class="rc-more" [routerLink]="['/lot', l.id]" tabindex="-1" aria-hidden="true">
-              @for (src of more(); track src) { <span [class]="'stage bg-' + l.backdrop"><img class="lotimg" [tbPhoto]="src" [photoSizes]="moreSizes" alt="" loading="lazy" /></span> }
-            </a>
-          }
-        </div>
         <div class="rc-body">
-          <a [routerLink]="['/lot', l.id]" class="meta">
+          <div class="meta">
+            <h3 class="ttl"><a [routerLink]="['/lot', l.id]">{{ l.title }}</a></h3>
             <span class="loc" data-testid="card-seller">{{ seller() }}@if (look().featured) {<span class="feat-tag" [title]="featuredWhy">{{ featured }}</span>}@if (mark(); as m) {<b class="new-tag" data-testid="card-mark">{{ m }}</b>}</span>
-            <span class="ttl">{{ l.title }}</span>
             @if (look().subtitle && l.subtitle) { <span class="cardsub">{{ l.subtitle }}</span> }
             @if (facts().length) {
               <span class="rc-facts" data-testid="card-facts">@for (f of facts(); track f.icon) {<span class="rc-fact"><tb-fact-icon [icon]="f.icon" />{{ f.text }}</span>}</span>
             }
             <ng-container *ngTemplateOutlet="prices" />
             <ng-container *ngTemplateOutlet="brandRow" />
-          </a>
+          </div>
           @if (l.status !== 'sold' && !parts()) { <tb-compare-tick [id]="l.id" [title]="l.title" [small]="true" /> }
+        </div>
+        <div class="rc-pics">
+          <div [class]="'stage rc-main bg-' + l.backdrop"><ng-container *ngTemplateOutlet="photo" /></div>
+          @if (big()) {
+            <div class="rc-more">
+              @for (src of more(); track src) { <span [class]="'stage bg-' + l.backdrop"><img class="lotimg" [tbPhoto]="src" [photoSizes]="moreSizes" alt="" loading="lazy" /></span> }
+            </div>
+          }
         </div>
       </article>
     } @else {
     <article class="card mcard" [class.hl]="look().highlighted" [attr.data-testid]="look().featured ? 'card-featured' : look().highlighted ? 'card-highlighted' : 'card-market'">
-      <a [routerLink]="['/lot', l.id]" [class]="'stage bg-' + l.backdrop" [attr.aria-label]="l.title" style="display:block"><ng-container *ngTemplateOutlet="photo" /></a>
-      <a [routerLink]="['/lot', l.id]" class="meta">
+      <div class="meta">
+        <h3 class="ttl"><a [routerLink]="['/lot', l.id]">{{ l.title }}</a></h3>
         <span class="loc">{{ l.suburb }} {{ l.state }}@if (away(); as a) {<span data-testid="card-away"> · {{ a }}</span>}@if (look().featured) {<span class="feat-tag" [title]="featuredWhy">{{ featured }}</span>}</span>
-        <span class="ttl">{{ l.title }}</span>
         @if (look().subtitle && l.subtitle) { <span class="cardsub">{{ l.subtitle }}</span> }
         @if (spec()) { <span class="muted">{{ spec() }}</span> }
         <ng-container *ngTemplateOutlet="prices" />
         <ng-container *ngTemplateOutlet="brandRow" />
-      </a>
+      </div>
       @if (l.status !== 'sold' && !parts()) { <tb-compare-tick [id]="l.id" [title]="l.title" [small]="true" /> }
+      <div [class]="'stage bg-' + l.backdrop"><ng-container *ngTemplateOutlet="photo" /></div>
     </article>
     }
 
@@ -115,7 +118,7 @@ export class FactIcon {
       } @else if (label(); as text) {
         <span class="time ended">{{ text }}</span>
       } @else {
-        <span class="time" [class.soon]="soon()"><tb-countdown [endsAt]="lot().ends_at" /></span>
+        <span class="time" [class.soon]="soon()"><tb-countdown lead="Closes in" [endsAt]="lot().ends_at" /></span>
       }
       @if (reserve(); as r) {
         <span class="status-tag" data-testid="card-reserve" [style.background]="r === 'No reserve' ? 'var(--lime)' : 'var(--mint)'" style="color:var(--ink)">{{ r }}</span>

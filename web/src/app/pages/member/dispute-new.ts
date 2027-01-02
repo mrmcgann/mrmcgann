@@ -89,7 +89,7 @@ type Picked = { name: string; blob: Blob };
           }
         </div>
       } @else if (missing()) {
-        <div class="empty" style="margin:80px 0"><b>{{ e.noPurchase }}</b><a class="btn btn-blue" routerLink="/account" fragment="invoices">{{ w.home }}</a></div>
+        <div class="empty" style="margin:80px 0"><h1 class="boxh">{{ e.noPurchase }}</h1><a class="btn btn-blue" routerLink="/account" fragment="invoices">{{ w.home }}</a></div>
       } @else {
         <div class="card" style="min-height:420px;background:var(--panel);border-radius:32px;margin:80px 0" aria-busy="true"></div>
       }

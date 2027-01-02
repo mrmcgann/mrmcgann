@@ -22,11 +22,12 @@ import { HEADER_WORDS } from '@/lib/marketplace';
     <div class="wrap" style="padding:96px 16px">
       <div class="empty" data-testid="callback">
         @if (err()) {
-          <b role="alert">{{ err() }}</b>
+          <h1 class="boxh">That link didn't work.</h1>
+          <span role="alert">{{ err() }}</span>
           <a class="btn btn-blue" [routerLink]="again().path">{{ again().label }}</a>
         } @else {
-          <b>One moment…</b>
-          <span class="muted">Signing you in.</span>
+          <h1 class="boxh">One moment…</h1>
+          <span class="muted">Logging you in.</span>
         }
       </div>
     </div>

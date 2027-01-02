@@ -29,7 +29,7 @@ struct SignedOutView: View {
         let w = words
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                Text(w.heading).font(Txt.d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                WholeWords(w.heading, .d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                 EmptyBox(title: w.title, sub: w.sub) {
                     PillButton(title: app.words.header["signUp"] ?? "", wide: true) { nav.go(.join(step: 1)) }
                     PillButton(title: app.words.header["logIn"] ?? "", kind: .soft, wide: true) { nav.signIn() }

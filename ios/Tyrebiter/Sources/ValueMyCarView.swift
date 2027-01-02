@@ -168,7 +168,7 @@ struct ValueMyCarView: View {
             } else {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(w.topUp(member.minTopup)).font(Txt.body).foregroundStyle(Palette.ink)
-                    Button(w.plate["topUpGo"]) { nav.go(.balance) }.font(Txt.strong).foregroundStyle(Palette.brightLink).frame(minHeight: 40)
+                    Button(w.plate["topUpGo"]) { nav.go(.balance) }.font(Txt.strong).foregroundStyle(Palette.brightLink).buttonStyle(LinkStyle()).frame(minHeight: 40)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(16)
@@ -233,7 +233,7 @@ struct ValueMyCarView: View {
     private func next(_ s: Shown, _ w: ValueWords) -> some View {
         let p = w.page, buying = ask.buying, on = app.config?.vehicle
         return VStack(alignment: .leading, spacing: 10) {
-            Text(p[buying ? "buyTitle" : "sellTitle"]).font(Txt.h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(p[buying ? "buyTitle" : "sellTitle"], .h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             Text(p[buying ? "buyLine" : "sellLine"]).font(Txt.body).foregroundStyle(Palette.ink)
             Group {
                 if !buying {
@@ -260,12 +260,12 @@ struct ValueMyCarView: View {
     }
 
     private func link(_ title: String, open: @escaping () -> Void) -> some View {
-        Button(action: open) { Text("\(title) ›").multilineTextAlignment(.leading) }.font(Txt.strong).foregroundStyle(Palette.blue).frame(minHeight: 44)
+        Button(action: open) { Text("\(title) ›").multilineTextAlignment(.leading) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle()).frame(minHeight: 44)
     }
 
     private func changes(_ w: ValueWords) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(w.page["changes"]).font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(w.page["changes"], .d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             CardGrid(min: 250, gap: 28, most: 2) {
                 points(w.page["more"], w.more)
                 points(w.page["less"], w.less)
@@ -277,7 +277,7 @@ struct ValueMyCarView: View {
 
     private func points(_ title: String, _ all: [String]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(title).font(Txt.title).foregroundStyle(Palette.ink).padding(.bottom, 8).accessibilityAddTraits(.isHeader)
+            WholeWords(title, .title).foregroundStyle(Palette.ink).padding(.bottom, 8).accessibilityAddTraits(.isHeader)
             ForEach(all, id: \.self) { point in
                 Divider()
                 Text(point).font(Txt.body).foregroundStyle(Palette.ink).padding(.vertical, 12)
@@ -328,6 +328,7 @@ struct ValueMyCarView: View {
 /// What it's worth: the middle price big, the other two at the ends of a line with the middle marked on it, and where they
 /// come from; or that too few have sold to say.
 private struct Worth: View {
+    @Environment(\.bigWords) private var big
     let view: ValueView
     let words: ValueWords
     let isnt: String
@@ -337,7 +338,7 @@ private struct Worth: View {
         let p = words.page
         VStack(alignment: .leading, spacing: 14) {
             // "84,000 km" stays on one line
-            Text(view.what.replacingOccurrences(of: " km", with: "\u{a0}km")).font(Txt.h).foregroundStyle(Palette.ink)
+            WholeWords(view.what.replacingOccurrences(of: " km", with: "\u{a0}km"), .h).foregroundStyle(Palette.ink)
                 .accessibilityAddTraits(.isHeader).accessibilityFocused(focused)
             if let prices = view.prices {
                 VStack(alignment: .leading, spacing: 0) {
@@ -355,10 +356,10 @@ private struct Worth: View {
                 }
                 .frame(height: 26)
                 .accessibilityHidden(true)
-                HStack(alignment: .top) {
+                Ends(.top, under: 8) {
                     end(prices.low, p["low"], .leading)
-                    Spacer(minLength: 12)
-                    end(prices.high, p["high"], .trailing)
+                } second: {
+                    end(prices.high, p["high"], big ? .leading : .trailing)
                 }
             }
             ForEach(view.lines, id: \.self) { Text($0).font(Txt.body).foregroundStyle(Palette.ink) }

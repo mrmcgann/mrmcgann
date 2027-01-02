@@ -56,7 +56,7 @@ struct ListingView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                ShareLink(item: app.web("/lot/\(id)")) { Glyph(ico: .share) }
+                ShareLink(item: app.web("/lot/\(id)")) { Glyph(ico: .share).noBigger(.large) }
                     .accessibilityLabel("Share")
             }
         }
@@ -175,7 +175,7 @@ struct ListingBody: View {
             Text(Words.locatedLine(lot.place, views: listing.facts.views, lot: buy?.lot ?? WordSet())).font(Txt.small).foregroundStyle(Palette.muted)
             let others = Words.watchedLine(listing.watchers, mine: member.watched.contains(lot.id), lot: buy?.lot ?? WordSet())
             if !others.isEmpty { Text(others).font(Txt.small).foregroundStyle(Palette.muted) }
-            Text(lot.title).font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(lot.title, .d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             if let sub = lot.subtitle, !sub.isEmpty { Text(sub).font(Txt.body).foregroundStyle(Palette.ink2) }
             // ticked to compare (parts aren't compared)
             if app.shared.category(lot.category)?.parts != true { CompareTick(id: lot.id, title: lot.title).padding(.top, 6) }
@@ -275,7 +275,7 @@ struct ListingBody: View {
                 NavigationLink(value: Route.help(anchor: "h-scams")) {
                     Text(buy?.lot["safe"] ?? "").font(Txt.strong).foregroundStyle(Palette.blue)
                 }
-                .buttonStyle(PressStyle())
+                .buttonStyle(LinkStyle())
                 ReportButton(lotId: lot.id)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -457,7 +457,7 @@ struct ListingBody: View {
                     NavigationLink(value: Route.member(name: name)) {
                         Text(buy?.lot["sellerOther"] ?? "").font(Txt.strong).foregroundStyle(Palette.blue)
                     }
-                    .buttonStyle(PressStyle())
+                    .buttonStyle(LinkStyle())
                 }
             }
             // where the business is on our own map (migration 166), with directions; and that this one's kept somewhere else, when it is
@@ -473,18 +473,18 @@ struct ListingBody: View {
     private func more(_ store: SellerStore) -> some View {
         let words = buy?.lot ?? WordSet()
         return VStack(alignment: .leading, spacing: 12) {
-            Text(Words.moreFromLine(store.name, lot: words)).font(Txt.h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(Words.moreFromLine(store.name, lot: words), .h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             cards(listing.more)
             NavigationLink(value: Route.store(slug: store.slug, cat: nil, q: nil)) {
                 Text(store.listings > 0 ? Words.seeAllLine(Double(store.listings), lot: words) : words["sellerOther"]).font(Txt.strong).foregroundStyle(Palette.blue)
             }
-            .buttonStyle(PressStyle())
+            .buttonStyle(LinkStyle())
         }
     }
 
     private var similar: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(buy?.lot["similar"] ?? "").font(Txt.h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(buy?.lot["similar"] ?? "", .h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             cards(listing.similar)
         }
     }
@@ -499,7 +499,7 @@ struct ListingBody: View {
 
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(Txt.h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(title, .h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             content()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -528,10 +528,10 @@ private struct FactRow: View {
     let value: String
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline) {
+        Ends(.firstTextBaseline, under: 0) {
             Text(label).font(Txt.muted).foregroundStyle(Palette.muted)
-            Spacer(minLength: 12)
-            Text(value).font(Txt.jakarta("Bold", 15, .subheadline)).foregroundStyle(Palette.ink).multilineTextAlignment(.trailing)
+        } second: {
+            Text(value).font(Txt.jakarta("Bold", 15, .subheadline)).foregroundStyle(Palette.ink)
         }
         .padding(.vertical, 2)
         .accessibilityElement(children: .combine)

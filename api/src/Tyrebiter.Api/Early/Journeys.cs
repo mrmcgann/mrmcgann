@@ -54,7 +54,7 @@ public static class JourneyList
         ("POST", "/api/t", "visits"),
         (null, "/api/bid", "bid"), (null, "/api/buy-now", "bid"), (null, "/api/price-offer", "bid"), (null, "/api/fixed-offer", "bid"), (null, "/api/offer", "bid"),
         ("GET", "/api/lots/search", "search"), (null, "/api/lots/search/photo", "search"), ("GET", "/api/lots/facets", "search"), ("GET", "/api/places", "search"), (null, "/api/places/nearest", "search"),
-        (null, "/api/lots/{id:long}/enquiry", "ask"), (null, "/api/lots/{id:long}/phone", "ask"), (null, "/api/lots/{id:long}/me", "mine"), (null, "/api/questions", "ask"), (null, "/api/chats", "ask"), (null, "/api/leads", "ask"),
+        (null, "/api/lots/{id:long}/enquiry", "ask"), (null, "/api/lots/{id:long}/phone", "ask"), (null, "/api/lots/{id:long}/me", "mine"), (null, "/api/questions", "ask"), (null, "/api/chats", "ask"), (null, "/api/messages", "mine"), (null, "/api/leads", "ask"),
         (null, "/api/lots", "listing"),
         (null, "/api/auth/signin", "login"), (null, "/api/auth/check", "login"), (null, "/api/auth/passkey", "login"), (null, "/api/auth/callback", "login"), (null, "/api/auth/forgot", "login"),
         (null, "/api/auth/join", "join"), (null, "/api/verify", "join"), (null, "/api/member-name", "join"), (null, "/api/terms", "join"), (null, "/api/profile", "join"),

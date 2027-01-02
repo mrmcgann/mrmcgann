@@ -11,6 +11,8 @@ struct FieldBox: View {
     var kind: Kind = .text
     var placeholder = ""
 
+    @FocusState private var typing: Bool
+
     enum Kind { case text, email, password, newPassword, phone, number, decimal, code, name, givenName, familyName, street, suburb, postcode, url, plate }
 
     var body: some View {
@@ -23,9 +25,9 @@ struct FieldBox: View {
                 .padding(.horizontal, 16)
                 .frame(minHeight: kind == .code ? 60 : 52)
                 .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(error == nil ? Color.clear : Palette.badInk, lineWidth: 1.5))
+                .fieldEdge(wrong: !(error ?? "").isEmpty, typing: typing)
             if let error, !error.isEmpty {
-                Text(error).font(Txt.small).foregroundStyle(Palette.badInk)
+                ProblemLine(text: error)
             } else if let hint, !hint.isEmpty {
                 Text(hint).font(Txt.small).foregroundStyle(Palette.muted)
             }
@@ -41,14 +43,19 @@ struct FieldBox: View {
                 .textContentType(kind == .password ? .password : .newPassword)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
+                .focused($typing)
                 .accessibilityLabel(label)
+                .accessibilityHint(error ?? "")
         default:
             TextField(placeholder, text: $text)
                 .textContentType(contentType)
                 .keyboardType(keyboard)
                 .textInputAutocapitalization(capitals)
                 .autocorrectionDisabled(kind != .text && kind != .street && kind != .suburb)
+                .focused($typing)
                 .accessibilityLabel(label)
+                // (what's wrong with it, whenever they come back to it)
+                .accessibilityHint(error ?? "")
         }
     }
 
@@ -89,6 +96,36 @@ struct FieldBox: View {
     }
 }
 
+/// What's wrong with the box above it, said as it comes up, after anything else that's being said: a form that's sent back has one for each.
+struct ProblemLine: View {
+    let text: String
+
+    var body: some View { Text(text).font(Txt.small).foregroundStyle(Palette.badInk).spoken(text, inTurn: true) }
+}
+
+/// The question before something that can't be undone, asked on the page where the button for it was. What they pressed has gone, so this is where VoiceOver
+/// goes on from: it's read out as it appears, and the answers come next.
+struct AskedHere: View {
+    let question: String
+    let font: Font
+    @AccessibilityFocusState private var here: Bool
+
+    init(_ question: String, font: Font = Txt.strong) {
+        self.question = question
+        self.font = font
+    }
+
+    var body: some View {
+        Text(question).font(font).foregroundStyle(Palette.ink)
+            .accessibilityFocused($here)
+            .task(id: question) {
+                // (once it's there to go to)
+                try? await Task.sleep(for: .milliseconds(300))
+                here = true
+            }
+    }
+}
+
 /// A message under a form: done (green) or a problem (red).
 struct NoticeBox: View {
     let text: String
@@ -102,6 +139,45 @@ struct NoticeBox: View {
             .padding(14)
             .filled(ok ? Palette.okBg : Palette.badBg, radius: 14)
             .accessibilityAddTraits(.isStaticText)
+            .spoken(text)
+    }
+}
+
+extension View {
+    /// What's just come up, said by VoiceOver as it does: what went wrong, or that it's done. It's somewhere on the screen, and whoever can't see it would
+    /// have no reason to go looking.
+    func spoken(_ words: String, inTurn: Bool = false) -> some View { modifier(Spoken(words: words, inTurn: inTurn)) }
+
+    /// The edge of something that's typed in or chosen from, so it can be found: blue while it's the one being typed in, red while what's in it is wrong.
+    func fieldEdge(radius: CGFloat = 14, wrong: Bool = false, typing: Bool = false) -> some View {
+        overlay {
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
+                .strokeBorder(wrong ? Palette.badInk : typing ? Palette.blue : Palette.edge, lineWidth: typing ? 2 : wrong ? 1.5 : 1)
+                .allowsHitTesting(false)
+        }
+    }
+}
+
+private struct Spoken: ViewModifier {
+    let words: String
+    let inTurn: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear { aloud(words, inTurn: inTurn) }
+            .onChange(of: words) { _, now in aloud(now, inTurn: inTurn) }
+    }
+}
+
+/// Says something to whoever has VoiceOver on, a moment after: what was pressed says so first, and would talk over it. `inTurn`, once anything else has been said.
+@MainActor
+func aloud(_ words: String, inTurn: Bool = false) {
+    guard UIAccessibility.isVoiceOverRunning, !words.isEmpty else { return }
+    var said = AttributedString(words)
+    said.accessibilitySpeechAnnouncementPriority = inTurn ? .low : .high
+    Task { @MainActor in
+        try? await Task.sleep(for: .milliseconds(300))
+        AccessibilityNotification.Announcement(said).post()
     }
 }
 
@@ -109,6 +185,7 @@ struct NoticeBox: View {
 /// on as many lines as they need in a wide window, where a mouse can't swipe.
 struct ChipRow<Value: Hashable>: View {
     @Environment(\.appWindow) private var window
+    @Environment(\.bigWords) private var big
     let choices: [(value: Value, label: String)]
     let selected: Value
     var colour: Color = Palette.ink
@@ -128,7 +205,8 @@ struct ChipRow<Value: Hashable>: View {
     }
 
     var body: some View {
-        if window.side {
+        // (and for big words, where a phone's row would show one of them at a time)
+        if window.side || (big && choices.count <= 12) {
             FlowLayout(spacing: 8) { chips }
         } else {
             ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: 8) { chips } }.scrollClipDisabled(edges)
@@ -169,9 +247,11 @@ private struct ChoiceChip: View {
             Text(label)
                 .font(Txt.label)
                 .foregroundStyle(on ? onColour : Palette.ink)
+                .multilineTextAlignment(.leading)
                 .padding(.horizontal, 16)
+                .padding(.vertical, 6)
                 .frame(minHeight: 40)
-                .soft(on ? colour : nil, in: Capsule())
+                .soft(on ? colour : nil, in: PillShape(corner: 20))
         }
         .buttonStyle(PressStyle())
         .accessibilityAddTraits(on ? .isSelected : [])
@@ -185,7 +265,7 @@ struct ScreenHead: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(Txt.d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(title, .d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             if let sub, !sub.isEmpty { Text(sub).font(Txt.muted).foregroundStyle(Palette.muted) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -219,23 +299,33 @@ struct MenuRow: View {
     var icon: Ico?
     var badge: Int?
     var tint: Color = Palette.ink
+    @Environment(\.bigWords) private var big
 
     var body: some View {
         HStack(spacing: 14) {
             if let icon { Glyph(ico: icon, size: 22).foregroundStyle(tint) }
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(Txt.strong).foregroundStyle(tint)
+                WholeWords(title, .strong).foregroundStyle(tint)
                 if let sub, !sub.isEmpty { Text(sub).font(Txt.small).foregroundStyle(Palette.muted) }
+                // (big words need the whole line: what was at the end of it goes under them)
+                if big { count }
             }
-            Spacer(minLength: 8)
-            if let badge, badge > 0 {
-                Text(Words.count(badge)).font(Txt.jakarta("ExtraBold", 13, .caption)).foregroundStyle(.white)
-                    .padding(.horizontal, 8).padding(.vertical, 3).background(Palette.berry, in: Capsule())
+            Spacer(minLength: big ? 0 : 8)
+            if !big {
+                count
+                Glyph(ico: .chevron, size: 16).foregroundStyle(Palette.muted)
             }
-            Glyph(ico: .chevron, size: 16).foregroundStyle(Palette.muted)
         }
         .padding(.vertical, 14)
         .contentShape(Rectangle())
+    }
+
+    @ViewBuilder
+    private var count: some View {
+        if let badge, badge > 0 {
+            Text(Words.count(badge)).font(Txt.jakarta("ExtraBold", 13, .caption)).foregroundStyle(Palette.brightInk)
+                .padding(.horizontal, 8).padding(.vertical, 3).background(Palette.berry, in: Capsule())
+        }
     }
 }
 
@@ -254,7 +344,7 @@ struct CopyButton: View {
                 copied = false
             }
         } label: {
-            Text(copied ? "Copied" : "Copy").font(Txt.label).foregroundStyle(copied ? Palette.okInk : Palette.blue)
+            Text(copied ? "Copied" : "Copy").font(Txt.label).foregroundStyle(copied ? Palette.okInk : Palette.blue).fixedSize()
                 .padding(.horizontal, 12).frame(minHeight: 34)
                 .soft(copied ? Palette.okBg : nil, in: Capsule())
         }
@@ -279,5 +369,5 @@ extension Palette {
     }
 
     /// Words on that colour.
-    static func onTone(_ css: String) -> Color { css == "var(--berry)" ? .white : on(tone(css)) }
+    static func onTone(_ css: String) -> Color { on(tone(css)) }
 }

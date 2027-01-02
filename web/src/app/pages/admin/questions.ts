@@ -44,7 +44,7 @@ export interface StaffQuestion {
       @if (only()) { <tb-only-one [found]="rows.length > 0" /> }
       <div class="admin-card" style="overflow-x:auto">
         @if (!rows.length) { <p class="muted" style="margin:0">{{ w.none }}</p> } @else {
-          <table class="table" data-testid="questions-table"><thead><tr>@for (c of w.columns; track $index) { <th>{{ c }}</th> }</tr></thead>
+          <table class="table" data-testid="questions-table"><thead><tr>@for (c of w.columns; track $index) { <th>{{ c }}@if (!c) {<span class="sr-only">What you can do</span>}</th> }</tr></thead>
             <tbody>@for (x of rows; track x.id) {
               <tr [attr.data-testid]="'question-' + x.id">
                 <td><a [routerLink]="['/admin/listings', x.lots?.id ?? x.lot_id]" style="font-weight:700">{{ x.lots?.title }}</a><br /><span class="muted">{{ lotStatus(x) }}</span></td>
@@ -53,14 +53,14 @@ export interface StaffQuestion {
                     <div class="notice bad" style="margin-top:8px;display:flex;flex-direction:column;gap:6px" data-testid="question-check">
                       <span><b>{{ checkLine(c) }}</b>@if (c.verdict === 'flag' && c.note) {. {{ c.note }}}</span>
                       <span class="pill-row">
-                        <tb-staff-action action="screen" [payload]="{ do: 'clear', checkId: c.id }" [label]="s.fine" tone="soft" [field]="{ name: 'note', placeholder: s.fineWhy }" testid="question-check-fine" (done)="page.load()" />
-                        <tb-staff-action action="screen" [payload]="{ do: 'again', checkId: c.id }" [label]="s.again" tone="soft" testid="question-check-again" (done)="page.load()" />
+                        <tb-staff-action action="screen" [payload]="{ do: 'clear', checkId: c.id }" [label]="s.fine" tone="soft" [field]="{ name: 'note', placeholder: s.fineWhy }" testid="question-check-fine" says (done)="page.load()" />
+                        <tb-staff-action action="screen" [payload]="{ do: 'again', checkId: c.id }" [label]="s.again" tone="soft" testid="question-check-again" says (done)="page.load()" />
                       </span>
                     </div>
                   }
                 </td>
                 <td>@if (x.answer) { {{ x.answer }} } @else { <span class="muted">{{ w.notYet }}</span> }@if (x.public && x.status === 'answered') {<br /><span class="status-pill">{{ w.onListing }}</span>}</td>
-                <td>@if (x.status !== 'hidden') { <tb-staff-action action="hide-question" [payload]="{ questionId: x.id }" [label]="w.hide" [confirmText]="w.hideConfirm" tone="bad" testid="question-hide" (done)="page.load()" /> }</td>
+                <td>@if (x.status !== 'hidden') { <tb-staff-action action="hide-question" [payload]="{ questionId: x.id }" [label]="w.hide" [confirmText]="w.hideConfirm" tone="bad" testid="question-hide" says (done)="page.load()" /> }</td>
               </tr>
             }</tbody></table>
         }

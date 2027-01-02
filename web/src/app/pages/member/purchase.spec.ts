@@ -234,7 +234,7 @@ describe('Your purchase: before paying for a vehicle (migration 157)', () => {
     expect(q('purchase-stolen')!.querySelector('a')!.getAttribute('href')).toBe('/contact');
     // said once, and nothing beside it about paying
     expect(q('background-stolen')!.textContent!.trim()).toMatch(/Recorded as stolen$/);
-    expect(q('purchase-background')!.querySelector('b')!.textContent).toBe('Background check');
+    expect(q('purchase-background')!.querySelector('h2,h3,.boxh')!.textContent).toBe('Background check');
     expect(q('purchase-background')!.textContent).not.toContain('before you pay');
     expect(q('purchase-vin')!.textContent).toBe('JM0KE1072A0123456');
     expect(q('pay-seller')).toBeNull();

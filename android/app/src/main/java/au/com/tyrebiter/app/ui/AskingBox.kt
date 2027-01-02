@@ -230,9 +230,9 @@ fun AskingBox(listing: Listing, me: LotMe?, shared: Shared, nav: Nav, modifier: 
                     }
                     "trade_in" -> {
                         Text(e["tradeLead"], style = T.small)
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Field(e["year"], trade.year, { trade = trade.copy(year = it.take(4)) }, Modifier.width(96.dp), kind = FieldKind.Number)
-                            Field(e["make"], trade.make, { trade = trade.copy(make = it.take(40)) }, Modifier.weight(1f))
+                        Beside(align = Alignment.Top) {
+                            Field(e["year"], trade.year, { trade = trade.copy(year = it.take(4)) }, if (bigWords) Modifier else Modifier.width(96.dp), kind = FieldKind.Number)
+                            Field(e["make"], trade.make, { trade = trade.copy(make = it.take(40)) }, Modifier.share())
                         }
                         Field(e["model"], trade.model, { trade = trade.copy(model = it.take(60)) }, Modifier.fillMaxWidth())
                         Field(e["km"], trade.km, { trade = trade.copy(km = it.take(9)) }, Modifier.fillMaxWidth(), kind = FieldKind.Number)

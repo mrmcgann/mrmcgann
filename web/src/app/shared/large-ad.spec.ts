@@ -86,7 +86,7 @@ const run = (v: HTMLVideoElement, from: number, to: number) => { for (let t = fr
 describe('LargeAd (migration 146)', () => {
   it('in the first ad place, a campaign aimed at the search: its banner first, its video muted and quiet until it\'s near, its click counted by the page', async () => {
     const { el } = await mount({ settings, banners: [between, boats] });
-    const aside = el.querySelector('aside.ad-large') as HTMLElement;
+    const aside = el.querySelector('.ad-large') as HTMLElement;
     expect(aside.getAttribute('aria-label')).toBe('Advertisement');
     expect(aside.querySelector('.ad-tag')?.textContent).toBe('Advertisement');
     const a = q(el, 'ad-large') as HTMLAnchorElement;
@@ -235,29 +235,29 @@ describe('LargeAd (migration 146)', () => {
   it('the place stays the banner between results when that spot is booked to one advertiser, or no large one is aimed at the page', async () => {
     const bank = { id: 11, kind: 'paid', alt: 'Bank', spots: ['search'], images: between.images, external: true, starts_at: '2026-01-01T00:00:00Z', ends_at: null, buy: 'day' };
     let { el } = await mount({ settings, banners: [boats, bank] });
-    expect(el.querySelector('aside.ad-large')).toBeNull();
+    expect(el.querySelector('.ad-large')).toBeNull();
     expect(el.querySelector('tb-ad-slot')).not.toBeNull();
     TestBed.resetTestingModule();
     ({ el } = await mount({ settings, banners: [boats, between] }, { cat: 'cars', state: 'VIC' }));
-    expect(el.querySelector('aside.ad-large')).toBeNull();
+    expect(el.querySelector('.ad-large')).toBeNull();
     expect(el.querySelector('tb-ad-slot')).not.toBeNull();
     TestBed.resetTestingModule();
     // switched off, the place is the banner between results, as before
     ({ el } = await mount({ settings: { ...settings, spots: { search: true, large: false } }, banners: [boats, between] }));
-    expect(el.querySelector('aside.ad-large')).toBeNull();
+    expect(el.querySelector('.ad-large')).toBeNull();
   });
 
   it('one of ours takes the place only where no paid banner would show between the results', async () => {
     const ours = { ...boats, id: 8, kind: 'ours', external: false, buy: undefined, weight: undefined, aim: undefined, video: undefined };
     const paidBetween = { ...between, id: 12, kind: 'paid', buy: 'views', weight: 100, aim: null };
     let { el } = await mount({ settings, banners: [ours, between] });
-    expect(el.querySelector('aside.ad-large .ad-tag')?.textContent).toBe('From Tyrebiter');
+    expect(el.querySelector('.ad-large .ad-tag')?.textContent).toBe('From Tyrebiter');
     // one of ours without a video is its banner alone
     expect(el.querySelector('video')).toBeNull();
     expect(q(el, 'ad-large')?.getAttribute('rel')).toBe('sponsored');
     TestBed.resetTestingModule();
     ({ el } = await mount({ settings, banners: [ours, paidBetween] }));
-    expect(el.querySelector('aside.ad-large')).toBeNull();
+    expect(el.querySelector('.ad-large')).toBeNull();
   });
 
   it('its options sit beside its label, outside its link: About this ad, and a report about it names the large place', async () => {

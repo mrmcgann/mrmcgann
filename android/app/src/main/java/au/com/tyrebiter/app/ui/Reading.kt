@@ -50,7 +50,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -132,8 +131,8 @@ fun ReadingCard(card: ArticleCard, shared: Shared, nav: Nav, modifier: Modifier 
         ReadingPicture(card, shared, Modifier.fillMaxWidth().aspectRatio(1.6f).clip(RoundedCornerShape(Shape.soft)))
         Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             if (card.paidBy != null) Tag(line, C.sun)
-            Text(card.title, style = T.title.copy(fontSize = 19.sp, lineHeight = 24.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
-            card.standfirst?.takeIf { it.isNotEmpty() }?.let { Text(it, style = T.body.copy(fontSize = 15.sp, lineHeight = 21.sp, color = C.ink2), maxLines = 3, overflow = TextOverflow.Ellipsis) }
+            Text(card.title, style = T.title.copy(fontSize = 19.sp, lineHeight = 24.sp), maxLines = lines(3), overflow = TextOverflow.Ellipsis)
+            card.standfirst?.takeIf { it.isNotEmpty() }?.let { Text(it, style = T.body.copy(fontSize = 15.sp, lineHeight = 21.sp, color = C.ink2), maxLines = lines(3), overflow = TextOverflow.Ellipsis) }
             if (card.paidBy == null) Text(line, style = T.small)
         }
     }
@@ -150,7 +149,7 @@ fun ReadingRow(card: ArticleCard, shared: Shared, nav: Nav, modifier: Modifier =
         ReadingPicture(card, shared, Modifier.width(112.dp).aspectRatio(1.35f).clip(RoundedCornerShape(18.dp)), small = true)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (card.paidBy != null) Tag(line, C.sun)
-            Text(card.title, style = T.strong.copy(fontSize = 17.sp, lineHeight = 22.sp), maxLines = 3, overflow = TextOverflow.Ellipsis)
+            Text(card.title, style = T.strong.copy(fontSize = 17.sp, lineHeight = 22.sp), maxLines = lines(3), overflow = TextOverflow.Ellipsis)
             if (card.paidBy == null) Text(line, style = T.small)
         }
     }
@@ -173,7 +172,7 @@ private fun ReadingSearch(start: String, shared: Shared, nav: Nav, modifier: Mod
             focusedContainerColor = C.soft, unfocusedContainerColor = C.soft,
             focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, cursorColor = C.blue,
         ),
-        modifier = modifier.widthIn(max = Spread.Form.max).fillMaxWidth().enterSends(go).semantics { contentDescription = w["search"] }.testTag("reading-search"),
+        modifier = modifier.widthIn(max = Spread.Form.max).fillMaxWidth().enterSends(go).fieldEdge().called(w["search"]).testTag("reading-search"),
     )
 }
 
@@ -279,10 +278,10 @@ fun ReadingListContent(
             if (makes.isNotEmpty() && section?.advice != true) {
                 val models = makes.firstOrNull { it.slug == make }?.models.orEmpty()
                 Column(Modifier.widthIn(max = Spread.Form.max), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        SelectBox(w.page["make"], listOf(FilterOption("", w.page["allMakes"])) + makes.map { FilterOption(it.slug, "${it.make} (${it.n})") }, make, Modifier.weight(1f).testTag("reading-make")) { pick(it, "") }
+                    Beside(gap = 12.dp) {
+                        SelectBox(w.page["make"], listOf(FilterOption("", w.page["allMakes"])) + makes.map { FilterOption(it.slug, "${it.make} (${it.n})") }, make, Modifier.share().testTag("reading-make")) { pick(it, "") }
                         SelectBox(w.page["model"], if (models.isEmpty()) emptyList() else listOf(FilterOption("", w.page["allModels"])) + models.map { FilterOption(it.slug, "${it.model} (${it.n})") },
-                            model.ifEmpty { if (models.isEmpty()) w.page["allModels"] else "" }, Modifier.weight(1f).testTag("reading-model")) { pick(make, it) }
+                            model.ifEmpty { if (models.isEmpty()) w.page["allModels"] else "" }, Modifier.share().testTag("reading-model")) { pick(make, it) }
                     }
                     if (make.isNotEmpty()) TextLink(w.page["clear"], { pick("", "") })
                 }
@@ -359,7 +358,8 @@ fun ArticleContent(a: Article, shared: Shared, nav: Nav) {
             card.standfirst?.takeIf { it.isNotEmpty() }?.let { Text(it, style = T.body.copy(fontSize = 18.sp, lineHeight = 26.sp, color = C.ink2)) }
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 w.byline(a).takeIf { it.isNotEmpty() }?.let { Text(it, style = T.strong) }
-                Text(w.under(card), style = T.small)
+                // (each part of it stays on one line, unless somebody's words are too big for that)
+                Text(w.under(card).let { if (bigWords) it.replace('\u00a0', ' ') else it }, style = T.small)
             }
             card.paidBy?.let { SunNote(fill("paid", "by" to it)) }
             a.lentBy?.let { SunNote(fill("lent", "by" to it)) }

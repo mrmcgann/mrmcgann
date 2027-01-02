@@ -1,7 +1,6 @@
 package au.com.tyrebiter.app.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -123,7 +122,7 @@ fun SearchScreen(api: TyrebiterApi, shared: Shared, nav: Nav) {
                 focusedContainerColor = C.card, unfocusedContainerColor = C.card,
                 focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, cursorColor = C.blue,
             ),
-            modifier = Modifier.padding(horizontal = Shape.gutter).fillMaxWidth().border(1.dp, C.line, RoundedCornerShape(28.dp)).focusRequester(focus),
+            modifier = Modifier.padding(horizontal = Shape.gutter).fillMaxWidth().fieldEdge(shape = RoundedCornerShape(28.dp)).called(shared.words.search["placeholder"]).focusRequester(focus),
         )
         if (suggestions.isNotEmpty()) {
             LazyColumn(contentPadding = PaddingValues(vertical = 8.dp)) {
@@ -416,7 +415,7 @@ fun ResultsContent(view: ResultsView, title: String, shared: Shared, nav: Nav, a
                                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 ) {
                                     Glyph(Ico.Filter, size = 18.dp, color = C.onInk)
-                                    Text(words["title"] + if (view.chips.isEmpty()) "" else " (${view.chips.size})", style = T.label.copy(color = C.onInk), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(words["title"] + if (view.chips.isEmpty()) "" else " (${view.chips.size})", style = T.label.copy(color = C.onInk), maxLines = lines(1), overflow = TextOverflow.Ellipsis)
                                 }
                                 SortMenu(words, f["cat"], f["near"] != null, f["sort"] ?: "featured") { v -> act.change(mapOf("sort" to if (v == "featured") "" else v)) }
                             }
@@ -516,12 +515,13 @@ private fun FilterColumn(words: SearchWords, shared: Shared, f: Map<String, Stri
         modifier.width(Layouts.filters).fillMaxHeight().verticalScroll(rememberScrollState()).padding(end = Layouts.between / 2, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(22.dp),
     ) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(words["title"], style = T.h, modifier = Modifier.weight(1f).semantics { heading() })
-            if (f.keys.any { it != "sort" }) TextLink(words["clear"], { act.change(f.keys.filter { it != "sort" }.associateWith { "" }) })
+        Box(Modifier.fillMaxWidth().heightIn(min = 40.dp), contentAlignment = Alignment.CenterStart) {
+            Ends(align = Alignment.CenterVertically, first = { Text(words["title"], style = T.h, modifier = Modifier.semantics { heading() }) }) {
+                if (f.keys.any { it != "sort" }) TextLink(words["clear"], { act.change(f.keys.filter { it != "sort" }.associateWith { "" }) })
+            }
         }
         CompositionLocalProvider(LocalGutter provides 0.dp) {
-            words.groups(f["cat"]).forEach { FilterGroup(it, words, shared, f, facets, act.places, act.nearMe, act.change) }
+            InColumn(Layouts.filters - Layouts.between / 2) { Column(verticalArrangement = Arrangement.spacedBy(22.dp)) { words.groups(f["cat"]).forEach { FilterGroup(it, words, shared, f, facets, act.places, act.nearMe, act.change) } } }
         }
     }
 }
@@ -550,7 +550,7 @@ private fun SortMenu(words: SearchWords, cat: String?, near: Boolean, current: S
             Modifier.heightIn(min = 40.dp).background(C.soft, RoundedCornerShape(50)).clickable(role = Role.DropdownList) { open = true }
                 .semantics { contentDescription = words["sort"] }.padding(horizontal = 14.dp),
             contentAlignment = Alignment.Center,
-        ) { Text("${words["sort"]}: ${sorts.firstOrNull { it.id == current }?.label ?: ""}", style = T.label, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        ) { Text("${words["sort"]}: ${sorts.firstOrNull { it.id == current }?.label ?: ""}", style = T.label, maxLines = lines(1), overflow = TextOverflow.Ellipsis) }
         DropdownMenu(open, { open = false }) {
             sorts.forEach { s -> DropdownMenuItem({ Text(s.label, style = T.body) }, { open = false; pick(s.id) }) }
         }
@@ -581,8 +581,11 @@ fun FilterPanel(
                 Modifier.size(44.dp).clickable(role = Role.Button, onClickLabel = "Close", onClick = close).semantics { contentDescription = "Close" },
                 contentAlignment = Alignment.Center,
             ) { Glyph(Ico.Close, size = 18.dp, color = C.muted) }
-            Text(words["title"], style = T.title, modifier = Modifier.weight(1f).padding(horizontal = 4.dp).semantics { heading() })
-            if (f.keys.any { it != "sort" }) TextLink(words["clear"], { change(f.keys.filter { it != "sort" }.associateWith { "" }) }, Modifier.padding(end = 12.dp))
+            Ends(Modifier.weight(1f).padding(start = 4.dp, end = 12.dp), align = Alignment.CenterVertically, first = {
+                Text(words["title"], style = T.title, modifier = Modifier.semantics { heading() })
+            }) {
+                if (f.keys.any { it != "sort" }) TextLink(words["clear"], { change(f.keys.filter { it != "sort" }.associateWith { "" }) })
+            }
         }
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Shape.gutter, vertical = 8.dp),
@@ -718,9 +721,9 @@ private fun FilterPair(
     f: Map<String, String>, change: (Map<String, String>) -> Unit,
     l1: String, any1: String, o1: List<FilterOption>, k1: String, l2: String, any2: String, o2: List<FilterOption>, k2: String,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        FilterOne(f, change, l1, any1, o1, k1, Modifier.weight(1f))
-        FilterOne(f, change, l2, any2, o2, k2, Modifier.weight(1f))
+    Beside {
+        FilterOne(f, change, l1, any1, o1, k1, Modifier.share())
+        FilterOne(f, change, l2, any2, o2, k2, Modifier.share())
     }
 }
 
@@ -748,14 +751,14 @@ fun SelectBox(label: String, options: List<FilterOption>, selected: String, modi
     val current = options.firstOrNull { it.value == selected }?.label ?: selected
     Box(modifier) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 56.dp).background(C.soft, RoundedCornerShape(Shape.field))
+            Modifier.fillMaxWidth().heightIn(min = 56.dp).background(C.soft, RoundedCornerShape(Shape.field)).fieldEdge(options.isNotEmpty())
                 // nothing to choose from (a model before its make): nothing to open
                 .clickable(enabled = options.isNotEmpty(), role = Role.DropdownList) { open = true }
                 .semantics { contentDescription = "$label, $current" }
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(current, style = T.body, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text(current, style = T.body, maxLines = lines(1), overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             Spacer(Modifier.width(4.dp))
             Glyph(Ico.Chevron, Modifier.rotate(90f), size = 14.dp, color = C.muted)
         }

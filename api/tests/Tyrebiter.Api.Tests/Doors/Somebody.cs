@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace Tyrebiter.Api.Tests.Doors;
 
@@ -43,7 +44,14 @@ internal sealed class Somebody(ApiFactory api)
     };
 
     /// <summary>Marks in an answer, with what each is.</summary>
-    public static IEnumerable<string> In(string answer) => Marks.Where((m) => answer.Contains(m.Key, StringComparison.OrdinalIgnoreCase)).Select((m) => m.Value).Distinct();
+    public static IEnumerable<string> In(string answer) => Found.Where((m) => m.Mark is { } rx ? rx.IsMatch(answer) : answer.Contains(m.Key, StringComparison.OrdinalIgnoreCase)).Select((m) => m.What).Distinct();
+
+    /// <summary>A mark that's only a few digits is looked for as a number: on its own, or as money's written. Inside an id or a time, five digits are anybody's.</summary>
+    private static readonly IReadOnlyList<(string Key, Regex? Mark, string What)> Found =
+        [.. Marks.Select((m) => (m.Key, m.Key.Length < 7 && m.Key.All(char.IsAsciiDigit) ? Alone(m.Key) : null, m.Value))];
+
+    private static Regex Alone(string digits) =>
+        new($"(?<![0-9a-f.]){digits[..^3]}[,-]?{digits[^3..]}(?![0-9a-f])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(5));
 
     private async Task Run(string sql)
     {

@@ -13,6 +13,7 @@ import UIKit
 /// is. Every word is the website's (shared.json "words.sell", and "words.mine" for editing).
 struct ListItemView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.dynamicTypeSize) private var size
     @Environment(MemberSession.self) private var member
     @Environment(Navigator.self) private var nav
     @Environment(\.dismiss) private var dismiss
@@ -132,7 +133,7 @@ struct ListItemView: View {
                     if member.profile?.authenticated == false {
                         VStack(alignment: .leading, spacing: 8) {
                             Text(w?.gate["authNote"] ?? "").font(Txt.muted).foregroundStyle(Palette.ink)
-                            Button(w?.gate["authLink"] ?? "") { nav.go(.balance) }.font(Txt.strong).foregroundStyle(Palette.blue)
+                            Button(w?.gate["authLink"] ?? "") { nav.go(.balance) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(14)
@@ -183,7 +184,7 @@ struct ListItemView: View {
     /// whole list. Nothing's picked for them: a category can't change once it's live.
     private var categoryStep: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(w?.list["category"] ?? "").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(w?.list["category"] ?? "", .d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             FieldBox(label: w?.list["title"] ?? "", text: text("title"), hint: w?.list["whatHint"], placeholder: w?.list["whatExample"] ?? "")
                 .submitLabel(.done)
                 .accessibilityIdentifier("list-title")
@@ -191,7 +192,7 @@ struct ListItemView: View {
             if !folded {
                 Text(w?.list["orChoose"] ?? "").font(Txt.label).foregroundStyle(Palette.ink).padding(.top, 4)
                 // three across on a phone, so all sixteen are nearly in sight
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 10)], spacing: 10) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 100 * size.reach), spacing: 10)], spacing: 10) {
                     ForEach(app.shared.categories) { c in
                         Button {
                             listOpen = true
@@ -210,7 +211,7 @@ struct ListItemView: View {
                 ChipWrap(choices: kinds.map { (value: $0.value, label: $0.label) }, selected: form.text("kind")) { form.set("kind", $0) }
             }
             if folded {
-                Button(w?.list["chooseOther"] ?? "") { listOpen = true }.font(Txt.strong).foregroundStyle(Palette.blue)
+                Button(w?.list["chooseOther"] ?? "") { listOpen = true }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
             }
             stepNav(next: w?.list["next"] ?? "") { await saveCategory() }
         }
@@ -232,7 +233,7 @@ struct ListItemView: View {
             } else if form.category.isEmpty {
                 said = w?.list["ideasNone"] ?? ""
             }
-            if !said.isEmpty { UIAccessibility.post(notification: .announcement, argument: said) }
+            if !said.isEmpty { aloud(said) }
         }
     }
 
@@ -316,7 +317,7 @@ struct ListItemView: View {
                 Text(step.kinds.first { $0.key == way }?.detail ?? "").font(Txt.small).foregroundStyle(Palette.muted)
                 if step.gstHint(form.category, has: ways) {
                     Text(step.words["gstHint"]).font(Txt.small).foregroundStyle(Palette.muted)
-                    Button("\(step.words["gstLink"]) ›") { nav.go(.details) }.font(Txt.strong).foregroundStyle(Palette.blue)
+                    Button("\(step.words["gstLink"]) ›") { nav.go(.details) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                 }
             }
         }
@@ -341,7 +342,7 @@ struct ListItemView: View {
         // the title from the details, while theirs leaves some of it out
         let offered = Words.offerTitle(form.text("title"), year: form.text("year"), make: form.text("make"), model: form.text("model"), variant: form.text("variant"), parts: parts)
         return VStack(alignment: .leading, spacing: 16) {
-            Text(w?.list["details"] ?? "").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(w?.list["details"] ?? "", .d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             if !editing, form.filledIn(filled) {
                 Text(w?.list["fromTitle"] ?? "").font(Txt.muted).foregroundStyle(Palette.muted)
             }
@@ -376,7 +377,7 @@ struct ListItemView: View {
                 FieldBox(label: w?.list["title"] ?? "", text: text("title"), hint: w?.list["titleHint"],
                          placeholder: Words.listTitleExample(w?.titleExamples[form.category], suggestion: suggestion))
                 if !offered.isEmpty {
-                    Button(Words.listTakeTitle(offered)) { form.set("title", offered) }.font(Txt.strong).foregroundStyle(Palette.blue)
+                    Button(Words.listTakeTitle(offered)) { form.set("title", offered) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                 }
             }
             LongText(label: w?.list["description"] ?? "", hint: w?.list["descriptionHint"] ?? "", text: text("description"))
@@ -443,7 +444,7 @@ struct ListItemView: View {
         // when a new listing would close; a live one's own close is `closes`
         let closing = Words.closeLabel(Words.closeAt(app.now(), days: days, hour: hour, zone: zone), zone: zone)
         return VStack(alignment: .leading, spacing: 16) {
-            Text((editing ? w?.list["priceLive"] : w?.list["price"]) ?? "").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords((editing ? w?.list["priceLive"] : w?.list["price"]) ?? "", .d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             VStack(alignment: .leading, spacing: 8) {
                 Text(w?.list["saleHow"] ?? "").font(Txt.label).foregroundStyle(Palette.ink)
                 // how it's sold stays once it's live (migration 64)
@@ -515,7 +516,7 @@ struct ListItemView: View {
     private var deliveryStep: some View {
         let methods = form.list("pay_methods")
         return VStack(alignment: .leading, spacing: 16) {
-            Text(w?.list["delivery"] ?? "").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(w?.list["delivery"] ?? "", .d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             templateChoice
             // a Buy Now only listing of several: each item's shipping, or the order's (the reference site's per item or per order)
             ShippingParts(form: form, several: buyOnly && (Int(form.text("quantity")) ?? 1) > 1, change: ShippingChanges(
@@ -560,7 +561,7 @@ struct ListItemView: View {
                         Text(tw["pickOn", ["name": on.name]]).font(Txt.small).foregroundStyle(Palette.muted)
                     }
                 }
-                Button(tw["manage"]) { nav.push(.shippingTemplates) }.font(Txt.strong).foregroundStyle(Palette.blue)
+                Button(tw["manage"]) { nav.push(.shippingTemplates) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
             }
         }
     }
@@ -602,9 +603,9 @@ struct ListItemView: View {
     private var confirmStep: some View {
         if confirmed, let id {
             VStack(alignment: .leading, spacing: 14) {
-                Text(w?.done["plan"] ?? "").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                WholeWords(w?.done["plan"] ?? "", .d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                 Text(w?.done["planLine"] ?? "").font(Txt.muted).foregroundStyle(Palette.muted)
-                Button(w?.done["changeDetails"] ?? "") { problem = nil; step = "details" }.font(Txt.strong).foregroundStyle(Palette.blue)
+                Button(w?.done["changeDetails"] ?? "") { problem = nil; step = "details" }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                 PlanPickerView(lotId: id) { live, message in
                     finished = Finished(live: live, message: message)
                     Task { _ = await member.load() }
@@ -623,11 +624,11 @@ struct ListItemView: View {
     private func doneView(_ f: Finished) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Glyph(ico: f.live ? .check : .clock, size: 34)
+                Glyph(ico: f.live ? .check : .clock, size: 34).noBigger()
                     .foregroundStyle(Palette.brightInk)
                     .frame(width: 72, height: 72)
                     .background(f.live ? Palette.mint : Palette.sun, in: Circle())
-                Text((f.live ? w?.done["live"] : w?.done["nearly"]) ?? "").font(Txt.d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                WholeWords((f.live ? w?.done["live"] : w?.done["nearly"]) ?? "", .d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                 Text(f.message).font(Txt.body).foregroundStyle(Palette.muted)
                 if f.live, let id {
                     PillButton(title: w?.done["see"] ?? "", wide: true) { nav.push(.listing(id: id)) }
@@ -645,7 +646,7 @@ struct ListItemView: View {
     private func editView(_ id: Int64) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Text(w?.page["edit"] ?? "").font(Txt.d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                WholeWords(w?.page["edit"] ?? "", .d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                 Text((asking ? mine?.editNoteAsking : buyOnly ? mine?.editNoteBuy : mine?.editNote) ?? "").font(Txt.muted).foregroundStyle(Palette.muted)
                 ChipRow(choices: Self.editSteps.map { (value: $0, label: w?.step($0) ?? $0) }, selected: step, edges: true) {
                     problem = nil
@@ -669,7 +670,7 @@ struct ListItemView: View {
                 if let saved {
                     VStack(alignment: .leading, spacing: 6) {
                         NoticeBox(text: saved, ok: true)
-                        Button(w?.list["seeIt"] ?? "") { nav.push(.listing(id: id)) }.font(Txt.strong).foregroundStyle(Palette.blue)
+                        Button(w?.list["seeIt"] ?? "") { nav.push(.listing(id: id)) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                     }
                 }
                 PillButton(title: busy ? (w?.list["saving"] ?? "") : (w?.list["save"] ?? ""), wide: true) { Task { await saveEdit() } }
@@ -686,13 +687,13 @@ struct ListItemView: View {
     private func lockedView(_ id: Int64, state: String) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text(w?.page["yours"] ?? "").font(Txt.d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                WholeWords(w?.page["yours"] ?? "", .d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                 Text(mine?.edit[state == "bids" ? "edit_bids" : state == "sold" ? "edit_sold" : "edit_closed"] ?? "").font(Txt.body).foregroundStyle(Palette.ink)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(16)
                     .filled(Palette.sunSoft, radius: 18)
-                Button(w?.page["seeListing"] ?? "") { nav.push(.listing(id: id)) }.font(Txt.strong).foregroundStyle(Palette.blue)
-                Button(w?.page["mine"] ?? "") { nav.go(.myListings(tab: nil)) }.font(Txt.strong).foregroundStyle(Palette.blue)
+                Button(w?.page["seeListing"] ?? "") { nav.push(.listing(id: id)) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
+                Button(w?.page["mine"] ?? "") { nav.go(.myListings(tab: nil)) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                 // its photos and video can still change once there's a bid or one has sold (the seller terms, section 3)
                 if state == "bids" || state == "sold" {
                     PhotosStep(lotId: id, photos: $photos, video: $video, videoStore: videoStore, max: mediaMax, one: w?.ones[form.category] ?? "item", parts: parts) { EmptyView() }
@@ -745,18 +746,18 @@ struct ListItemView: View {
                 guard !busy else { return }
                 Task { await action() }
             }
-            HStack {
+            Ends(under: 12) {
                 Button(at > 0 ? "‹ \(w?.list["back"] ?? "")" : (w?.done["cancel"] ?? "")) {
                     problem = nil
                     if at > 0 { step = order[at - 1] } else { dismiss() }
                 }
-                .font(Txt.strong).foregroundStyle(Palette.blue)
-                Spacer()
+                .font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
+            } second: {
                 if id != nil, at > 0 {
                     Button(w?.done["later"] ?? "") {
                         Task { if await save(then: nil) { dismiss() } }
                     }
-                    .font(Txt.strong).foregroundStyle(Palette.muted)
+                    .font(Txt.strong).foregroundStyle(Palette.muted).buttonStyle(LinkStyle())
                 }
             }
         }
@@ -881,7 +882,7 @@ private struct IdeaRow: View {
     let on: Bool
 
     var body: some View {
-        HStack(spacing: 14) {
+        Beside(gap: 14) {
             CarArt(type: art)
                 .padding(.horizontal, 8)
                 .frame(width: 104, height: 70)
@@ -918,6 +919,7 @@ struct LongText: View {
                 .padding(10)
                 .frame(minHeight: 170)
                 .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .fieldEdge()
                 .accessibilityLabel(label)
             if !hint.isEmpty { Text(hint).font(Txt.small).foregroundStyle(Palette.muted) }
         }
@@ -935,14 +937,16 @@ struct RadioRow: View {
     var body: some View {
         Button(action: pick) {
             HStack(spacing: 12) {
-                Circle().strokeBorder(on ? Palette.blue : Palette.muted, lineWidth: on ? 7 : 2).frame(width: 22, height: 22)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(label).font(Txt.body).foregroundStyle(Palette.ink)
-                    if let under, !under.isEmpty { Text(under).font(Txt.small).foregroundStyle(Palette.muted) }
+                ChoiceRing(on: on).square(22)
+                Ends {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(label).font(Txt.body).foregroundStyle(Palette.ink)
+                        if let under, !under.isEmpty { Text(under).font(Txt.small).foregroundStyle(Palette.muted) }
+                    }
+                    .multilineTextAlignment(.leading)
+                } second: {
+                    if let detail, !detail.isEmpty { Text(detail).font(Txt.strong).foregroundStyle(Palette.ink) }
                 }
-                .multilineTextAlignment(.leading)
-                Spacer(minLength: 8)
-                if let detail, !detail.isEmpty { Text(detail).font(Txt.strong).foregroundStyle(Palette.ink).multilineTextAlignment(.trailing) }
             }
             .padding(14)
             .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -966,7 +970,7 @@ struct CheckRow: View {
                     .fill(on ? Palette.blueFill : .clear)
                     .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(on ? Palette.blueFill : Palette.muted, lineWidth: 2))
                     .overlay { if on { Glyph(ico: .check, size: 14).foregroundStyle(.white) } }
-                    .frame(width: 22, height: 22)
+                    .mark(22)
                 Text(label).font(Txt.body).foregroundStyle(Palette.ink).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
             }
@@ -1012,11 +1016,11 @@ struct PhotosStep<Nav: View>: View {
         // the picker's label is drawn apart from this view (a Sendable closure): it gets its words, not the view
         let choose = w?.photos["choose"] ?? ""
         VStack(alignment: .leading, spacing: 16) {
-            Text(w?.list["photos"] ?? "").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(w?.list["photos"] ?? "", .d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             Text(Words.listPhotosLine(max: max, one: one, parts: parts)).font(Txt.muted).foregroundStyle(Palette.muted)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 8)], spacing: 8) {
                 ForEach(Array(photos.enumerated()), id: \.element.id) { i, p in
-                    thumb(p, cover: i == 0)
+                    thumb(p, i)
                 }
             }
             if adding > 0 { Text(Words.listAdding(adding)).font(Txt.strong).foregroundStyle(Palette.ink) }
@@ -1026,12 +1030,13 @@ struct PhotosStep<Nav: View>: View {
             } else if room == 0 {
                 Text(video != nil ? (vw?.noRoom(max) ?? "") : Words.listPhotosMost(max)).font(Txt.small).foregroundStyle(Palette.muted)
             } else {
-                HStack(spacing: 10) {
+                Beside {
                     PhotosPicker(selection: $picked, maxSelectionCount: room, matching: .images) { [choose] in
                         Label(choose, systemImage: "photo.on.rectangle")
                             .font(Txt.strong).foregroundStyle(Palette.onInk)
+                            .padding(.horizontal, 12).padding(.vertical, 8)
                             .frame(maxWidth: .infinity, minHeight: 52)
-                            .background(Palette.ink, in: Capsule())
+                            .background(Palette.ink, in: PillShape())
                     }
                     .disabled(adding > 0)
                     if UIImagePickerController.isSourceTypeAvailable(.camera) {
@@ -1043,6 +1048,9 @@ struct PhotosStep<Nav: View>: View {
             Text(w?.list["photosPrivacy"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
             if lotId != nil, let vw { videoPart(vw) }
             nav()
+        }
+        .onChange(of: photos.count) { was, now in
+            aloud(now > was ? "Photo \(now) added." : "Photo removed. \(now == 0 ? "None left" : "\(now) left").", inTurn: true)
         }
         .onChange(of: picked) { _, items in
             guard !items.isEmpty else { return }
@@ -1066,12 +1074,12 @@ struct PhotosStep<Nav: View>: View {
     /// video then opened on YouTube or taken off. It counts as one of its photos and videos; a car part's is a store's.
     private func videoPart(_ vw: VideoWords) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(vw["title"]).font(Txt.h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(vw["title"], .h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             Text(vw["lede"]).font(Txt.muted).foregroundStyle(Palette.muted)
             if let id = video {
-                HStack(spacing: 14) {
-                    Button("▶ " + vw["open"]) { if let u = VideoWords.watch(id) { openURL(u) } }.font(Txt.strong).foregroundStyle(Palette.blue)
-                    Spacer(minLength: 0)
+                Ends(under: 8) {
+                    Button("▶ " + vw["open"]) { if let u = VideoWords.watch(id) { openURL(u) } }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
+                } second: {
                     PillButton(title: videoBusy == "remove" ? vw["removing"] : vw["remove"], kind: .soft, height: 44) { Task { await saveVideo("", doing: "remove") } }
                         .disabled(videoBusy != nil)
                 }
@@ -1117,27 +1125,33 @@ struct PhotosStep<Nav: View>: View {
         }
     }
 
-    private func thumb(_ p: ListingPhoto, cover: Bool) -> some View {
+    /// (each button as big as a finger, whatever's drawn, and called what it's for and which photo)
+    private func thumb(_ p: ListingPhoto, _ i: Int) -> some View {
         ZStack(alignment: .topTrailing) {
             RemotePhoto(url: p.url.hasPrefix("/") ? app.web(p.url).absoluteString : p.url, placeholder: Palette.panel)
             .frame(minWidth: 100, maxWidth: .infinity, minHeight: 100, maxHeight: 100)
             .clipped()
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay(alignment: .bottomLeading) {
-                if cover {
+                if i == 0 {
                     Text(w?.list["cover"] ?? "").font(Txt.small).foregroundStyle(Palette.onInk).padding(.horizontal, 8).padding(.vertical, 3)
                         .background(Palette.ink, in: Capsule()).padding(6)
                 } else {
-                    Button(w?.photos["makeCover"] ?? "") { Task { await makeCover(p) } }
-                        .font(Txt.small).foregroundStyle(Palette.ink).padding(.horizontal, 8).padding(.vertical, 3)
-                        .background(Palette.card, in: Capsule()).padding(6)
+                    Button { Task { await makeCover(p) } } label: {
+                        Text(w?.photos["makeCover"] ?? "")
+                            .font(Txt.small).foregroundStyle(Palette.ink).padding(.horizontal, 8).padding(.vertical, 3)
+                            .background(Palette.card, in: Capsule()).padding(6)
+                            .frame(minHeight: 44, alignment: .bottom).contentShape(Rectangle())
+                    }
+                    .buttonStyle(PressStyle())
+                    .accessibilityLabel("\(w?.photos["makeCover"] ?? ""), photo \(i + 1)")
                 }
             }
             Button { Task { await remove(p) } } label: {
-                Glyph(ico: .close, size: 14).foregroundStyle(.white).frame(width: 28, height: 28).background(Palette.night.opacity(0.8), in: Circle())
+                Glyph(ico: .close, size: 14).noBigger().foregroundStyle(.white).frame(width: 28, height: 28).background(Palette.night.opacity(0.8), in: Circle())
+                    .padding(6).frame(width: 44, height: 44, alignment: .topTrailing).contentShape(Rectangle())
             }
-            .padding(6)
-            .accessibilityLabel(w?.photos["remove"] ?? "")
+            .accessibilityLabel("\(w?.photos["remove"] ?? "") \(i + 1)")
         }
     }
 
@@ -1253,7 +1267,7 @@ struct ConfirmStep: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(w?.list["confirm"] ?? "").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(w?.list["confirm"] ?? "", .d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             if (member.me?.memberName ?? "").isEmpty {
                 FieldBox(label: w?.list["memberName"] ?? "", text: $memberName, hint: w?.list["memberNameHint"], kind: .name)
             }
@@ -1264,7 +1278,7 @@ struct ConfirmStep: View {
                 FieldBox(label: w?.list["directions"] ?? "", text: $addressNotes, placeholder: w?.list["directionsExample"] ?? "")
             }
             if needsBank {
-                Text(w?.list["account"] ?? "").font(Txt.title).foregroundStyle(Palette.ink)
+                WholeWords(w?.list["account"] ?? "", .title).foregroundStyle(Palette.ink)
                 FieldBox(label: w?.list["accountName"] ?? "", text: $bank.name, kind: .name)
                 FieldBox(label: w?.list["bsb"] ?? "", text: $bank.bsb, kind: .number, placeholder: "000-000")
                 FieldBox(label: w?.list["accountNumber"] ?? "", text: $bank.account, kind: .number)
@@ -1278,10 +1292,10 @@ struct ConfirmStep: View {
                     Text(Words.sellingAsLine(member.profile?.companyName, words: ms)).font(Txt.small).foregroundStyle(Palette.ink2)
                 } else {
                     Text(ms["sellingPrivate"]).font(Txt.small).foregroundStyle(Palette.ink2)
-                    Button("\(ms["sellingSwitch"]) ›") { nav.go(.details) }.font(Txt.strong).foregroundStyle(Palette.blue)
+                    Button("\(ms["sellingSwitch"]) ›") { nav.go(.details) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                 }
             }
-            Text(w?.list["promises"] ?? "").font(Txt.title).foregroundStyle(Palette.ink)
+            WholeWords(w?.list["promises"] ?? "", .title).foregroundStyle(Palette.ink)
             ForEach(w?.acks ?? [], id: \.key) { a in
                 CheckRow(label: a.text, on: acks.contains(a.key)) {
                     if acks.contains(a.key) { acks.remove(a.key) } else { acks.insert(a.key) }
@@ -1290,14 +1304,14 @@ struct ConfirmStep: View {
             let terms = w?.list.list("terms") ?? []
             CheckRow(label: terms.joined(), on: agree) { agree.toggle() }
             if terms.count == 3 {
-                Button(terms[1]) { nav.go(.legal(doc: "seller-terms", anchor: nil)) }.font(Txt.strong).foregroundStyle(Palette.blue)
+                Button(terms[1]) { nav.go(.legal(doc: "seller-terms", anchor: nil)) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
             }
             if let problem { NoticeBox(text: problem) }
             PillButton(title: busy ? (w?.list["saving"] ?? "") : (w?.list["confirmGo"] ?? ""), wide: true) {
                 guard !busy else { return }
                 Task { await confirm() }
             }
-            Button("‹ \(w?.list["back"] ?? "")", action: back).font(Txt.strong).foregroundStyle(Palette.blue)
+            Button("‹ \(w?.list["back"] ?? "")", action: back).font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
         }
     }
 

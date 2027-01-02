@@ -5,10 +5,12 @@ import { phoneShown } from '@/lib/buyWords';
 import { DISPUTE_ERRORS, DISPUTE_LIMITS, DISPUTE_WORDS, disputeFacts, disputeFrom, disputeTextProblem, disputeWhen, outcomeWords, partyName, reasonLabel } from '@/lib/disputes';
 import { enquiryDay } from '@/lib/enquiries';
 import { cleanPhoto } from '@/lib/photoPrep';
+import type { MessageWarning } from '@/lib/scamWords';
 import { Api } from '../../core/api';
 import { Session } from '../../core/session';
 import { privatePage } from '../../core/page';
 import { errorText } from '../../core/errors';
+import { ScamWarning } from '../../shared/scam-warning';
 
 type Party = { name: string; company: string | null; member: string | null; mobile: string | null; email: string | null } | null;
 /** dispute_view(): the report as the buyer, the seller or our team sees it. */
@@ -22,6 +24,8 @@ export type DisputeView = {
     sent_courier: string | null; sent_number: string | null; cancelled_at: string | null; cancelled_by: string | null; seller_refunded_at: string | null;
   };
   messages: { id: number; role: 'buyer' | 'seller' | 'staff'; to: 'both' | 'buyer' | 'seller'; body: string; at: string; mine: boolean;
+    /** it reads like a known scam (migration 186) */
+    warning?: MessageWarning | null;
     pictures: { id: number; width: number; height: number }[] }[];
   can: { add: boolean; sorted: boolean };
   review_by: string | null;
@@ -33,6 +37,7 @@ export type DisputeView = {
  */
 @Component({
   selector: 'tb-dispute-thread',
+  imports: [ScamWarning],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:contents' },
   styles: `
@@ -42,7 +47,7 @@ export type DisputeView = {
     .dt-list{display:flex;flex-direction:column;gap:14px;margin:0;padding:0;list-style:none}
     .dt-msg{display:flex;flex-direction:column;gap:6px;padding:16px 18px;border-radius:18px;background:var(--panel)}
     .dt-msg.mine{background:#fff;border:2px solid var(--line)}
-    .dt-msg.staff{background:var(--sky)}
+    .dt-msg.staff{background:var(--sky);--muted:var(--ink2);--blue:var(--navy)}
     .dt-body{white-space:pre-wrap;overflow-wrap:anywhere}
     .dt-pics{display:flex;flex-wrap:wrap;gap:8px}
     .dt-pics img{width:120px;height:90px;object-fit:cover;border-radius:10px;background:#fff}
@@ -60,6 +65,7 @@ export type DisputeView = {
         <li class="dt-msg" [class.mine]="m.mine" [class.staff]="m.role === 'staff'" [attr.data-testid]="'dispute-message-' + m.id">
           <span class="muted" style="font-size:14px"><b>{{ from(m) }}</b> · {{ when(m.at) }}</span>
           <span class="dt-body">{{ m.body }}</span>
+          @if (m.warning) { <tb-scam-warning [warning]="m.warning" /> }
           @if (m.pictures.length) {
             <div class="dt-pics">
               @for (p of m.pictures; track p.id; let i = $index) {
@@ -225,7 +231,7 @@ export class DisputeAdd {
           @if (err()) { <div class="notice bad" role="alert">{{ err() }}</div> }
         </div>
       } @else if (missing()) {
-        <div class="empty" style="margin:80px 0"><b>{{ e.notFound }}</b><a class="btn btn-blue" routerLink="/account" fragment="invoices">{{ w.home }}</a></div>
+        <div class="empty" style="margin:80px 0"><h1 class="boxh">{{ e.notFound }}</h1><a class="btn btn-blue" routerLink="/account" fragment="invoices">{{ w.home }}</a></div>
       } @else {
         <div class="card" style="min-height:420px;background:var(--panel);border-radius:32px;margin:80px 0" aria-busy="true"></div>
       }

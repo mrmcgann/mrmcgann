@@ -35,14 +35,16 @@ public struct ChatMessage: Decodable, Sendable, Hashable, Identifiable {
     public var kind: String
     public var at: String
     public var mine: Bool
+    /// It reads like a known scam (migration 186): only ever on one written to the member.
+    public var warning: MessageWarning?
 
     public var isNote: Bool { from == "note" }
 
-    public init(id: Int, from: String, name: String? = nil, body: String, kind: String = "text", at: String, mine: Bool) {
-        self.id = id; self.from = from; self.name = name; self.body = body; self.kind = kind; self.at = at; self.mine = mine
+    public init(id: Int, from: String, name: String? = nil, body: String, kind: String = "text", at: String, mine: Bool, warning: MessageWarning? = nil) {
+        self.id = id; self.from = from; self.name = name; self.body = body; self.kind = kind; self.at = at; self.mine = mine; self.warning = warning
     }
 
-    enum CodingKeys: String, CodingKey { case id, from, name, body, kind, at, mine }
+    enum CodingKeys: String, CodingKey { case id, from, name, body, kind, at, mine, warning }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -53,6 +55,7 @@ public struct ChatMessage: Decodable, Sendable, Hashable, Identifiable {
         kind = c.or(.kind, "text")
         at = c.or(.at, "")
         mine = c.or(.mine, false)
+        warning = c.maybe(.warning)
     }
 }
 

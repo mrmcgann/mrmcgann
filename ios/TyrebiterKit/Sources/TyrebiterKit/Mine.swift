@@ -506,8 +506,10 @@ public struct SellerQuestion: Decodable, Sendable, Hashable, Identifiable {
     public var status: String
     public var at: String?
     public var answeredAt: String?
+    /// It reads like a known scam (migration 186).
+    public var warning: MessageWarning?
 
-    enum CodingKeys: String, CodingKey { case id, title, question, answer, status, at, lotId = "lot_id", answeredAt = "answered_at" }
+    enum CodingKeys: String, CodingKey { case id, title, question, answer, status, at, warning, lotId = "lot_id", answeredAt = "answered_at" }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -519,6 +521,7 @@ public struct SellerQuestion: Decodable, Sendable, Hashable, Identifiable {
         status = c.or(.status, "")
         at = c.maybe(.at)
         answeredAt = c.maybe(.answeredAt)
+        warning = c.maybe(.warning)
     }
 
     public var open: Bool { status == "open" }

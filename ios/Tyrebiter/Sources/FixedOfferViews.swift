@@ -56,14 +56,14 @@ struct FixedOfferBox: View {
     private func offerBox(_ o: FixedOfferView) -> some View {
         let v = FixedOffers.lines(o, zone: app.shared.zone(o.state ?? listing.lot.state), words: w)
         return VStack(alignment: .leading, spacing: 10) {
-            Text(w["title"]).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(w["title"], .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             Text(v.line).font(Txt.strong).foregroundStyle(Palette.ink).accessibilityIdentifier("fixed-offer-line")
             Text(v.until).font(Txt.muted).foregroundStyle(Palette.ink2)
             if v.open {
                 Text(v.note).font(Txt.small).foregroundStyle(Palette.ink2)
                 if declining {
                     VStack(alignment: .leading, spacing: 10) {
-                        Text(w["declineAsk"]).font(Txt.body).foregroundStyle(Palette.ink)
+                        AskedHere(w["declineAsk"], font: Txt.body)
                         PillButton(title: busy ? "…" : w["declineYes"], kind: .dark, wide: true) { Task { await decline() } }
                             .disabled(busy)
                             .accessibilityIdentifier("fixed-decline-yes")
@@ -250,19 +250,19 @@ struct FixedOfferSendBox: View {
     private func sentBox(_ o: FixedOfferDoc) -> some View {
         let s = FixedOffers.sentLines(o, zone: zone, buyOnly: listing.buyOnly, words: w)
         return VStack(alignment: .leading, spacing: 10) {
-            Text(w["title"]).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(w["title"], .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             Text(s.sent).font(Txt.body).foregroundStyle(Palette.ink).accessibilityIdentifier("fixed-sent")
             Text(s.progress).font(Txt.muted).foregroundStyle(Palette.muted).accessibilityIdentifier("fixed-progress")
             if o.status == "open" {
                 if withdrawing {
                     VStack(alignment: .leading, spacing: 10) {
-                        Text(w["withdrawAsk"]).font(Txt.body).foregroundStyle(Palette.ink)
+                        AskedHere(w["withdrawAsk"], font: Txt.body)
                         PillButton(title: busy ? "…" : w["withdrawYes"], kind: .dark, wide: true) { Task { await withdraw() } }
                             .disabled(busy)
                         PillButton(title: w["keep"], kind: .white, wide: true) { withdrawing = false }
                     }
                 } else {
-                    Button(w["withdraw"]) { withdrawing = true }.font(Txt.strong).foregroundStyle(Palette.blue)
+                    Button(w["withdraw"]) { withdrawing = true }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                 }
             }
             if let error { NoticeBox(text: error) }
@@ -294,7 +294,7 @@ struct FixedOfferSendBox: View {
 
     @ViewBuilder
     private func form(_ v: FixedOfferSendView) -> some View {
-        Text(w["title"]).font(Txt.h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+        WholeWords(w["title"], .h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
         Text("\(listing.buyOnly ? w["ledeEach"] : w["lede"]) \(Words.fill(w["until"], ["day": FixedOffers.when(v.until, zone: zone)]))")
             .font(Txt.muted).foregroundStyle(Palette.muted)
         if !v.can {
@@ -445,7 +445,7 @@ private struct BidderTick: View {
                     .fill(on ? Palette.blueFill : .clear)
                     .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(on ? Palette.blueFill : Palette.muted, lineWidth: 2))
                     .overlay { if on { Glyph(ico: .check, size: 14).foregroundStyle(.white) } }
-                    .frame(width: 22, height: 22)
+                    .mark(22)
                 Text(name).font(Txt.body).foregroundStyle(Palette.ink).blur(radius: 4)
                 Text(line).font(Txt.muted).foregroundStyle(Palette.muted)
                 Spacer(minLength: 0)

@@ -896,6 +896,11 @@ public sealed class Clock(Db db, Sales sales, Sender sender, Newsletter newslett
         {
             if (await Step("chatsPrune", async () => JsonNode.Parse(await CallAsync("chats_prune") ?? "null"))) await Done("chats_prune");
         }
+        // which messages read like a scam (migration 186): a year after each
+        if (Due("message_warnings_prune", 5, 50) && Left() > 60_000)
+        {
+            if (await Step("messageWarningsPrune", async () => JsonValue.Create(await CountAsync("message_warnings_prune")))) await Done("message_warnings_prune");
+        }
         // card payments Stripe blocked as too risky (migration 147): 2 years after each
         if (Due("card_blocks_prune", 5, 20) && Left() > 60_000)
         {

@@ -41,7 +41,7 @@ interface Check { to: number; title: string; body: string }
     @if (b.offer; as o) {
       @let s = sentLines();
       <div class="soft fs" style="background:var(--panel)" [attr.data-testid]="'fixed-sent-' + lotId()">
-        <b>{{ w.title }}</b>
+        <h3 class="boxh">{{ w.title }}</h3>
         <span [attr.data-testid]="'fixed-sent-line-' + lotId()">{{ s.sent }}</span>
         <span class="muted" [attr.data-testid]="'fixed-progress-' + lotId()">{{ s.progress }}</span>
         @if (o.status === 'open') {
@@ -67,7 +67,7 @@ interface Check { to: number; title: string; body: string }
           <button type="button" class="btn btn-blue" style="align-self:flex-start" [disabled]="busy()" (click)="start()" [attr.data-testid]="'fixed-open-' + lotId()">{{ w.open }}</button>
         } @else {
           @let v = view()!;
-          <b style="font-size:18px">{{ w.title }}</b>
+          <h3 class="boxh" style="font-size:18px">{{ w.title }}</h3>
           <span class="muted">{{ buyOnly() ? w.ledeEach : w.lede }} {{ untilLine() }}</span>
           @if (!v.can) {
             <span class="notice bad">{{ v.problem }}</span>

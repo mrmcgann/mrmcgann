@@ -9,12 +9,16 @@ import { FELL_THROUGH, FELL_THROUGH_LIMITS, fellThroughCancelledLine, fellThroug
 import { DISPUTE_WORDS, disputeLine } from '@/lib/disputes';
 import { moneyAuto } from '@/lib/format';
 import type { CourierBooking, CourierCan } from '@/lib/courier';
+import type { MessageWarning } from '@/lib/scamWords';
 import { Api } from '../core/api';
 import { errorText } from '../core/errors';
 import { SaleCourier } from './sale-courier';
+import { ScamWarning } from './scam-warning';
 
 /** seller_questions(): a question a buyer asked on one of the seller's listings (migration 51). */
-export type SellerQuestion = { id: string; lot_id: number; title: string; question: string; answer: string | null; status: string; at: string; answered_at: string | null };
+export type SellerQuestion = { id: string; lot_id: number; title: string; question: string; answer: string | null; status: string; at: string; answered_at: string | null;
+  /** it reads like a known scam (migration 186) */
+  warning?: MessageWarning | null };
 /** seller_lot_sale(): the seller's side of a sale (migration 44). */
 export type SaleView = {
   invoice: string; ref: string; price: number; due_at: string | null; status: string; buyer_says_paid_at: string | null;
@@ -46,19 +50,20 @@ export type SaleView = {
  *  /api/dealer/questions: migration 80). */
 @Component({
   selector: 'tb-seller-questions',
-  imports: [RouterLink],
+  imports: [RouterLink, ScamWarning],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:contents' },
   template: `
     <div class="soft" id="questions" style="gap:14px" data-testid="seller-questions">
-      <b style="font-size:18px">{{ w.title(open().length) }}</b>
+      <h2 class="boxh" style="font-size:18px">{{ w.title(open().length) }}</h2>
       @if (!questions().length) { <span class="muted">{{ w.none }}</span> }
       @for (q of open(); track q.id) {
         <form (submit)="send($event, q)" class="qanswer" [attr.data-testid]="'question-' + q.id">
           <span class="muted" style="font-size:13px"><a class="blue" [routerLink]="['/lot', q.lot_id]">{{ q.title }}</a> · {{ w.asked(day(q.at)) }}</span>
           <b>{{ q.question }}</b>
-          <textarea class="input" [value]="text()[q.id] || ''" (input)="type(q.id, $any($event.target).value)" maxlength="2000" [placeholder]="w.placeholder" style="min-height:70px" [attr.data-testid]="'answer-' + q.id"></textarea>
-          @if (err()[q.id]; as e) { <span class="errmsg">{{ e }}</span> }
+          @if (q.warning) { <tb-scam-warning [warning]="q.warning" /> }
+          <textarea class="input" [attr.aria-label]="w.placeholder + ': ' + q.question" [value]="text()[q.id] || ''" (input)="type(q.id, $any($event.target).value)" maxlength="2000" [placeholder]="w.placeholder" style="min-height:70px" [attr.data-testid]="'answer-' + q.id"></textarea>
+          @if (err()[q.id]; as e) { <span class="errmsg" role="alert">{{ e }}</span> }
           <button class="btn btn-dark" style="align-self:flex-start;height:44px" [disabled]="busy() === q.id || (text()[q.id] || '').trim().length < 2" [attr.data-testid]="'answer-send-' + q.id">{{ busy() === q.id ? w.sending : w.answer }}</button>
         </form>
       }

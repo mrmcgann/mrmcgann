@@ -18,7 +18,7 @@ function links(what: typeof SiteFooter | typeof SiteHeader, vehicle?: { report: 
   });
   const f = TestBed.createComponent<SiteFooter | SiteHeader>(what as typeof SiteFooter);
   // the phone's menu, drawn once it's opened
-  if (f.componentInstance instanceof SiteHeader) f.componentInstance.menuOpen.set(true);
+  if (f.componentInstance instanceof SiteHeader) f.componentInstance.open.set('menu');
   f.detectChanges();
   return [...(f.nativeElement as HTMLElement).querySelectorAll('a')].map((a) => a.getAttribute('href') ?? '');
 }
@@ -57,5 +57,64 @@ describe('The menus: history reports, inspections and mechanics (migration 160)'
     }
     // on a wide screen's second row too, where finance, insurance and what's beside a vehicle share one menu
     expect(links(SiteHeader, undefined, undefined, { reading: true, showroom: { show: 'ours' } }).filter((p) => p === '/new-cars').length).toBe(2);
+  });
+});
+
+describe('The header with a keyboard alone', () => {
+  async function header() {
+    links(SiteHeader);
+    const f = TestBed.createComponent(SiteHeader);
+    document.body.append(f.nativeElement as HTMLElement);
+    f.detectChanges();
+    const el = f.nativeElement as HTMLElement;
+    const key = (key: string, more: KeyboardEventInit = {}) => { document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, ...more })); f.detectChanges(); };
+    return { f, el, key, more: [...el.querySelectorAll<HTMLButtonElement>('.nav-more')] };
+  }
+
+  it('each category has an arrow beside it that opens its menu and says so; Escape shuts it and gives the keyboard back', async () => {
+    const { f, el, key, more } = await header();
+    const cars = more[0];
+    expect(cars.getAttribute('aria-label')).toBe(`${cars.previousElementSibling!.textContent} menu`);
+    expect(cars.getAttribute('aria-expanded')).toBe('false');
+    cars.focus();
+    cars.click();
+    f.detectChanges();
+    expect(cars.getAttribute('aria-expanded')).toBe('true');
+    expect(el.querySelector('.nav-group.open .nav-menu a')!.textContent).toBeTruthy();
+    el.querySelector<HTMLElement>('.nav-group.open .nav-menu a')!.focus();
+    key('Escape');
+    expect(cars.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(cars);
+    el.remove();
+  });
+
+  it('one menu at a time, and moving on shuts it', async () => {
+    const { f, el, more } = await header();
+    more[0].click();
+    f.detectChanges();
+    more[1].click();
+    f.detectChanges();
+    expect(el.querySelectorAll('.nav-group.open').length).toBe(1);
+    el.querySelector<HTMLElement>('[data-testid="nav-watchlist"]')!.focus();
+    f.detectChanges();
+    expect(el.querySelectorAll('.nav-group.open').length).toBe(0);
+    el.remove();
+  });
+
+  it('no single key does anything by itself: search is Ctrl or Command with K', async () => {
+    const { el, key, f } = await header();
+    el.querySelector<HTMLElement>('[data-testid="nav-watchlist"]')!.focus();
+    key('/');
+    key('k');
+    expect(f.componentInstance.open()).toBe('');
+    key('k', { ctrlKey: true });
+    expect(f.componentInstance.open()).toBe('search');
+    el.remove();
+  });
+
+  it('a count says what it counts, after the name people see', async () => {
+    const { el } = await header();
+    for (const a of el.querySelectorAll('.hd-item')) expect(a.getAttribute('aria-label')).toBeNull();
+    el.remove();
   });
 });

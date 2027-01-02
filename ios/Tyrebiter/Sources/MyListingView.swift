@@ -94,7 +94,7 @@ struct MyListingView: View {
                             Button(fetching == fee.id ? "…" : onAccount?.onInvoice(fee.invoice ?? "") ?? Words.myFeeInvoice(raised: fee.raised, upgrade: k > 0, refunded: fee.status == "refunded")) {
                                 Task { await openInvoice(fee.id) }
                             }
-                            .font(Txt.label).foregroundStyle(Palette.blue)
+                            .font(Txt.label).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                         }
                     }
                     ForEach(l.given, id: \.self) { g in Text(Words.myGiven(plan: g.name, why: g.why, words: words)).font(Txt.label).foregroundStyle(Palette.ink) }
@@ -140,18 +140,17 @@ struct MyListingView: View {
     private func header(_ l: MyListing) -> some View {
         let st = w?.status(of: l) ?? StatusWords(label: l.status, colour: "panel")
         return VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 14) {
+            Beside(.top, gap: 14, under: 12) {
                 MyListingThumb(listing: l)
                     .frame(width: 120, height: 90)
                     .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(l.title.isEmpty ? (app.shared.category(l.category)?.label ?? "") : l.title)
-                        .font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                    WholeWords(l.title.isEmpty ? (app.shared.category(l.category)?.label ?? "") : l.title, .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                     TagView(label: st.label, colour: Palette.named(st.colour))
                 }
             }
             if l.status != "draft" {
-                Button(app.words.sell?.list["seeIt"] ?? "") { nav.push(.listing(id: l.id)) }.font(Txt.strong).foregroundStyle(Palette.blue)
+                Button(app.words.sell?.list["seeIt"] ?? "") { nav.push(.listing(id: l.id)) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
             }
         }
     }
@@ -191,7 +190,7 @@ struct MyListingView: View {
             ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                 VStack(alignment: .leading, spacing: 2) {
                     Text(row.0).font(Txt.small).foregroundStyle(Palette.muted)
-                    Text(row.1).font(Txt.price).foregroundStyle(Palette.ink).lineLimit(2).minimumScaleFactor(0.8)
+                    Text(row.1).font(Txt.price).foregroundStyle(Palette.ink).lines(2).minimumScaleFactor(0.8)
                 }
                 .frame(maxWidth: .infinity, minHeight: 58, maxHeight: .infinity, alignment: .leading)
                 .padding(12)
@@ -246,7 +245,7 @@ struct MyListingView: View {
             PillButton(title: words[l.feePaid ? "checkAndList" : "finish"], wide: true) { nav.push(.listItem(id: l.id)) }
             if !l.feePaid {
                 if deleting {
-                    Text(words["deleteAsk"]).font(Txt.body).foregroundStyle(Palette.ink)
+                    AskedHere(words["deleteAsk"], font: Txt.body)
                     PillButton(title: busy ? words["deleting"] : words["deleteYes"], kind: .danger, wide: true) {
                         Task { await act(ok: nil) { try await app.api.deleteListing(l.id) } after: { dismiss() } }
                     }
@@ -310,7 +309,7 @@ struct MyListingView: View {
     private func endBox(_ l: MyListing) -> some View {
         if let reason = ending {
             box(fill: Palette.panel) {
-                Text(reason == "sold" ? words["soldAsk"] : l.asking || l.buyOnly ? words["takeDownAsk"] : words["takeDownAuction"]).font(Txt.body).foregroundStyle(Palette.ink)
+                AskedHere(reason == "sold" ? words["soldAsk"] : l.asking || l.buyOnly ? words["takeDownAsk"] : words["takeDownAuction"], font: Txt.body)
                 PillButton(title: busy ? "…" : reason == "sold" ? words["soldIt"] : words["takeDown"], wide: true) {
                     Task {
                         await act(ok: Words.myTakenDown(sold: reason == "sold")) { try await app.api.endListing(lotId: l.id, reason: reason) } after: { ending = nil }
@@ -369,7 +368,7 @@ struct MyListingView: View {
     /// Each purchase from a Buy Now only listing, newest first, a sale of its own: the buyer, their payment, the feedback.
     private func salesBox(_ l: MyListing) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(Words.salesTitle(l.sales.count)).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(Words.salesTitle(l.sales.count), .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             ForEach(l.sales) { x in
                 VStack(alignment: .leading, spacing: 10) {
                     Text(Words.saleLine(x.quantity, x.price, x.at)).font(Txt.strong).foregroundStyle(Palette.ink)
@@ -407,7 +406,7 @@ struct MyListingView: View {
     @ViewBuilder
     private func decide(_ l: MyListing, kind: String, amount: Double, offer: SellerOffer?) -> some View {
         let d = w?.decide ?? WordSet()
-        HStack(spacing: 10) {
+        Beside {
             PillButton(title: Words.decideAccept(amount, referral: kind == "referral"), height: 44) {
                 deciding = Decision(action: "accept_\(kind)", offerId: offer?.id, text: Words.decideAcceptAsk(amount))
             }
@@ -417,8 +416,8 @@ struct MyListingView: View {
         }
         if let ask = deciding, ask.offerId == offer?.id {
             VStack(alignment: .leading, spacing: 8) {
-                Text(ask.text).font(Txt.body).foregroundStyle(Palette.ink)
-                HStack(spacing: 10) {
+                AskedHere(ask.text, font: Txt.body)
+                Beside {
                     PillButton(title: busy ? "…" : d["yes"], height: 44) {
                         Task {
                             await act(ok: nil) { try await app.api.decide(lotId: l.id, action: ask.action, offerId: ask.offerId) } after: { deciding = nil }
@@ -445,7 +444,7 @@ struct MyListingView: View {
             }
             .padding(.top, 6)
         } label: {
-            Text(Words.myBidsTitle(l.bids.count)).font(Txt.title).foregroundStyle(Palette.ink)
+            WholeWords(Words.myBidsTitle(l.bids.count), .title).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
         }
         .tint(Palette.ink)
     }
@@ -590,7 +589,7 @@ struct SaleBox: View {
             VStack(alignment: .leading, spacing: 6) {
                 if report.open { NoticeBox(text: line) } else { Text(line).font(Txt.body).foregroundStyle(Palette.ink) }
                 Button(report.open ? dw["answer"] : dw["see"]) { nav.push(.dispute(id: report.id)) }
-                    .font(Txt.strong).foregroundStyle(Palette.blue)
+                    .font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
             }
         }
     }
@@ -599,14 +598,14 @@ struct SaleBox: View {
     private var cancelledBox: some View {
         let cw = app.words.buy?.cancel ?? WordSet()
         return VStack(alignment: .leading, spacing: 10) {
-            Text(cw["cancelledTitle"]).font(Txt.title).foregroundStyle(Palette.ink)
+            WholeWords(cw["cancelledTitle"], .title).foregroundStyle(Palette.ink)
             Text(FellThrough.cancelledLine(sale.problem, day: sale.cancelledDay, seller: true, words: ft)
                  ?? Words.cancelledLine(day: sale.cancelledDay, by: sale.cancelledBy, seller: true, reason: sale.cancelReason))
                 .font(Txt.body).foregroundStyle(Palette.ink)
             // one that fell through before it was paid (migration 142): listed again free, as a draft
             if sale.problem?.status == "approved", let relist = sale.problem?.relist {
                 Text(ft["relisted"]).font(Txt.body).foregroundStyle(Palette.ink)
-                Button(ft["relistOpen"]) { nav.open(link: "/sell/new?id=\(relist)") }.font(Txt.strong).foregroundStyle(Palette.blue)
+                Button(ft["relistOpen"]) { nav.open(link: "/sell/new?id=\(relist)") }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
             }
             if let b = sale.buyer {
                 (Text(w["buyer"] + " ") + Text(b.company ?? b.name).bold() + Text(b.company != nil ? " (\(b.name))" : ""))
@@ -632,9 +631,8 @@ struct SaleBox: View {
 
     private var saleBox: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(sale.paid ? (sale.delivery.map { $0.kind != "pickup" } == true ? w["paidShip"] : w["paid"])
-                 : sale.buyOnly ? Words.soldSome(sale.quantity, sale.price, sale.dueAt) : Words.saleSold(sale.price, by: sale.dueAt))
-                .font(Txt.title).foregroundStyle(Palette.ink)
+            WholeWords(sale.paid ? (sale.delivery.map { $0.kind != "pickup" } == true ? w["paidShip"] : w["paid"])
+                 : sale.buyOnly ? Words.soldSome(sale.quantity, sale.price, sale.dueAt) : Words.saleSold(sale.price, by: sale.dueAt), .title).foregroundStyle(Palette.ink)
             if let b = sale.buyer {
                 (Text(w["buyer"] + " ") + Text(b.company ?? b.name).bold() + Text(b.company != nil ? " (\(b.name))" : ""))
                     .font(Txt.body).foregroundStyle(Palette.ink)
@@ -642,7 +640,7 @@ struct SaleBox: View {
                     Button(Words.phoneShown(mobile)) {
                         if let url = URL(string: "tel:" + mobile.filter { $0.isNumber || $0 == "+" }) { openURL(url) }
                     }
-                    .font(Txt.strong).foregroundStyle(Palette.blue)
+                    .font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                 }
                 if let email = b.email, !email.isEmpty { Text(email).font(Txt.body).foregroundStyle(Palette.ink).textSelection(.enabled) }
             }
@@ -651,7 +649,7 @@ struct SaleBox: View {
                 if let shipping = sale.shipping, !sending {
                     Text(Words.deliverySent(shipping)).font(Txt.body).foregroundStyle(Palette.ink)
                     Button(dw["change"]) { amount = Words.plain(shipping); shipNote = sale.shipNote ?? ""; sending = true }
-                        .font(Txt.strong).foregroundStyle(Palette.blue)
+                        .font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                 } else {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(dw["sendTitle"]).font(Txt.strong).foregroundStyle(Palette.ink)
@@ -670,7 +668,7 @@ struct SaleBox: View {
                     (Text(dw["sentSeller"]).bold() + Text(Words.trackingLine(courier: sale.sentCourier, number: sale.sentNumber).map { " " + $0 } ?? ""))
                         .font(Txt.body).foregroundStyle(Palette.ink)
                     Button(dw["editTracking"]) { courier = sale.sentCourier ?? ""; number = sale.sentNumber ?? ""; marking = true }
-                        .font(Txt.strong).foregroundStyle(Palette.blue)
+                        .font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                 } else {
                     VStack(alignment: .leading, spacing: 8) {
                         if sale.sentAt == nil { Text(dw["markTitle"]).font(Txt.strong).foregroundStyle(Palette.ink) }
@@ -715,7 +713,7 @@ struct SaleBox: View {
             }
             if sale.fallThrough?.late == true {
                 Text(Words.fill(ft["late"], ["days": "\(FellThrough.applyDays)"])).font(Txt.small).foregroundStyle(Palette.muted)
-                Button(ft["contact"]) { nav.open(link: "/contact") }.font(Txt.strong).foregroundStyle(Palette.blue)
+                Button(ft["contact"]) { nav.open(link: "/contact") }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
             }
             if reporting, let o = sale.fallThrough, o.canTell {
                 Text(ft["title"]).font(Txt.strong).foregroundStyle(Palette.ink)
@@ -851,8 +849,8 @@ struct ReserveBox: View {
                     PillButton(title: w["remove"], kind: .white, wide: true) { ask = Ask(to: nil, text: w["removeAsk"]) }
                     if let ask {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text(ask.text).font(Txt.body).foregroundStyle(Palette.ink)
-                            HStack(spacing: 10) {
+                            AskedHere(ask.text, font: Txt.body)
+                            Beside {
                                 PillButton(title: busy ? "…" : (app.words.mine?.decide["yes"] ?? ""), height: 44) { Task { await change(ask.to) } }
                                 PillButton(title: app.words.mine?.decide["no"] ?? "", kind: .white, height: 44) { self.ask = nil }
                             }

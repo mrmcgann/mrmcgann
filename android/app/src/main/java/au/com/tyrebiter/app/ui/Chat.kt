@@ -33,12 +33,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -296,8 +294,10 @@ private fun Head(store: ChatStore, doc: ChatDoc?, w: ChatWords, nav: Nav) {
 @Composable
 private fun Messages(store: ChatStore, messages: List<ChatMessage>, teamRead: Int, w: ChatWords, zone: java.time.ZoneId, now: java.time.Instant) {
     val seen = ChatLines.seenId(messages, teamRead)
-    Filled(
-        C.bg, Modifier.fillMaxWidth().border(1.dp, C.line, RoundedCornerShape(18.dp)).semantics { liveRegion = LiveRegionMode.Polite },
+    // each answer's read out as it comes
+    val answer = messages.lastOrNull { !it.mine && !it.isNote }?.let { "${ChatLines.from(it.from, it.name, store.name, w)}: ${it.body}" } ?: ""
+    Box { Filled(
+        C.bg, Modifier.fillMaxWidth().border(1.dp, C.line, RoundedCornerShape(18.dp)),
         round = 18.dp, pad = PaddingValues(12.dp), gap = 12.dp,
     ) {
         val hi = store.greeting
@@ -307,9 +307,12 @@ private fun Messages(store: ChatStore, messages: List<ChatMessage>, teamRead: In
                 Text(ChatLines.note(m, store.name, w), style = T.small.copy(color = C.muted), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             } else {
                 Bubble(ChatLines.from(m.from, m.name, store.name, w), ChatLines.whenLine(m.at, zone, now), m.body, m.mine)
+                m.warning?.let { ScamWarning(it) }
                 if (m.id == seen) Text(w.word("seen"), style = T.small.copy(color = C.muted), textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
             }
         }
+    }
+        Aloud(answer, Modifier.align(Alignment.BottomStart), atFirst = false)
     }
 }
 
@@ -346,20 +349,20 @@ private fun Ask(
 ) {
     var reason by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
-    Filled(C.panel, Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, round = 16.dp, pad = PaddingValues(16.dp)) {
+    Filled(C.panel, Modifier.fillMaxWidth(), round = 16.dp, pad = PaddingValues(16.dp)) {
         when (a) {
             ChatAsk.Share -> {
-                Text(w.word("shareAsk", mapOf("store" to store.name)), style = T.body)
+                Asked(w.word("shareAsk", mapOf("store" to store.name)), style = T.body)
                 PillButton(w.word("shareYes"), share, kind = ButtonKind.Dark, enabled = !busy, modifier = Modifier.fillMaxWidth())
                 PillButton(w.word("notNow"), { ask(null) }, kind = ButtonKind.White, modifier = Modifier.fillMaxWidth())
             }
             ChatAsk.End -> {
-                Text(w.word("endAsk"), style = T.body)
+                Asked(w.word("endAsk"), style = T.body)
                 PillButton(w.word("endYes"), end, kind = ButtonKind.Dark, enabled = !busy, modifier = Modifier.fillMaxWidth())
                 PillButton(w.word("keep"), { ask(null) }, kind = ButtonKind.White, modifier = Modifier.fillMaxWidth())
             }
             ChatAsk.Report -> {
-                Text(w.word("reportLede"), style = T.body)
+                Asked(w.word("reportLede"), style = T.body)
                 w.reasons.forEach { r ->
                     Row(
                         Modifier.fillMaxWidth().heightIn(min = 44.dp).selectable(selected = reason == r.key, role = Role.RadioButton) { reason = r.key },
@@ -441,14 +444,14 @@ private fun ChatRow(c: ChatLine, w: ChatWords, zone: java.time.ZoneId, now: java
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(c.store.name, style = T.strong, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    Text(c.store.name, style = T.strong, maxLines = lines(1), overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     Text(ChatLines.whenLine(c.lastAt, zone, now), style = T.small.copy(color = C.muted))
                 }
-                Text(c.title, style = T.label.copy(color = C.ink2), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(c.title, style = T.label.copy(color = C.ink2), maxLines = lines(1), overflow = TextOverflow.Ellipsis)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         ChatLines.lastLine(c.last, c.store.name, w), style = if (c.unread > 0) T.strong else T.small.copy(color = C.muted),
-                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+                        maxLines = lines(1), overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
                     )
                     if (c.unread > 0) {
                         Box(

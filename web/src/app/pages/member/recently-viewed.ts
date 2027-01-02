@@ -105,6 +105,7 @@ export interface RecentlyViewed {
                     <button type="button" class="btn btn-soft" (click)="asking.set(null)">{{ w.clearNo }}</button>
                   </div>
                 }
+                <h2 class="sr-only">Listings</h2>
                 <div class="grid" data-testid="recent-lots">@for (l of d.items; track l.id) { <tb-lot-card [lot]="l" /> }</div>
               } @else {
                 <div class="empty" data-testid="recent-empty">

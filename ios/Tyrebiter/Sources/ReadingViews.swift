@@ -57,10 +57,11 @@ private struct ReadingPicture: View {
 /// paid for says so over its title.
 struct ReadingCard: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.bigWords) private var big
     let card: ArticleCard
 
     var body: some View {
-        let line = app.words.reading?.line(card) ?? ""
+        let line = (app.words.reading?.line(card) ?? "").loose(big)
         VStack(alignment: .leading, spacing: 12) {
             Color.clear.aspectRatio(1.6, contentMode: .fit)
                 .overlay { ReadingPicture(card: card) }
@@ -68,11 +69,13 @@ struct ReadingCard: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 5) {
                 if card.paidBy != nil { TagView(label: line, colour: Palette.sun) }
-                Text(card.title).font(Txt.jakarta("ExtraBold", 19, .headline)).foregroundStyle(Palette.ink).lineLimit(3)
-                if let s = card.standfirst, !s.isEmpty { Text(s).font(Txt.muted).foregroundStyle(Palette.ink2).lineLimit(3) }
+                Text(card.title).font(Txt.jakarta("ExtraBold", 19, .headline)).foregroundStyle(Palette.ink).lines(3)
+                if let s = card.standfirst, !s.isEmpty { Text(s).font(Txt.muted).foregroundStyle(Palette.ink2).lines(3) }
                 if card.paidBy == nil { Text(line).font(Txt.small).foregroundStyle(Palette.muted) }
             }
             .multilineTextAlignment(.leading)
+            // (as tall as its words: sharing the card's height with the picture, the words were what gave way)
+            .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 4)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -85,18 +88,19 @@ struct ReadingCard: View {
 /// A piece on a line: a small picture beside its title, for guides and what to read next.
 struct ReadingRow: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.bigWords) private var big
     let card: ArticleCard
 
     var body: some View {
-        let line = app.words.reading?.line(card) ?? ""
-        HStack(spacing: 16) {
+        let line = (app.words.reading?.line(card) ?? "").loose(big)
+        Beside(gap: 16) {
             Color.clear.frame(width: 112, height: 83)
                 .overlay { ReadingPicture(card: card, small: true) }
                 .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 if card.paidBy != nil { TagView(label: line, colour: Palette.sun) }
-                Text(card.title).font(Txt.jakarta("Bold", 17, .body)).foregroundStyle(Palette.ink).lineLimit(3)
+                Text(card.title).font(Txt.jakarta("Bold", 17, .body)).foregroundStyle(Palette.ink).lines(3)
                 if card.paidBy == nil { Text(line).font(Txt.small).foregroundStyle(Palette.muted) }
             }
             .multilineTextAlignment(.leading)
@@ -143,6 +147,7 @@ private struct ReadingSearch: View {
         .padding(.horizontal, 16)
         .frame(minHeight: 52)
         .soft(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .fieldEdge()
         .frame(maxWidth: Spread.form.rawValue, alignment: .leading)
     }
 }
@@ -284,7 +289,7 @@ struct ReadingListView: View {
         let every = [FilterOption(value: "", label: w.page["allMakes"])] + makes.map { FilterOption(value: $0.slug, label: "\($0.make) (\($0.n))") }
         let all = [FilterOption(value: "", label: w.page["allModels"])] + models.map { FilterOption(value: $0.slug, label: "\($0.model) (\($0.n))") }
         return VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 12) {
+            Beside(gap: 12) {
                 SelectBox(label: w.page["make"], options: every, selected: make) { v in
                     make = v
                     model = ""
@@ -305,7 +310,7 @@ struct ReadingListView: View {
                     model = ""
                     page = 1
                 }
-                .font(Txt.strong).foregroundStyle(Palette.blue).frame(minHeight: 40)
+                .font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle()).frame(minHeight: 40)
             }
         }
         .frame(maxWidth: Spread.form.rawValue, alignment: .leading)
@@ -326,7 +331,7 @@ struct ReadingListView: View {
                 let groups = l.groups(w, section: s.key)
                 ForEach(groups.indices, id: \.self) { i in
                     VStack(alignment: .leading, spacing: 14) {
-                        if let name = groups[i].name { Text("\(name).").font(Txt.h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader) }
+                        if let name = groups[i].name { WholeWords("\(name).", .h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader) }
                         ReadingRows(cards: groups[i].items)
                     }
                 }
@@ -340,7 +345,7 @@ struct ReadingListView: View {
     }
 
     private func turn(_ w: ReadingWords, _ l: ArticleListing) -> some View {
-        HStack(spacing: 12) {
+        Beside(gap: 12) {
             if l.page > 1 { PillButton(title: w.page["previous"], kind: .soft) { page = l.page - 1 } }
             Text(Words.fill(w.page["pageOf"], ["page": "\(l.page)", "pages": "\(l.pages)"])).font(Txt.muted).foregroundStyle(Palette.muted)
             if l.page < l.pages { PillButton(title: w.page["next"], kind: .soft) { page = l.page + 1 } }
@@ -393,7 +398,7 @@ private struct ArticleBody: View {
     var body: some View {
         let card = article.card, advice = words.section(card.section)?.advice == true
         VStack(alignment: .leading, spacing: 18) {
-            Text(card.title).font(Txt.d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(card.title, .d2).tracking(-1.5).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             if let s = card.standfirst, !s.isEmpty { Text(s).font(Txt.jakarta("Medium", 18, .body)).lineSpacing(4).foregroundStyle(Palette.ink2) }
             VStack(alignment: .leading, spacing: 2) {
                 let by = words.byline(article)
@@ -407,7 +412,7 @@ private struct ArticleBody: View {
             if let car = card.car { about(card, car) }
             if !article.related.isEmpty {
                 VStack(alignment: .leading, spacing: 16) {
-                    Text("\(words.article["more"]).").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                    WholeWords("\(words.article["more"]).", .d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                     ForEach(article.related) { c in NavigationLink(value: c.route) { ReadingRow(card: c) }.buttonStyle(PressStyle()) }
                 }
                 .padding(.top, 18)
@@ -425,7 +430,7 @@ private struct ArticleBody: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text(Words.fill(words.article["published"], ["publisher": publisher])).font(Txt.body).foregroundStyle(Palette.ink)
                 if let url = article.theirs {
-                    Button("\(words.article["readThere"]) ›") { openURL(url) }.font(Txt.strong).foregroundStyle(Palette.blue).frame(minHeight: 36)
+                    Button("\(words.article["readThere"]) ›") { openURL(url) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle()).frame(minHeight: 36)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -536,12 +541,13 @@ private struct BlockView: View {
 /// A table, its columns sharing the page's width, or going on past its edge when there isn't room.
 private struct TableBlock: View {
     @Environment(\.appWindow) private var window
+    @Environment(\.dynamicTypeSize) private var size
     let head: [String]
     let rows: [[String]]
 
     var body: some View {
         let room = window.pane - (window.margin(.page) + Metrics.gutter) * 2
-        let one = max(132, floor(room / CGFloat(max(1, head.count))))
+        let one = max(132 * size.reach, floor(room / CGFloat(max(1, head.count))))
         ScrollView(.horizontal, showsIndicators: false) {
             VStack(alignment: .leading, spacing: 0) {
                 line(head, one, font: Txt.jakarta("ExtraBold", 15, .subheadline)).background(Palette.panel)

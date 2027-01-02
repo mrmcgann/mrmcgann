@@ -22,7 +22,7 @@ struct FellThroughBox: View {
     var body: some View {
         if let ft = FellThrough.buyerLines(problem, total: total, words: w) {
             VStack(alignment: .leading, spacing: 10) {
-                Text(ft.title).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                WholeWords(ft.title, .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                 ForEach(Array(ft.lines.enumerated()), id: \.offset) { _, line in
                     Text(line).font(Txt.body).foregroundStyle(Palette.ink)
                 }
@@ -38,7 +38,7 @@ struct FellThroughBox: View {
         switch answering {
         case "agree"?:
             VStack(alignment: .leading, spacing: 10) {
-                Text(w["agreeTitle"]).font(Txt.strong).foregroundStyle(Palette.ink)
+                AskedHere(w["agreeTitle"])
                 Text(w["agreeLead"]).font(Txt.body).foregroundStyle(Palette.ink)
                 PillButton(title: busy ? w["sending"] : w["agreeYes"], kind: .dark, wide: true) { Task { await send(agree: true) } }
                 PillButton(title: w["back"], kind: .white, wide: true) { answering = nil }
@@ -85,10 +85,10 @@ struct RefundsList: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("\(w["title"]).").font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords("\(w["title"]).", .d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             Text(w["lede"]).font(Txt.muted).foregroundStyle(Palette.muted)
             ForEach(refunds) { r in
-                HStack(alignment: .top, spacing: 12) {
+                Ends(.top) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(r.what).font(Txt.strong).foregroundStyle(Palette.ink)
                         Text("\(Refunds.whereLine(to: r.to, status: r.status, words: w)) · \(Words.day(r.at))").font(Txt.small)
@@ -98,12 +98,12 @@ struct RefundsList: View {
                             Text(paper.label).font(Txt.small).foregroundStyle(Palette.ink)
                         }
                     }
-                    Spacer(minLength: 8)
+                } second: {
                     Text(Words.money(r.amount, cents: true)).font(Txt.strong).foregroundStyle(Palette.ink)
                 }
                 .accessibilityElement(children: .combine)
             }
-            Button("See them on the website ›") { openURL(app.web("/account/balance#refunds")) }.font(Txt.strong).foregroundStyle(Palette.blue)
+            Button("See them on the website ›") { openURL(app.web("/account/balance#refunds")) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
         }
     }
 }

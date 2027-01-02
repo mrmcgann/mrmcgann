@@ -123,7 +123,7 @@ fun FixedOfferBox(listing: Listing, model: BidModel, shared: Shared, nav: Nav, m
                 Text(v.note, style = T.small.copy(color = C.ink2))
                 if (declining) {
                     Filled(C.card.copy(alpha = 0.6f), Modifier.fillMaxWidth(), round = 16.dp, pad = PaddingValues(14.dp)) {
-                        Text(w["declineAsk"], style = T.body)
+                        Asked(w["declineAsk"], style = T.body)
                         PillButton(if (busy) "…" else w["declineYes"], {
                             act {
                                 model.api.declineFixedOffer(lot.id)
@@ -384,7 +384,7 @@ private fun SentBox(
         Text(s.progress, style = T.muted, modifier = Modifier.testTag("fixed-progress"))
         if (o.status == "open") {
             if (withdrawing) {
-                Text(w["withdrawAsk"], style = T.body)
+                Asked(w["withdrawAsk"], style = T.body)
                 PillButton(if (busy) "…" else w["withdrawYes"], confirm, Modifier.fillMaxWidth(), kind = ButtonKind.Dark, enabled = !busy)
                 PillButton(w["keep"], { withdraw(false) }, Modifier.fillMaxWidth(), kind = ButtonKind.White)
             } else {

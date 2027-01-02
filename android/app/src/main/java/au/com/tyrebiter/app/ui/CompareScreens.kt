@@ -33,11 +33,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
@@ -109,7 +107,7 @@ fun CompareTick(id: Long, title: String, shared: Shared, modifier: Modifier = Mo
             if (on) Glyph(Ico.Check, size = 16.dp, color = C.onInk)
             Text(w.tick, style = T.label.copy(color = if (on) C.onInk else C.ink))
         }
-        if (full) Text(w.full, style = T.small.copy(color = C.badInk), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        if (full) Said(w.full, T.small.copy(color = C.badInk))
     }
 }
 
@@ -175,16 +173,19 @@ fun CompareContent(cards: List<CardLot>, facts: List<JsonObject>, shared: Shared
             return@Column
         }
         val rows = Compare.rows(facts, whenText, w, shared)
-        // each listing's column takes its share of what room there is; on a phone they go on past the edge
+        // each listing's column takes its share of what room there is; on a phone they go on past the edge. What each row is has a column of its own, or for
+        // somebody whose words are big a line over the row
+        val over = bigWords
         BoxWithConstraints(Modifier.weight(1f)) {
-            val label = Modifier.width(120.dp)
-            val one = ((maxWidth - Shape.gutter * 2 - 120.dp) / cards.size - 12.dp).coerceIn(190.dp, 300.dp)
+            val names = if (over) 0.dp else 120.dp * wordsReach
+            val label = Modifier.width(names)
+            val one = ((maxWidth - Shape.gutter * 2 - names) / cards.size - 12.dp).coerceIn(if (over) 250.dp else 190.dp, 300.dp)
             val cell = Modifier.width(one)
             Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 96.dp)) {
                 Text(page["heading"] ?: "", style = T.d2, modifier = Modifier.padding(horizontal = Shape.gutter, vertical = 8.dp).semantics { heading() })
                 Column(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Shape.gutter)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Box(label)
+                        if (!over) Box(label)
                         cards.forEach { l ->
                             Column(cell, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Box(
@@ -195,15 +196,16 @@ fun CompareContent(cards: List<CardLot>, facts: List<JsonObject>, shared: Shared
                                     if (l.coverUrl != null) AsyncImage(l.coverUrl, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                                     else CarArt(l.vehicleType, Modifier.fillMaxWidth(0.8f))
                                 }
-                                Text(l.title, style = T.strong, maxLines = 3, modifier = Modifier.clickable(role = Role.Button) { nav.go(Route.Listing(l.id)) })
+                                Text(l.title, style = T.strong, maxLines = lines(3), modifier = Modifier.clickable(role = Role.Button) { nav.go(Route.Listing(l.id)) })
                                 TextLink(page["remove"] ?: "", { remove(l.id) })
                             }
                         }
                     }
                     rows.forEach { r ->
-                        HorizontalDivider(color = C.line, modifier = Modifier.padding(vertical = 10.dp).width(120.dp + (one + 12.dp) * cards.size))
+                        HorizontalDivider(color = C.line, modifier = Modifier.padding(vertical = 10.dp).width(names + (one + 12.dp) * cards.size))
+                        if (over) Text(r.label, style = T.label, modifier = Modifier.padding(bottom = 4.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text(r.label, style = T.label, modifier = label)
+                            if (!over) Text(r.label, style = T.label, modifier = label)
                             r.cells.forEach { c ->
                                 if (c.isNullOrEmpty()) Text(page["notSupplied"] ?: "", style = T.body.copy(color = C.muted), modifier = cell)
                                 else Text(c, style = T.body, modifier = cell)

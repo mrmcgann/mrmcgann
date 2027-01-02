@@ -333,7 +333,7 @@ private fun OfferPanel(title: String, modifier: Modifier, fill: Color = C.panel,
 @Composable
 private fun AskFirst(question: String, yes: String, no: String, busy: Boolean, cancel: () -> Unit, confirm: () -> Unit) {
     Filled(C.card, Modifier.fillMaxWidth(), round = 16.dp, pad = PaddingValues(14.dp)) {
-        Text(question, style = T.body)
+        Asked(question, style = T.body)
         PillButton(if (busy) "…" else yes, confirm, Modifier.fillMaxWidth().testTag("offer-reply-yes"), kind = ButtonKind.Dark, enabled = !busy)
         PillButton(no, cancel, Modifier.fillMaxWidth(), kind = ButtonKind.Soft, enabled = !busy)
     }
@@ -588,7 +588,7 @@ fun SellerOffersBox(
                             SellerAsk.Decline -> MemberWords.fill(w["declineAsk"], mapOf("price" to v.price))
                             else -> MemberWords.fill(w["takeBackAsk"], mapOf("counter" to MakeOffer.money(o.counter ?: 0.0, o.quantity)))
                         }
-                        Text(question, style = T.body)
+                        Asked(question, style = T.body)
                         if (asked == SellerAsk.Accept) checks.offerLine(check, OfferSide.Seller)?.let { Text(it, style = T.muted) }
                         PillButton(
                             when (asked) {

@@ -98,9 +98,9 @@ fun ShippingParts(
 /** A shipping cost: what it's for, and its price. */
 @Composable
 private fun Cost(row: ShipRow, w: SellWords, tw: TemplateWords, put: (ShipRow) -> Unit, after: @Composable () -> Unit = {}) {
-    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Field(tw["where"], row.label, { put(row.copy(label = it)) }, Modifier.weight(1f), placeholder = w.list["shipWhere"])
-        Field("${tw["cost"]} ($)", row.cost, { put(row.copy(cost = it)) }, Modifier.width(96.dp), kind = FieldKind.Decimal)
+    Beside(gap = 8.dp, align = Alignment.Bottom) {
+        Field(tw["where"], row.label, { put(row.copy(label = it)) }, Modifier.share(), placeholder = w.list["shipWhere"])
+        Field("${tw["cost"]} ($)", row.cost, { put(row.copy(cost = it)) }, if (bigWords) Modifier else Modifier.width(96.dp), kind = FieldKind.Decimal)
         after()
     }
 }

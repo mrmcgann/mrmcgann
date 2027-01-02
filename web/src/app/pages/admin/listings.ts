@@ -42,7 +42,7 @@ export interface StaffListingRow {
     @if (list.data(); as rows) {
       <div class="admin-card" style="overflow-x:auto">
         @if (!rows.length) { <p class="muted" style="margin:0" data-testid="listings-none">{{ w.none }}</p> } @else {
-          <table class="table" data-testid="listings-table"><thead><tr>@for (c of w.columns; track $index) { <th>{{ c }}</th> }</tr></thead>
+          <table class="table" data-testid="listings-table"><thead><tr>@for (c of w.columns; track $index) { <th>{{ c }}@if (!c) {<span class="sr-only">What you can do</span>}</th> }</tr></thead>
             <tbody>@for (l of rows; track l.id) {
               <tr [attr.data-testid]="'listing-' + l.id">
                 <td><b>#{{ l.id }}</b> {{ l.title }}<br /><span class="muted">{{ where(l) }}</span></td>

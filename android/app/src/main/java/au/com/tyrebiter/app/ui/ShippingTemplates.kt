@@ -22,9 +22,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -187,7 +185,7 @@ fun ShippingTemplatesContent(model: TemplatesModel, shared: Shared, nav: Nav) {
                     draft != null -> Editor(model, draft, shared)
                     else -> {
                         Text(w["lede"], style = T.muted)
-                        model.said?.let { Notice(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, ok = true) }
+                        model.said?.let { Notice(it, ok = true) }
                         if (model.asking == null && model.using == null) model.error?.let { Notice(it) }
                         val all = model.templates
                         when {
@@ -223,16 +221,16 @@ private fun TemplateBox(model: TemplatesModel, t: ShippingTemplate, shared: Shar
         TemplateReads(t, w, shared)
         when {
             model.asking == t.id -> {
-                Text(w.removeAsk(t.listings), style = T.strong, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                Asked(w.removeAsk(t.listings))
                 model.error?.let { Notice(it) }
                 PillButton(if (model.busy) w["removing"] else w["removeYes"], { model.delete(t) }, Modifier.fillMaxWidth(), kind = ButtonKind.Danger, enabled = !model.busy)
                 PillButton(w["keep"], { model.asking = null; model.error = null }, Modifier.fillMaxWidth(), kind = ButtonKind.White, enabled = !model.busy)
             }
             model.using == t.id -> UseOn(model, t)
             else -> {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    PillButton(w["edit"], { model.start(t) }, Modifier.weight(1f), kind = ButtonKind.White, height = 46.dp)
-                    PillButton(w["use"], { model.use(t) }, Modifier.weight(1.4f), kind = ButtonKind.White, height = 46.dp)
+                Beside(gap = 10.dp) {
+                    PillButton(w["edit"], { model.start(t) }, Modifier.share(), kind = ButtonKind.White, height = 46.dp)
+                    PillButton(w["use"], { model.use(t) }, Modifier.share(1.4f), kind = ButtonKind.White, height = 46.dp)
                 }
                 TextLink(w["remove"], { model.asking = t.id; model.using = null; model.said = null; model.error = null }, colour = C.badInk)
             }
@@ -335,7 +333,7 @@ private fun Editor(model: TemplatesModel, d: TemplateDraft, shared: Shared) {
         Text(w["reads"], style = T.label)
         TemplateReads(d.asKept, w, shared)
     }
-    model.error?.let { Notice(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
+    model.error?.let { Notice(it) }
     PillButton(if (model.busy) w["saving"] else w["save"], model::save, Modifier.fillMaxWidth(), enabled = !model.busy)
     PillButton(w["cancel"], model::cancel, Modifier.fillMaxWidth(), kind = ButtonKind.Soft, enabled = !model.busy)
 }

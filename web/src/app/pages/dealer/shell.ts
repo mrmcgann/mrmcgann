@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ViewEncapsulation, afterNextRender, computed, inject } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { distinctUntilChanged, filter, map } from 'rxjs';
@@ -21,10 +21,9 @@ import { DealerData } from './data';
   imports: [RouterLink, RouterOutlet],
   providers: [DealerData],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: `
-    .dl-badge{min-width:22px;height:22px;padding:0 7px;border-radius:11px;background:var(--blue);color:#FFFFFF;font-size:12px;font-weight:800;
-      display:inline-flex;align-items:center;justify-content:center;margin-left:8px}
-  `,
+  // (for what's inside it too: its parts are components of their own)
+  encapsulation: ViewEncapsulation.None,
+  styleUrl: './dealer.css',
   template: `
     <div class="wrap" data-testid="dealer-shell">
       <div class="dealer-head">
@@ -48,8 +47,8 @@ import { DealerData } from './data';
           <span class="h">{{ w.navHead }}</span>
           @for (n of nav(); track n[0]) {
             <a [routerLink]="n[0]" [queryParams]="{ days: data.days() }" [class.on]="on(n[0])" [attr.aria-current]="on(n[0]) ? 'page' : null"
-              [attr.data-testid]="'dealer-nav-' + n[0].slice(1).replace('/', '-')">{{ n[1] }}@if (n[0] === '/dealer/inbox' && waiting() > 0) {<span class="dl-badge" data-testid="dealer-inbox-count"><span
-                aria-hidden="true">{{ waiting() }}</span><span class="sr-only">{{ inboxWords.waiting(waiting()) }}</span></span>}@if (n[0] === '/dealer/chat' && chats() > 0) {<span class="dl-badge"
+              [attr.data-testid]="'dealer-nav-' + n[0].slice(1).replace('/', '-')">{{ n[1] }}@if (n[0] === '/dealer/inbox' && waiting() > 0) {<span class="dl-waiting" data-testid="dealer-inbox-count"><span
+                aria-hidden="true">{{ waiting() }}</span><span class="sr-only">{{ inboxWords.waiting(waiting()) }}</span></span>}@if (n[0] === '/dealer/chat' && chats() > 0) {<span class="dl-waiting"
                 data-testid="dealer-chat-count"><span aria-hidden="true">{{ chats() }}</span><span class="sr-only">{{ inboxWords.chatsWaiting(chats()) }}</span></span>}</a>
           }
         </nav>

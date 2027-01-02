@@ -30,6 +30,8 @@ export const RISK_LIMITS = {
     bank_changed: [30],
     bid_circle: [25],
     bid_shield: [25],
+    /** messages of theirs that read like a scam, waiting for our team (migration 186) */
+    scam_messages: [40],
     chargeback: [50],
     card_highest: [40],
     card_elevated: [20],

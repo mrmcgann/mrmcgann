@@ -6,7 +6,7 @@ import cluster from 'node:cluster';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
-import { directorySitemap, marketSitemap, readingSitemap, robotsTxt, sitemapXml, type SitemapRows, vehicleSitemap } from '@/lib/sitemap';
+import { directorySitemap, marketSitemap, newSitemap, readingSitemap, robotsTxt, sitemapXml, type SitemapRows, vehicleSitemap } from '@/lib/sitemap';
 import { SECURITY_HEADERS, contentSecurityPolicy, inlineScripts, ourScripts } from '@/lib/webSecurity';
 import { appleAppSiteAssociation, assetLinks, securityTxt } from '@/lib/appLinks';
 import { SITE_FILE, SITE_FILE_KEPT, siteFileType } from '@/lib/siteFiles';
@@ -119,7 +119,7 @@ app.get('/sitemap.xml', async (_req, res) => {
     // the pages beside a vehicle, while they're on (left out when it can't be asked)
     const on = await fromApi('/api/app/config').then((r) => r.json() as Promise<{ vehicle?: Parameters<typeof vehicleSitemap>[0]; value?: { shown?: boolean } }>).catch(() => null);
     edgeFor(res, 600);
-    res.type('application/xml; charset=utf-8').send(sitemapXml([...marketSitemap(rows, publicOrigin, photo), ...directorySitemap(rows, publicOrigin), ...readingSitemap(rows, publicOrigin), ...vehicleSitemap(on && { ...on.vehicle, value: on.value?.shown }, publicOrigin)]));
+    res.type('application/xml; charset=utf-8').send(sitemapXml([...marketSitemap(rows, publicOrigin, photo), ...newSitemap(publicOrigin), ...directorySitemap(rows, publicOrigin), ...readingSitemap(rows, publicOrigin), ...vehicleSitemap(on && { ...on.vehicle, value: on.value?.shown }, publicOrigin)]));
   } catch {
     res.status(503).setHeader('Cache-Control', 'no-store');
     res.end();

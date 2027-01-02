@@ -43,6 +43,9 @@ export const LAYOUT = {
   card: 240,
   /** the widest a dialog gets */
   sheet: 560,
+  /** under this, counted in words at the size most people have them, there's no room for two things side by side: they go one under the other, and a row
+   *  that's swiped along goes on as many lines as it needs (a phone with its words half as big again, or bigger) */
+  beside: 310,
 } as const;
 
 /** How far a screen's words and boxes may spread. */

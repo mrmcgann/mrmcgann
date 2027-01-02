@@ -6,8 +6,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,11 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import au.com.tyrebiter.app.data.BuyLines
@@ -109,13 +108,15 @@ fun OutageBanner(top: ReachTop, press: String?, onPress: () -> Unit) {
     val ours = top.press == ReachTop.Press.Status
     val ink = if (ours) C.badInk else C.on(C.night)
     Column(
-        Modifier.fillMaxWidth().background(if (ours) C.badBg else C.night).statusBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp).testTag("trouble"),
+        // with big words on a small screen it has up to about half of the window, and the rest of it's scrolled to
+        Modifier.fillMaxWidth().background(if (ours) C.badBg else C.night).statusBarsPadding().heightIn(max = LocalAppWindow.current.height * 0.45f)
+            .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp).testTag("trouble"),
     ) {
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                top.title?.let { Text(it, style = T.strong.copy(color = ink), modifier = Modifier.semantics { heading() }) }
+            Column(Modifier.spoken(listOfNotNull(top.title, top.line, top.old).joinToString(" "), title = top.title != null), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                top.title?.let { Text(it, style = T.strong.copy(color = ink)) }
                 top.line?.let { Text(it, style = T.small.copy(color = ink)) }
                 top.old?.let { Text(it, style = T.small.copy(color = ink)) }
             }

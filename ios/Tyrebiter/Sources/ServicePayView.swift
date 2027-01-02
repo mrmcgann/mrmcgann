@@ -44,7 +44,7 @@ struct CardsDown: View {
         if let why = member.me?.config?.cardsDown {
             VStack(alignment: .leading, spacing: 8) {
                 NoticeBox(text: why)
-                if topUp { Button(app.words.steady?.topUp ?? "") { nav.push(.balance) }.font(Txt.strong).foregroundStyle(Palette.blue) }
+                if topUp { Button(app.words.steady?.topUp ?? "") { nav.push(.balance) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle()) }
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("cards-down")
@@ -123,7 +123,7 @@ struct ServicePay: View {
             }
             if !ready {
                 Text(w?.short(max(v.balance, 0)) ?? "").font(Txt.small).foregroundStyle(Palette.muted)
-                Button(w?["topUp"] ?? "") { nav.push(.balance) }.font(Txt.strong).foregroundStyle(Palette.blue)
+                Button(w?["topUp"] ?? "") { nav.push(.balance) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
             }
             if let problem { NoticeBox(text: problem) }
             if let note { NoticeBox(text: note, ok: true) }

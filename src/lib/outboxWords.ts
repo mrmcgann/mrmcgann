@@ -2,6 +2,7 @@
 // link and headers, and a text message's words. Pure (the business's details and the link signer are passed in), so
 // the API's sender is held to it word for word by exported cases (api/tools/export-words.mjs).
 import { sizedPhoto } from "./photoSizes.ts";
+import { SCAM_WORDS } from "./scamWords.ts";
 
 export interface Business { siteUrl: string; legalName: string; abn: string; address: string; phone: string }
 
@@ -67,6 +68,14 @@ const firstAndRest = (body: string): [string, string] => {
   return i < 0 ? [body, ""] : [body.slice(0, i), body.slice(i + 2)];
 };
 
+/** A message that reads like a known scam (migration 186): its warning is a paragraph of its own in what's sent, right after what was written. An
+ *  email that isn't on any page of ours (one to a seller) says where to tell us as well: meta.warning is the warning's own number. */
+export function withWarningLink(b: Business, body: string, meta: Record<string, unknown> | null | undefined): string {
+  const id = typeof meta?.warning === "number" ? meta.warning : 0;
+  if (!Number.isSafeInteger(id) || id < 1) return body;
+  return body.split("\n\n").flatMap((p) => (p.startsWith(SCAM_WORDS.head) ? [p, `If it is one, or it isn't, tell us: ${b.siteUrl}/account/warning/${id}`] : [p])).join("\n\n");
+}
+
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
 // A card: the photo (or a "No photo" box in its place, so the cards line up) beside the title and its line, each a link
@@ -87,14 +96,16 @@ export function mailHtmlFor(b: Business, title: string, body: string, link?: str
   // Links to our own site in the text become clickable (the text is escaped first).
   const site = b.siteUrl.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const linkify = (t: string) => t.replace(new RegExp(`(${site}/[^\\s<]*)`, "g"), '<a href="$1" style="color:#2F5BFF">$1</a>');
-  const toParas = (t: string) => esc(t).split(/\n{1,2}/).map((p) => `<p style="margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F">${linkify(p)}</p>`).join("");
+  const toParas = (t: string) => esc(t).split(/\n{1,2}/).map((p) => (p.startsWith(SCAM_WORDS.head)
+    ? `<p style="margin:0 0 14px;padding:14px 16px;border-radius:14px;background:#FFE9A8;font-size:16px;line-height:1.55;color:#1D1D1F"><b>${SCAM_WORDS.head}</b>${p.slice(SCAM_WORDS.head.length)}</p>`
+    : `<p style="margin:0 0 14px;font-size:16px;line-height:1.55;color:#1D1D1F">${linkify(p)}</p>`)).join("");
   let paras = toParas(body);
   if (cards && cards.length) {
     const [first, rest] = firstAndRest(body);
     paras = toParas(first) + `\n<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:4px 0 12px">${cards.map((c) => cardHtml(b, c)).join("\n")}</table>`
       + (rest ? `\n${toParas(rest)}` : "");
   }
-  return `<!doctype html><html><body style="margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
+  return `<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><title>${esc(title)}</title></head><body style="margin:0;background:#F5F5F7;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
 <table role="presentation" width="100%" style="max-width:560px;background:#FFFFFF;border-radius:20px" cellpadding="0" cellspacing="0"><tr><td style="padding:32px 28px">
 <div style="font-size:22px;font-weight:800;letter-spacing:-0.03em;margin-bottom:22px">Tyrebiter<span style="color:#2F5BFF">.</span></div>
@@ -175,7 +186,7 @@ export function mailFor(b: Business, r: OutboxRow, sign: (payload: string) => st
   const token = optional ? sign(`u:${r.user_id}`) : null;
   const reply = replyTo(r.meta);
   const manage = token ? `${b.siteUrl}/u/${token}` : null;
-  const body = [r.body, emailExtra(r.meta), safeLine(r)].filter(Boolean).join("\n\n");
+  const body = [withWarningLink(b, r.body, r.meta), emailExtra(r.meta), safeLine(r)].filter(Boolean).join("\n\n");
   // the cards (Listings you might like by email) go after the first paragraph: in the text, each title (after its mark),
   // line and page
   const cards = mailCards(r.meta);

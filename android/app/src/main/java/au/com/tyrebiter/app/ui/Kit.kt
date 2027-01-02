@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -21,6 +21,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -33,10 +34,11 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -106,7 +108,7 @@ fun Tag(label: String, colour: Color, modifier: Modifier = Modifier, ink: Color 
 
 enum class ButtonKind { Blue, Soft, White, Danger, Dark }
 
-/** A button. One that can't be pressed yet is grey with quiet words, as the website's, so it can still be read. */
+/** A button, as tall as its words need. One that can't be pressed yet is grey with quiet words, as the website's, so it can still be read. */
 @Composable
 fun PillButton(
     title: String, onClick: () -> Unit, modifier: Modifier = Modifier, kind: ButtonKind = ButtonKind.Blue, icon: Ico? = null,
@@ -121,12 +123,12 @@ fun PillButton(
     }
     val fg = if (enabled) ink else C.muted
     Button(
-        onClick = onClick, modifier = modifier.height(height), shape = RoundedCornerShape(50), enabled = enabled,
+        onClick = onClick, modifier = modifier.heightIn(min = height), shape = RoundedCornerShape(50), enabled = enabled,
         colors = ButtonDefaults.buttonColors(containerColor = bg, contentColor = fg, disabledContainerColor = C.panel2, disabledContentColor = fg),
-        contentPadding = PaddingValues(horizontal = 20.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
     ) {
         if (icon != null) Glyph(icon, size = 18.dp, color = fg, modifier = Modifier.padding(end = 6.dp))
-        Text(title, style = T.strong.copy(color = fg), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(title, style = T.strong.copy(color = fg), textAlign = TextAlign.Center)
     }
 }
 
@@ -178,11 +180,23 @@ fun CantReach(onRetry: () -> Unit, modifier: Modifier = Modifier) {
 
 /**
  * Boxes side by side, each as wide as the next and as tall as the tallest, whichever has more to say. [across]: as wide as if
- * there were that many (the last row of a grid). Each is measured at the very width it's drawn, so no word is ever cut.
+ * there were that many (the last row of a grid). Each is measured at the very width it's drawn, so no word is ever cut; for
+ * somebody whose words are big they go one under the other, unless they're short enough to stay ([always]).
  */
 @Composable
-fun EqualRow(modifier: Modifier = Modifier, across: Int = 1, gap: Dp = 8.dp, content: @Composable () -> Unit) {
+fun EqualRow(modifier: Modifier = Modifier, across: Int = 1, gap: Dp = 8.dp, always: Boolean = false, content: @Composable () -> Unit) {
+    val big = bigWords
     Layout(content, modifier.fillMaxWidth()) { boxes, limits ->
+        // or a word of one of them is longer than its share
+        val share = (limits.maxWidth - gap.roundToPx() * (maxOf(across, boxes.size) - 1)) / maxOf(across, boxes.size, 1)
+        if (!always && (big || boxes.any { it.minIntrinsicWidth(Constraints.Infinity) > share })) {
+            val drawn = boxes.map { it.measure(Constraints.fixedWidth(limits.maxWidth)) }
+            val between = gap.roundToPx()
+            return@Layout layout(limits.maxWidth, drawn.sumOf { it.height } + between * (drawn.size - 1).coerceAtLeast(0)) {
+                var y = 0
+                drawn.forEach { it.placeRelative(0, y); y += it.height + between }
+            }
+        }
         val n = maxOf(across, boxes.size)
         val space = gap.roundToPx()
         val wide = (limits.maxWidth - space * (n - 1)) / n
@@ -191,6 +205,41 @@ fun EqualRow(modifier: Modifier = Modifier, across: Int = 1, gap: Dp = 8.dp, con
         layout(limits.maxWidth, tall) { drawn.forEachIndexed { i, box -> box.placeRelative(i * (wide + space), 0) } }
     }
 }
+
+/**
+ * Two things on a line, one at each end: what it is, and how much. Where there isn't room for both, the longer one goes on to
+ * more lines; and where that would leave one of them too little to be read in, the second goes under the first.
+ */
+@Composable
+fun Ends(
+    modifier: Modifier = Modifier, gap: Dp = 12.dp, align: Alignment.Vertical = Alignment.Top, first: @Composable () -> Unit, second: @Composable () -> Unit,
+) {
+    Layout({ Box { first() }; Box { second() } }, modifier.fillMaxWidth()) { (one, two), room ->
+        val space = gap.roundToPx()
+        val wide = room.maxWidth - space
+        val (a, b) = listOf(one, two).map { it.maxIntrinsicWidth(Constraints.Infinity) }
+        // how wide each is: both as they'd like, else the first has what it likes and the second the rest, else the other way about
+        val split = when {
+            a + b <= wide -> a to b
+            wide - a >= maxOf(two.minIntrinsicWidth(Constraints.Infinity), wide * 9 / 20) -> a to wide - a
+            wide - b >= maxOf(one.minIntrinsicWidth(Constraints.Infinity), wide * 2 / 5) -> wide - b to b
+            else -> null
+        }
+        val loose = Constraints(maxWidth = room.maxWidth)
+        val left = one.measure(split?.let { Constraints(maxWidth = it.first) } ?: loose)
+        val right = two.measure(split?.let { Constraints(maxWidth = it.second) } ?: loose)
+        val tall = if (split != null) maxOf(left.height, right.height) else left.height + right.height
+        layout(room.maxWidth, tall) {
+            left.placeRelative(0, if (split != null) align.align(left.height, tall) else 0)
+            right.placeRelative(if (split != null) room.maxWidth - right.width else 0, if (split != null) align.align(right.height, tall) else left.height)
+        }
+    }
+}
+
+/** How many lines words may take where there's only so much room for them: [usual], or as many as they need for somebody whose words are big. */
+@Composable
+@ReadOnlyComposable
+fun lines(usual: Int): Int = if (LocalDensity.current.fontScale >= 1.3f) Int.MAX_VALUE else usual
 
 /** A section heading with its "See all ›" link. */
 @OptIn(ExperimentalLayoutApi::class)

@@ -3,14 +3,16 @@ import TyrebiterKit
 
 /// One of the shared line icons (template images, tinted by the foreground colour; a watched heart keeps its colours).
 struct Glyph: View {
+    @Environment(\.dynamicTypeSize) private var words
     let ico: Ico
+    /// how big it is beside words of the usual size: it grows with them, though never as much (`noBigger` where it has no room to)
     var size: CGFloat = 22
 
     var body: some View {
         Image(ico.rawValue)
             .resizable()
             .scaledToFit()
-            .frame(width: size, height: size)
+            .frame(width: size * words.drawn, height: size * words.drawn)
             .accessibilityHidden(true)
     }
 }
@@ -62,7 +64,8 @@ struct Wordmark: View {
     var body: some View {
         HStack(spacing: 8) {
             LogoMark()
-            Text("tyrebiter").font(Txt.jakarta("ExtraBold", 22, .title2)).tracking(-0.8).foregroundStyle(Palette.ink)
+            // (a logo: big enough to read, and never broken in two)
+            Text("tyrebiter").font(Txt.jakarta("ExtraBold", 22, .title2)).tracking(-0.8).foregroundStyle(Palette.ink).fixedSize().noBigger(.accessibility1)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Tyrebiter")
@@ -82,7 +85,7 @@ struct TagView: View {
             .foregroundStyle(ink ?? Palette.on(colour))
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
-            .background(colour, in: Capsule())
+            .background(colour, in: PillShape(corner: 16))
     }
 }
 
@@ -91,7 +94,41 @@ enum ButtonKind { case blue, soft, white, danger, dark }
 /// A press shown by fading a little, and on an iPad the system's own highlight under a pointer that's over it. The system's
 /// plain style also fades what can't be pressed, until its words can't be read: here that's each button's own look.
 struct PressStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View { configuration.label.opacity(configuration.isPressed ? 0.7 : 1).hoverEffect() }
+    func makeBody(configuration: Configuration) -> some View { Pressed(configuration: configuration) }
+}
+
+/// Words on the page that do something, in their own colour. Quieter while they can't be pressed, and pressed a little way round them too.
+struct LinkStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View { Pressed(configuration: configuration, off: 0.45, past: 8) }
+}
+
+/// A pill on a viewer's black ("Close", "Spin it"): white, or clear with white words. Pressed anywhere on it, not only on its words.
+struct ViewerPill: ButtonStyle {
+    var white = false
+    var font = Txt.strong
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.font(font).foregroundStyle(white ? Palette.brightInk : Color.white)
+            .padding(.horizontal, 16).frame(minHeight: 44)
+            .background(Color.white.opacity(white ? 1 : 0.14), in: Capsule())
+            .contentShape(Capsule())
+            .opacity(configuration.isPressed ? 0.7 : 1).hoverEffect()
+    }
+}
+
+private struct Pressed: View {
+    @Environment(\.lineUp) private var lineUp
+    @Environment(\.isEnabled) private var enabled
+    let configuration: ButtonStyleConfiguration
+    var off = 1.0
+    var past: CGFloat = 0
+
+    // (the system sets a button's words down its middle, which leaves a link's second line away from its first; and only what's drawn of one can be pressed:
+    // a small cross in the middle of its 44 points was pressed on the cross itself or not at all)
+    var body: some View {
+        configuration.label.multilineTextAlignment(lineUp).padding(past).contentShape(Rectangle()).padding(-past)
+            .opacity(configuration.isPressed ? 0.7 : enabled ? 1 : off).hoverEffect()
+    }
 }
 
 /// A button. One that can't be pressed yet is grey with quiet words, as the website's, so it can still be read.
@@ -127,13 +164,15 @@ struct PillButton: View {
         Button(action: action) {
             HStack(spacing: 6) {
                 if let icon { Glyph(ico: icon, size: 18) }
-                Text(title).font(Txt.strong).lineLimit(1)
+                // on as many lines as it needs: what a button does is never cut short
+                WholeWords(title, .strong).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             }
             .foregroundStyle(enabled ? fg : Palette.muted)
             .padding(.horizontal, 20)
+            .padding(.vertical, 8)
             .frame(maxWidth: wide ? .infinity : nil, minHeight: height)
-            .soft(enabled ? bg : Palette.panel2, in: Capsule())
-            .contentShape(Capsule())
+            .soft(enabled ? bg : Palette.panel2, in: PillShape())
+            .contentShape(PillShape())
         }
         .buttonStyle(PressStyle())
     }
@@ -197,7 +236,7 @@ struct EmptyBox<Actions: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(title).font(Txt.h).foregroundStyle(Palette.ink)
+            WholeWords(title, .h).foregroundStyle(Palette.ink)
             if !sub.isEmpty { Text(sub).font(Txt.muted).foregroundStyle(Palette.muted) }
             actions()
         }
@@ -232,30 +271,40 @@ struct SectionHead: View {
     var more: String?
     var to: Route?
 
+    @Environment(\.bigWords) private var under
+
     var body: some View {
         // a long link goes under its heading, rather than onto two lines beside it
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .lastTextBaseline) {
-                heading
-                Spacer(minLength: 12)
-                link
+        if under {
+            stacked
+        } else {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .lastTextBaseline) {
+                    heading
+                    Spacer(minLength: 12)
+                    link
+                }
+                stacked
             }
-            VStack(alignment: .leading, spacing: 4) {
-                heading
-                link
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
+    private var stacked: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            heading
+            link
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     private var heading: some View {
-        Text(title).font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+        WholeWords(title, .d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
     }
 
     @ViewBuilder
     private var link: some View {
         if let more, let to {
-            NavigationLink(value: to) { Text(more).font(Txt.strong).foregroundStyle(Palette.blue) }
+            NavigationLink(value: to) { Text(more).font(Txt.strong).foregroundStyle(Palette.blue) }.buttonStyle(LinkStyle())
         }
     }
 }

@@ -98,10 +98,7 @@ fun DeliveryTotals(price: Double, choice: DeliveryChoice?, words: WordSet, quant
 
 @Composable
 private fun TotalRow(label: String, value: String, strong: Boolean) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, style = if (strong) T.strong else T.body, modifier = Modifier.weight(1f))
-        Text(value, style = if (strong) T.price else T.strong)
-    }
+    Ends(align = Alignment.CenterVertically, first = { Text(label, style = if (strong) T.strong else T.body) }) { Text(value, style = if (strong) T.price else T.strong) }
 }
 
 /** "Shipping: $75 ($25 each)" and the like: the words muted, the value bold. */
@@ -147,6 +144,7 @@ fun PurchaseDelivery(
                 Text(ShipLines.combineWith(CombineWith(ref = chosen.with, title = chosen.withTitle.orEmpty()), words), style = T.small)
             }
             ShipLines.shippingCell(chosen, c.shipping, q, c.shipNote, words)?.let { DeliveryFact(words["shipping"], it) }
+            d.noteWarning?.let { ScamWarning(it) }
             c.shipTo?.let { DeliveryFact(words["sendTo"], ShipLines.shipToLine(it)) }
             // the day it's to be sent by, and once it's sent, how (migration 93); one with a courier says where it is, below
             val carrying = c.courier?.carrying == true

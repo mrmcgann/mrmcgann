@@ -140,7 +140,7 @@ struct SecondStepView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            if !bare { Text(label("checkTitle") + ".").font(Txt.d2).tracking(-1.2).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader) }
+            if !bare { WholeWords(label("checkTitle") + ".", .d2).tracking(-1.2).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader) }
             if method == "passkey" {
                 Text(app.words.auth(bare ? "freshPasskeyAsk" : "checkPasskeyAsk")).font(Txt.muted).foregroundStyle(Palette.muted)
                 PillButton(title: busy ? label("checking") : label("checkPasskey"), wide: true, height: 58) { Task { await usePasskey() } }.disabled(busy)
@@ -159,11 +159,11 @@ struct SecondStepView: View {
             if let error { NoticeBox(text: error) } else if let trouble { NoticeBox(text: trouble) }
             if let notice { NoticeBox(text: notice, ok: true) }
             if method == "email" || (method == "sms" && to != nil) {
-                Button(label("sendCode")) { Task { await send() } }.font(Txt.strong).foregroundStyle(Palette.blue).frame(maxWidth: .infinity)
+                Button(label("sendCode")) { Task { await send() } }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle()).inTheMiddle()
             }
             if method == "sms", let other {
                 Button(label(other == "whatsapp" ? "sendWhatsAppInstead" : "sendSmsInstead")) { Task { await send(other) } }
-                    .font(Txt.strong).foregroundStyle(Palette.blue).frame(maxWidth: .infinity).disabled(busy)
+                    .font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle()).inTheMiddle().disabled(busy)
             }
             if !others.isEmpty {
                 if choosing || trouble != nil {
@@ -171,7 +171,7 @@ struct SecondStepView: View {
                         PillButton(title: way(m), kind: .soft, wide: true) { Task { await pick(m) } }
                     }
                 } else {
-                    Button(label("checkOther")) { choosing = true }.font(Txt.strong).foregroundStyle(Palette.muted).frame(maxWidth: .infinity)
+                    Button(label("checkOther")) { choosing = true }.font(Txt.strong).foregroundStyle(Palette.muted).buttonStyle(LinkStyle()).inTheMiddle()
                 }
             }
         }
@@ -269,6 +269,7 @@ struct SecondStepView: View {
 /// the website, where its QR code can be scanned.
 struct SecurityView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.bigWords) private var big
     @Environment(MemberSession.self) private var member
     @Environment(\.openURL) private var openURL
     @Environment(\.dismiss) private var dismiss
@@ -297,7 +298,7 @@ struct SecurityView: View {
                         recoveryCodes(codes)
                     } else if !page.steps.isEmpty {
                         Panel(fill: Palette.panel) {
-                            Text(w("recoveryHeading")).font(Txt.title).foregroundStyle(Palette.ink)
+                            WholeWords(w("recoveryHeading"), .title).foregroundStyle(Palette.ink)
                             Text(w("recoveryLeft", ["n": String(page.recoveryLeft)])).font(Txt.muted).foregroundStyle(Palette.muted)
                             PillButton(title: w("recoveryNew"), kind: .white) { Task { await act { codes = try await app.api.newRecoveryCodes() } } }.disabled(busy)
                         }
@@ -325,7 +326,7 @@ struct SecurityView: View {
     @ViewBuilder
     private func steps(_ page: SecurityPage) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(w("stepsHeading")).font(Txt.title).foregroundStyle(Palette.ink)
+            WholeWords(w("stepsHeading"), .title).foregroundStyle(Palette.ink)
             if page.steps.isEmpty { Text(w("none")).font(Txt.muted).foregroundStyle(Palette.muted) }
             ForEach(page.steps) { f in
                 Panel {
@@ -338,15 +339,15 @@ struct SecurityView: View {
                         Text(w("notCurrent")).font(Txt.small).foregroundStyle(Palette.badInk)
                     }
                     if page.kinds > 1 && f.kind != page.first {
-                        Button(w("makeFirst")) { Task { await act { try await app.api.setFirst(kind: f.kind) } } }.font(Txt.strong).foregroundStyle(Palette.blue).disabled(busy)
+                        Button(w("makeFirst")) { Task { await act { try await app.api.setFirst(kind: f.kind) } } }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle()).disabled(busy)
                     }
                     if f.kind == "sms" && f.current == false {
-                        Button(w("useNewMobile")) { Task { await startCodes(f.channel ?? "sms") } }.font(Txt.strong).foregroundStyle(Palette.blue).disabled(busy)
+                        Button(w("useNewMobile")) { Task { await startCodes(f.channel ?? "sms") } }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle()).disabled(busy)
                     } else if f.kind == "sms" && page.whatsApp {
                         Button(w(f.channel == "whatsapp" ? "toSms" : "toWhatsApp")) { Task { await startCodes(f.channel == "whatsapp" ? "sms" : "whatsapp") } }
-                            .font(Txt.strong).foregroundStyle(Palette.blue).disabled(busy)
+                            .font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle()).disabled(busy)
                     }
-                    Button(w("remove")) { Task { await act { try await app.api.removeFactor(f.id) } } }.font(Txt.strong).foregroundStyle(Palette.badInk).disabled(busy)
+                    Button(w("remove")) { Task { await act { try await app.api.removeFactor(f.id) } } }.font(Txt.strong).foregroundStyle(Palette.badInk).buttonStyle(LinkStyle()).disabled(busy)
                 }
             }
         }
@@ -354,12 +355,12 @@ struct SecurityView: View {
 
     private func recoveryCodes(_ list: [String]) -> some View {
         Panel {
-            Text(w("recoveryShow")).font(Txt.title).foregroundStyle(Palette.ink)
+            WholeWords(w("recoveryShow"), .title).foregroundStyle(Palette.ink)
             Text(w("recoveryKeep")).font(Txt.muted).foregroundStyle(Palette.muted)
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 8) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: big ? 1 : 2), alignment: .leading, spacing: 8) {
                 ForEach(list, id: \.self) { Text($0).font(.system(.body, design: .monospaced)).foregroundStyle(Palette.ink).textSelection(.enabled) }
             }
-            HStack(spacing: 10) {
+            Beside {
                 PillButton(title: copied ? w("copied") : w("copy"), kind: .soft) {
                     // for this device alone, and not for long: whoever has one of these can get past the second step
                     UIPasteboard.general.setItems([[UTType.plainText.identifier: list.joined(separator: "\n")]], options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(600)])
@@ -375,7 +376,7 @@ struct SecurityView: View {
     private func whereThey(_ page: SecurityPage) -> some View {
         if !page.sessions.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
-                Text(w("whereHeading")).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                WholeWords(w("whereHeading"), .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                 Text(w("whereLede")).font(Txt.muted).foregroundStyle(Palette.muted)
                 ForEach(page.sessions) { s in
                     Panel {
@@ -385,7 +386,7 @@ struct SecurityView: View {
                         if s.here {
                             Text(w("here")).font(Txt.label).foregroundStyle(Palette.ink)
                         } else {
-                            Button(w("logOut")) { Task { await logOut(s.id) } }.font(Txt.strong).foregroundStyle(Palette.badInk).disabled(busy)
+                            Button(w("logOut")) { Task { await logOut(s.id) } }.font(Txt.strong).foregroundStyle(Palette.badInk).buttonStyle(LinkStyle()).disabled(busy)
                                 .accessibilityLabel("\(w("logOut")), \(SecurityLines.sessionName(s.device, words: app.words.loginSecurity))")
                         }
                     }
@@ -400,7 +401,7 @@ struct SecurityView: View {
     private func changed(_ page: SecurityPage) -> some View {
         if !page.changes.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
-                Text(w("changesHeading")).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                WholeWords(w("changesHeading"), .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                 Text(w("changesLede")).font(Txt.muted).foregroundStyle(Palette.muted)
                 Panel {
                     ForEach(Array(page.changes.enumerated()), id: \.offset) { _, c in
@@ -419,12 +420,12 @@ struct SecurityView: View {
     @ViewBuilder
     private func adding(_ page: SecurityPage) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(w("addHeading")).font(Txt.title).foregroundStyle(Palette.ink)
+            WholeWords(w("addHeading"), .title).foregroundStyle(Palette.ink)
             if let smsTo {
                 Panel(fill: Palette.panel) {
                     Text(w(smsTo.channel == "whatsapp" ? "whatsAppSent" : "smsSent", ["to": smsTo.to])).font(Txt.muted).foregroundStyle(Palette.ink)
                     FieldBox(label: app.words.label("code"), text: $smsCode, kind: .code, placeholder: "••••••")
-                    HStack(spacing: 10) {
+                    Beside {
                         PillButton(title: busy ? app.words.label("checking") : app.words.label("continue")) { Task { await verifySms() } }.disabled(busy)
                         PillButton(title: app.words.label("back"), kind: .white) { self.smsTo = nil }
                     }
@@ -432,7 +433,7 @@ struct SecurityView: View {
                         // no WhatsApp: the same code by text message (or back the other way)
                         Button(app.words.label(smsTo.channel == "whatsapp" ? "sendSmsInstead" : "sendWhatsAppInstead")) {
                             Task { await startCodes(smsTo.channel == "whatsapp" ? "sms" : "whatsapp") }
-                        }.font(Txt.strong).foregroundStyle(Palette.blue).disabled(busy)
+                        }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle()).disabled(busy)
                     }
                 }
             } else {

@@ -228,6 +228,21 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
 
+  # Apple's own accessibility audit over the same screens (Pictures/draw.sh with AUDIT=1)
+  TyrebiterAudit:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: Audit
+    dependencies:
+      - target: TyrebiterPictures
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: au.com.tyrebiter.audit
+        PRODUCT_NAME: TyrebiterAudit
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: TyrebiterPictures
+
   # The watch app's screens, photographed the same way (Watch/Pictures/draw.sh)
   TyrebiterWatchPictures:
     type: application
@@ -262,3 +277,13 @@ targets:
         TARGETED_DEVICE_FAMILY: "4"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+
+# what's built by name: each one's written down, since Xcode makes none up for itself once there's any
+schemes:
+  Tyrebiter: { build: { targets: { Tyrebiter: all } } }
+  TyrebiterWatch: { build: { targets: { TyrebiterWatch: all } } }
+  TyrebiterPictures: { build: { targets: { TyrebiterPictures: all } } }
+  TyrebiterWatchPictures: { build: { targets: { TyrebiterWatchPictures: all } } }
+  TyrebiterAudit:
+    build: { targets: { TyrebiterPictures: [test], TyrebiterAudit: [test] } }
+    test: { targets: [TyrebiterAudit] }

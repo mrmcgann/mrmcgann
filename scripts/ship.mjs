@@ -25,8 +25,11 @@ export const CHECKS = [
   'Android app (Kotlin)', "iPhone app's shared code (Swift, on Linux)", 'Infrastructure (Terraform)',
 ];
 
-/** What's only run when it has something to say (rehearse.yml, rehearse-cities.yml, rehearse-warnings.yml, rehearse-attacks.yml): waited for on the commits it's run on. */
-export const ALSO = ['Updates, rehearsed', 'Cities, rehearsed', 'Quiet faults, rehearsed', 'Attacks, rehearsed'];
+/** What's only run when it has something to say (the rehearsals, rehearse*.yml, and the robot that goes round the website, access.yml): waited for on the commits it's run on. */
+export const ALSO = [
+  'Updates, rehearsed', 'Cities, rehearsed', 'Quiet faults, rehearsed', 'Attacks, rehearsed',
+  'Everybody can use it, 1 of 3', 'Everybody can use it, 2 of 3', 'Everybody can use it, 3 of 3', 'Everybody can use it, with a keyboard alone',
+];
 
 /** Whether it's time, from the checks GitHub's run on the commit: go, wait (some are still going, and it's asked again as they finish) or no. */
 export function readyOf(runs) {

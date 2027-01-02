@@ -44,7 +44,7 @@ const THUMB: AdSize[] = ['300x250', '728x90', '300x600', '160x600', '970x250', '
     .adv-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
     .adv-tile{padding:14px 16px;border-radius:16px;background:var(--panel);display:flex;flex-direction:column;gap:4px}
     .adv-tile b{font-size:24px;font-weight:800}
-    .adv-parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:22px}
+    .adv-parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:22px}
     .adv-banner{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
     .adv-banner img{width:120px;height:auto;border-radius:8px;background:var(--panel)}
     .adv-banner>div{flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:4px;overflow-wrap:anywhere}

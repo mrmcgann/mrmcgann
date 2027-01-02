@@ -242,7 +242,7 @@ type Turn = { role: 'user'; text: string } | { role: 'assistant'; events: ChatEv
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (open()) {
-      <aside class="chat" role="dialog" [attr.aria-label]="w.label" data-testid="claude-chat">
+      <div class="chat" role="dialog" [attr.aria-label]="w.label" data-testid="claude-chat">
         <div class="chat-head">
           <div style="display:flex;flex-direction:column;gap:2px">
             <b style="font-size:17px">{{ w.title }}</b>
@@ -250,10 +250,10 @@ type Turn = { role: 'user'; text: string } | { role: 'assistant'; events: ChatEv
           </div>
           <div style="display:flex;gap:6px">
             @if (turns().length) { <button type="button" class="linkbtn" style="font-size:13px" (click)="fresh()" [disabled]="busy()">{{ w.fresh }}</button> }
-            <button type="button" class="icon-btn" [attr.aria-label]="w.close" (click)="open.set(false)">✕</button>
+            <button type="button" class="icon-btn" [attr.aria-label]="w.close" (click)="shut()">✕</button>
           </div>
         </div>
-        <div class="chat-body">
+        <div class="chat-body" role="log" [attr.aria-label]="w.title" [attr.aria-busy]="busy()" tabindex="0">
           @if (!claudeReady()) { <p class="errmsg" style="margin:0" data-testid="claude-no-key">{{ w.noKey[host()] }}</p> }
           @if (claudeReady() && !turns().length) {
             <div style="display:flex;flex-direction:column;gap:8px">
@@ -291,10 +291,10 @@ type Turn = { role: 'user'; text: string } | { role: 'assistant'; events: ChatEv
           <div #end></div>
         </div>
         <div class="chat-foot">
-          <textarea #box class="input" rows="2" [value]="draft()" [disabled]="!claudeReady()" [placeholder]="w.placeholder" (input)="draft.set($any($event.target).value)" (keydown)="key($event)" data-testid="claude-input"></textarea>
+          <textarea #box class="input" rows="2" [attr.aria-label]="w.placeholder" [value]="draft()" [disabled]="!claudeReady()" [placeholder]="w.placeholder" (input)="draft.set($any($event.target).value)" (keydown)="key($event)" data-testid="claude-input"></textarea>
           <button type="button" class="btn btn-blue" [style]="small" (click)="submit()" [disabled]="busy() || !claudeReady() || !draft().trim()" data-testid="claude-send">{{ busy() ? '…' : w.send }}</button>
         </div>
-      </aside>
+      </div>
     }
   `,
 })
@@ -320,6 +320,7 @@ export class ClaudeChat {
       const a = this.bus.asked();
       if (!a) return;
       untracked(() => {
+        if (!this.open()) this.from = document.activeElement as HTMLElement | null;
         this.open.set(true);
         this.focus.set(a.focus);
         if (a.focus.question && this.claudeReady()) void this.send(a.focus.question, a.focus, []);
@@ -330,10 +331,17 @@ export class ClaudeChat {
     effect(() => { this.turns(); setTimeout(() => this.end()?.nativeElement.scrollIntoView({ block: 'end' }), 0); });
     const destroy = inject(DestroyRef);
     afterNextRender(() => {
-      const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && this.open()) this.open.set(false); };
+      const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && this.open()) this.shut(); };
       window.addEventListener('keydown', esc);
       destroy.onDestroy(() => window.removeEventListener('keydown', esc));
     });
+  }
+
+  /** what was pressed to open it, which has the keyboard back when it's closed */
+  private from: HTMLElement | null = null;
+  shut(): void {
+    this.open.set(false);
+    if (this.from?.isConnected) this.from.focus({ preventScroll: true });
   }
 
   steps(t: Turn): string[] { return t.role === 'assistant' ? t.events.filter((e) => e.type === 'step').map((e) => (e as { text: string }).text) : []; }
@@ -430,7 +438,7 @@ export class ClaudeChat {
         }
         @if (showReply()) {
           <div style="display:flex;flex-direction:column;gap:6px">
-            <textarea class="input" rows="3" [value]="reply()" (input)="reply.set($any($event.target).value)" [placeholder]="w.replyPlaceholder"></textarea>
+            <textarea class="input" rows="3" [attr.aria-label]="w.replyPlaceholder" [value]="reply()" (input)="reply.set($any($event.target).value)" [placeholder]="w.replyPlaceholder"></textarea>
             <div class="pill-row">
               <button type="button" class="btn btn-blue" [style]="small" [disabled]="!!busy() || reply().trim().length < 3" (click)="sendReply()">{{ w.sendReply }}</button>
               <button type="button" class="linkbtn" style="font-size:13px" (click)="showReply.set(false)">{{ w.cancel }}</button>

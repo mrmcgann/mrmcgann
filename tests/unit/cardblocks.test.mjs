@@ -24,7 +24,8 @@ const fnText = (sql, name) => {
   const end = sql.indexOf('$$;', sql.indexOf('$$', sql.indexOf(' as $$', start) + 6) - 1);
   return sql.slice(start, end + 3);
 };
-const later = files.filter((f) => f > m147file && /function public\.(member_risk|risk_limits)\(/.test(read(MIG + f)));
+// (migration 186 adds a reason's points: held to this by scamwarning.test.mjs)
+const later = files.filter((f) => f > m147file && !f.includes('000186_') && /function public\.(member_risk|risk_limits)\(/.test(read(MIG + f)));
 ok('copies: nothing after migration 147 changes them again (or this test moves on with it)', later.length === 0, later);
 const undo = {
   member_risk: [m130, (t) => t.replace(`
@@ -45,7 +46,7 @@ for (const [name, [from, back]] of Object.entries(undo)) {
 }
 
 // ---- the numbers: the database's are the words', and they do what they say
-const limits = JSON.parse(m147.match(/select '(\{"levels"[^']+\})'::jsonb/)[1]);
+const limits = JSON.parse(read(MIG + files.find((f) => f.includes('000186_scam_warnings'))).match(/select '(\{"levels"[^']+\})'::jsonb/)[1]);
 ok('limits: as risk_limits() has them now', JSON.stringify(limits) === JSON.stringify(RISK_LIMITS), JSON.stringify(limits));
 ok('limits: each card 30, 50 for two, 60 for three or more', riskPoints('card_blocked', 1) === 30 && riskPoints('card_blocked', 2) === 50
   && riskPoints('card_blocked', 3) === 60 && riskPoints('card_blocked', 12) === 60);

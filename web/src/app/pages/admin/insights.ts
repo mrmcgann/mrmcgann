@@ -64,8 +64,8 @@ const ORDER: Record<string, number> = { act: 0, watch: 1, good: 2, info: 3 };
               }
             </div>
             <span class="pill-row" style="flex-wrap:nowrap">
-              <tb-staff-action action="insight" [payload]="{ id: r.id, status: 'done' }" [label]="w.done" tone="soft" [testid]="'insight-done-' + r.id" (done)="page.load()" />
-              <tb-staff-action action="insight" [payload]="{ id: r.id, status: 'dismissed' }" [label]="w.dismiss" tone="soft" [testid]="'insight-dismiss-' + r.id" (done)="page.load()" />
+              <tb-staff-action action="insight" [payload]="{ id: r.id, status: 'done' }" [label]="w.done" tone="soft" [testid]="'insight-done-' + r.id" says (done)="page.load()" />
+              <tb-staff-action action="insight" [payload]="{ id: r.id, status: 'dismissed' }" [label]="w.dismiss" tone="soft" [testid]="'insight-dismiss-' + r.id" says (done)="page.load()" />
             </span>
           </div>
         }

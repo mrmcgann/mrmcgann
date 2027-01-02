@@ -45,7 +45,7 @@ private struct PlaceFields: View {
         let w = app.words.courier?.form ?? WordSet()
         VStack(alignment: .leading, spacing: 12) {
             FieldBox(label: w["suburb"], text: $party.suburb, kind: .suburb)
-            HStack(alignment: .top, spacing: 10) {
+            Beside(.top, under: 14) {
                 PickBox(label: w["state"], options: (app.words.sell?.states ?? []).map { FilterOption(value: $0, label: $0) }, selected: party.state, none: w["state"]) { party.state = $0 }
                 FieldBox(label: w["postcode"], text: $party.postcode, kind: .postcode)
                     .onChange(of: party.postcode) { _, now in if now.count > 4 { party.postcode = String(now.prefix(4)) } }
@@ -80,6 +80,7 @@ struct CourierAsk {
 /// prices, and the ways to put them on the listing or template, which stay the seller's to change.
 struct CourierEstimateBox: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.bigWords) private var big
     @Environment(MemberSession.self) private var member
     let ask: CourierAsk
     /// Prices that have been asked for already, opened out (a picture's).
@@ -115,7 +116,7 @@ struct CourierEstimateBox: View {
             let w = c.estimate
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(w["title"]).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                    WholeWords(w["title"], .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                     Text(w["lead"]).font(Txt.small).foregroundStyle(Palette.muted)
                 }
                 if !open && shown == nil {
@@ -160,10 +161,25 @@ struct CourierEstimateBox: View {
         let w = c.estimate
         Text(c.asked(e)).font(Txt.small).foregroundStyle(Palette.muted)
         VStack(spacing: 0) {
-            line(w.list("columns"), font: Txt.small, colour: Palette.muted)
+            let columns = w.list("columns")
+            if !big { line(columns, font: Txt.small, colour: Palette.muted) }
             ForEach(e.states, id: \.state) { s in
+                let cells = [c.state(s.state), c.cell(s, regional: false), c.cell(s, regional: true)]
                 Divider()
-                line([c.state(s.state), c.cell(s, regional: false), c.cell(s, regional: true)], font: Txt.muted, colour: Palette.ink)
+                if !big {
+                    line(cells, font: Txt.muted, colour: Palette.ink)
+                } else {
+                    // for somebody whose words are big, each price on a line of its own with what it's for
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(cells[0]).font(Txt.label)
+                        // (the ACT is one city: there's nowhere regional to say)
+                        ForEach((1..<cells.count).filter { !cells[$0].isEmpty }, id: \.self) { n in Text("\(n < columns.count ? columns[n] : ""): \(cells[n])").font(Txt.muted) }
+                    }
+                    .foregroundStyle(Palette.ink)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 8)
+                    .accessibilityElement(children: .combine)
+                }
             }
         }
         ForEach(e.choices) { way in
@@ -261,7 +277,7 @@ struct SaleCourier: View {
                         Text(Words.fill(c.sale["track"], ["number": number])).font(Txt.body).foregroundStyle(Palette.ink).textSelection(.enabled)
                     }
                     if b.label { CourierLabelButton(booking: b).padding(.top, 4) }
-                    Button(c.sale["see"]) { nav.push(.courier(id: b.id)) }.font(Txt.strong).foregroundStyle(b.bright ? Palette.brightLink : Palette.blue)
+                    Button(c.sale["see"]) { nav.push(.courier(id: b.id)) }.font(Txt.strong).foregroundStyle(b.bright ? Palette.brightLink : Palette.blue).buttonStyle(LinkStyle())
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(14)
@@ -275,7 +291,7 @@ struct SaleCourier: View {
                 Text(c.sale["lead"]).font(Txt.small).foregroundStyle(Palette.muted)
             } else if can == "book" || can == "price" {
                 Button(c.sale[can == "price" ? "cost" : "buyer"]) { nav.push(.newCourier(sale: invoice)) }
-                    .font(Txt.strong).foregroundStyle(Palette.blue).multilineTextAlignment(.leading)
+                    .font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle()).multilineTextAlignment(.leading)
             }
         }
     }
@@ -360,9 +376,9 @@ struct CouriersView: View {
             VStack(alignment: .leading, spacing: 14) {
                 Divider()
                 VStack(alignment: .leading, spacing: 6) {
-                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Ends(.firstTextBaseline, under: 0) {
                         Text(b.contents).font(Txt.strong).foregroundStyle(Palette.ink)
-                        Spacer(minLength: 0)
+                    } second: {
                         if let price = b.price { Text(Words.moneyAuto(price)).font(Txt.strong).foregroundStyle(Palette.ink) }
                     }
                     Text("\(b.route), \(b.carrier)").font(Txt.small).foregroundStyle(Palette.muted)
@@ -458,11 +474,11 @@ struct CourierView: View {
         let w = c.page, todo = c.todo(b)
         return VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 6) {
-                Text(b.contents).font(Txt.d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                WholeWords(b.contents, .d3).tracking(-1).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                 Text("\(b.route), \(b.name). \(b.ref)").font(Txt.muted).foregroundStyle(Palette.muted)
             }
             VStack(alignment: .leading, spacing: 6) {
-                Text(b.title).font(Txt.h).foregroundStyle(Palette.ink)
+                WholeWords(b.title, .h).foregroundStyle(Palette.ink)
                 Text(b.line).font(Txt.body).foregroundStyle(Palette.ink)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -472,19 +488,19 @@ struct CourierView: View {
             .accessibilityIdentifier("courier-now")
 
             if ["booked", "collected", "delivered"].contains(b.status) {
-                HStack(alignment: .center, spacing: 12) {
+                Ends {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(w["tracking"]).font(Txt.small).foregroundStyle(Palette.muted)
                         Text(b.number ?? w["noTracking"]).font(b.number == nil ? Txt.body : Txt.title).foregroundStyle(Palette.ink).textSelection(.enabled)
                     }
-                    Spacer(minLength: 0)
+                } second: {
                     if let number = b.number { CopyButton(value: number, label: w["tracking"]) }
                 }
             }
 
             if !todo.isEmpty {
                 VStack(alignment: .leading, spacing: 10) {
-                    if todo.count > 1 { Text(w["todo"]).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader) }
+                    if todo.count > 1 { WholeWords(w["todo"], .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader) }
                     ForEach(Array(todo.enumerated()), id: \.offset) { i, step in
                         Text(todo.count > 1 ? "\(i + 1). \(step)" : step).font(Txt.body).foregroundStyle(Palette.ink)
                     }
@@ -499,7 +515,7 @@ struct CourierView: View {
 
             if !b.events.isEmpty {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(w["events"]).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader).padding(.bottom, 8)
+                    WholeWords(w["events"], .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader).padding(.bottom, 8)
                     ForEach(Array(b.events.enumerated()), id: \.offset) { _, e in
                         VStack(alignment: .leading, spacing: 2) {
                             Text(e.what).font(Txt.body).foregroundStyle(Palette.ink)
@@ -530,7 +546,7 @@ struct CourierView: View {
     private func links(_ b: CourierBooking, _ w: WordSet) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             if let invoice = b.invoice, let title = b.listing {
-                Button("\(title) ›") { nav.push(b.role == "buyer" ? Route.purchase(id: invoice) : b.lot.map { Route.myListing(id: $0) } ?? Route.myListings(tab: nil)) }.frame(minHeight: 40).multilineTextAlignment(.leading)
+                Button("\(title) ›") { nav.push(b.role == "buyer" ? Route.purchase(id: invoice) : b.lot.map { Route.myListing(id: $0) } ?? Route.myListings(tab: nil)) }.frame(minHeight: 40)
             }
             // one on a business's account is on its monthly invoice
             if let sale = b.sale, sale.how != "account" {
@@ -540,6 +556,7 @@ struct CourierView: View {
         }
         .font(Txt.strong)
         .foregroundStyle(Palette.blue)
+        .buttonStyle(LinkStyle())
     }
 
     /// Cancelling it, asked on the page.
@@ -547,7 +564,7 @@ struct CourierView: View {
     private func cancel(_ w: WordSet) -> some View {
         if asking {
             VStack(alignment: .leading, spacing: 10) {
-                Text(w["cancelAsk"]).font(Txt.strong).foregroundStyle(Palette.ink)
+                AskedHere(w["cancelAsk"])
                 PillButton(title: w[busy ? "cancelling" : "cancelYes"], kind: .danger, wide: true) { Task { await act { try await app.api.cancelCourier(id) } } }
                     .disabled(busy)
                     .accessibilityIdentifier("courier-cancel-yes")
@@ -556,7 +573,7 @@ struct CourierView: View {
             .padding(16)
             .filled(Palette.panel, radius: 18)
         } else {
-            Button(w["cancel"]) { asking = true }.font(Txt.strong).foregroundStyle(Palette.badInk).accessibilityIdentifier("courier-cancel")
+            Button(w["cancel"]) { asking = true }.font(Txt.strong).foregroundStyle(Palette.badInk).buttonStyle(LinkStyle()).accessibilityIdentifier("courier-cancel")
         }
     }
 
@@ -566,7 +583,7 @@ struct CourierView: View {
         let w = c.page
         if helping {
             VStack(alignment: .leading, spacing: 12) {
-                Text(w["help"]).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                WholeWords(w["help"], .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                 Text(w["helpLead"]).font(Txt.small).foregroundStyle(Palette.muted)
                 ForEach(c.help) { r in RadioRow(label: r.label, on: reason == r.key) { reason = r.key } }
                 LongText(label: w["helpNote"], text: $note)
@@ -578,7 +595,7 @@ struct CourierView: View {
             .padding(16)
             .filled(Palette.panel, radius: 18)
         } else {
-            Button(w["help"]) { helping = true }.font(Txt.strong).foregroundStyle(Palette.blue).accessibilityIdentifier("courier-help")
+            Button(w["help"]) { helping = true }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle()).accessibilityIdentifier("courier-help")
         }
     }
 
@@ -704,7 +721,7 @@ struct NewCourierView: View {
         } else if f.why == "booked" {
             VStack(alignment: .leading, spacing: 8) {
                 Text(w["booked"]).font(Txt.body).foregroundStyle(Palette.ink)
-                if let id = f.booking { Button(w["open"]) { nav.replace(with: .courier(id: id)) }.font(Txt.strong).foregroundStyle(Palette.blue) }
+                if let id = f.booking { Button(w["open"]) { nav.replace(with: .courier(id: id)) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle()) }
             }
             .frame(maxWidth: .infinity, alignment: .leading).padding(16).filled(Palette.panel, radius: 18)
         } else {
@@ -713,14 +730,14 @@ struct NewCourierView: View {
             if !f.authenticated {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(Words.fill(w["authenticate"], ["min": Words.moneyAuto(member.minTopup)])).font(Txt.body).foregroundStyle(Palette.ink)
-                    Button("\(w["topUp"]) ›") { nav.push(.balance) }.font(Txt.strong).foregroundStyle(Palette.blue)
+                    Button("\(w["topUp"]) ›") { nav.push(.balance) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                 }
                 .frame(maxWidth: .infinity, alignment: .leading).padding(16).filled(Palette.panel, radius: 18)
             }
             end(.from, f, w)
             end(.to, f, w)
             Panel {
-                Text(c.page["parcel"]).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                WholeWords(c.page["parcel"], .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                 ParcelFields(parcel: $parcel)
                 FieldBox(label: w["contents"], text: $contents, hint: w["contentsHint"])
                     .onChange(of: contents) { _, now in if now.count > c.limits.contents { contents = String(now.prefix(c.limits.contents)) } }
@@ -742,7 +759,7 @@ struct NewCourierView: View {
     private func end(_ side: Side, _ f: CourierForm, _ w: WordSet) -> some View {
         let party = side == .from ? $from : $to, given = given(side)
         return Panel {
-            Text(w[side == .from ? "from" : "to"]).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(w[side == .from ? "from" : "to"], .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             if fixed(side) {
                 VStack(alignment: .leading, spacing: 2) {
                     if !given.name.isEmpty { Text(given.name).font(Txt.strong) }
@@ -774,7 +791,7 @@ struct NewCourierView: View {
     private func choices(_ p: CourierPrices, _ f: CourierForm, _ c: CourierWords) -> some View {
         let w = c.form
         return Panel {
-            Text(w["prices"]).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(w["prices"], .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             if f.role == "seller" {
                 if f.free { small(w["paidFree"]) } else if let paid = f.paid, paid > 0 { small(Words.fill(w["paid"], ["amount": Words.moneyAuto(paid)])) }
             }
@@ -816,7 +833,7 @@ struct NewCourierView: View {
         CheckRow(label: c.agreeLine(role: f.role), on: agree) { agree.toggle() }.accessibilityIdentifier("courier-agree")
         small("\(w["terms"]) \(w["cover"])")
         if f.authenticated {
-            Text(w["pay"]).font(Txt.title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(w["pay"], .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             ServicePay(due: o.price, wrong: { c.problem(order) }) { try await app.api.buyCourier(order, how: $0) } done: { bought in
                 nav.replace(with: bought.courier.map { Route.courier(id: $0.id) } ?? Route.couriers())
             }
@@ -897,7 +914,7 @@ struct NewCourierView: View {
         defer { asking = false }
         do {
             show(try await app.api.courierPrices(sale: sale, from: whole(.from), to: whole(.to), parcel: sent), for: now)
-            UIAccessibility.post(notification: .announcement, argument: c.form["prices"])
+            aloud(c.form["prices"])
         } catch {
             got = nil
             problem = member.words(error)

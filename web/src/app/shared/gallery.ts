@@ -5,6 +5,7 @@ import { INSIDE_VIEW } from '@/lib/insides';
 import { VIDEO_WORDS, youtubeEmbed, youtubeId, youtubeWatch } from '@/lib/listingVideo';
 import { CarArt } from './car-art';
 import { InsideView } from './inside-view';
+import { overPage } from './over-page';
 import { Photo } from './photo';
 import { SpinView } from './spin-view';
 
@@ -81,7 +82,7 @@ type GalleryItem = { spin: boolean; url: string; angle?: string | null; video?: 
       }
       @if (open()) {
         <div class="lightbox" role="dialog" aria-modal="true" aria-label="Photo viewer" #dialog (touchstart)="touchX = $any($event).touches[0].clientX" (touchend)="swipe($any($event).changedTouches[0].clientX)">
-          <div class="lb-top"><span>{{ label(i()) }} · {{ i() + 1 }} of {{ items().length }}</span><button (click)="close()" aria-label="Close">✕</button></div>
+          <div class="lb-top"><span aria-live="polite">{{ label(i()) }} · {{ i() + 1 }} of {{ items().length }}</span><button (click)="close()" aria-label="Close">✕</button></div>
           <div class="lb-stage" style="cursor:default">
             @if (items()[i()]?.video && videoId(); as v) {
               <div class="vid-stage" data-testid="gallery-video-stage">
@@ -119,8 +120,8 @@ type GalleryItem = { spin: boolean; url: string; angle?: string | null; video?: 
             }
           </div>
           @if (items().length > 1) {
-            <button class="lb-arrow l" (click)="go(-1)" aria-label="Previous">‹</button>
-            <button class="lb-arrow r" (click)="go(1)" aria-label="Next">›</button>
+            <button class="lb-arrow l" (click)="go(-1)" aria-label="Previous photo">‹</button>
+            <button class="lb-arrow r" (click)="go(1)" aria-label="Next photo">›</button>
             <div class="lb-strip" role="group" aria-label="All photos">
               @for (p of items(); track $index; let k = $index) {
                 <button [class.on]="k === i()" [class.spin]="p.spin" [attr.aria-pressed]="k === i()" [attr.aria-label]="label(k)" (click)="i.set(k)">@if (p.video) {<span class="vid-thumb" aria-hidden="true">▶</span>} @else {<img [tbPhoto]="p.url" photoSizes="auto, 72px" alt="" loading="lazy" />}@if (p.spin) {<span aria-hidden="true">{{ tag }}</span>}</button>
@@ -183,13 +184,15 @@ export class Gallery {
   });
   private readonly doc = inject(DOCUMENT);
   private readonly dialog = viewChild<ElementRef<HTMLElement>>('dialog');
-  private opener: HTMLElement | null = null;
   touchX: number | null = null;
 
   constructor() {
-    effect(() => {
+    effect((gone) => {
       const d = this.dialog();
-      if (this.open() && d) d.nativeElement.querySelector<HTMLElement>('.lb-top button')?.focus();
+      if (!this.open() || !d) return;
+      const back = overPage(d.nativeElement);
+      d.nativeElement.querySelector<HTMLElement>('.lb-top button')?.focus();
+      gone(back);
     });
     // another photo, or the viewer closed: the video stops (its player goes), and the spin is back on its outside
     effect(() => {
@@ -209,8 +212,8 @@ export class Gallery {
     const n = this.items().slice(0, k + 1).filter((x) => !x.spin && !x.video).length;
     return (p && !p.spin && p.angle) || `Photo ${n}`;
   }
-  show(k: number) { this.opener = this.doc.activeElement as HTMLElement | null; this.i.set(k); this.open.set(true); this.doc.body.style.overflow = 'hidden'; }
-  close() { this.open.set(false); this.doc.body.style.overflow = ''; this.opener?.focus?.(); }
+  show(k: number) { this.i.set(k); this.open.set(true); this.doc.body.style.overflow = 'hidden'; }
+  close() { this.open.set(false); this.doc.body.style.overflow = ''; }
   go(d: number) { const n = this.items().length; this.i.set((this.i() + d + n) % n); }
   swipe(x: number) { if (this.touchX != null && Math.abs(x - this.touchX) > 40) this.go(x < this.touchX ? 1 : -1); this.touchX = null; }
 

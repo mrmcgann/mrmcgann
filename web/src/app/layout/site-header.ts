@@ -14,10 +14,14 @@ import { Site } from '../core/site';
  * The header, the reference site's way: the logo, a search box on every page ("Search all of Tyrebiter"), then Categories,
  * Watchlist, Favourites, Start a listing, and Sign up and Log in (signed in: Notifications and My Tyrebiter), each an
  * icon over its name; under it, the category menus, Stores and Closing soon, as the reference site's Motors pages have their own
- * row. The menus open on hover and keyboard focus with no script (CSS), so the header is the same for everyone and
- * cached: both sets of the member's links are there, and the page shows one (signed in or not: the tb_in cookie, read
- * before it paints). Their name, balance and counts arrive once the browser has asked who they are. On a phone: the
- * logo, Search, Watchlist, Sign up and Log in (or Notifications and My Tyrebiter) and the menu.
+ * row. The header is the same for everyone and cached: both sets of the member's links are there, and the page shows one
+ * (signed in or not: the tb_in cookie, read before it paints). Their name, balance and counts arrive once the browser has
+ * asked who they are. On a phone: the logo, Search, Watchlist, Sign up and Log in (or Notifications and My Tyrebiter) and
+ * the menu.
+ *
+ * A mouse opens a category's menu by going over it. A keyboard, a finger and a screen reader have the arrow beside it,
+ * which says whether it's open, so nobody goes through sixty links to reach the page; Escape shuts whichever's open and
+ * gives the keyboard back to what opened it, and so does moving on.
  */
 @Component({
   selector: 'tb-site-header',
@@ -29,20 +33,20 @@ import { Site } from '../core/site';
         <tb-logo />
         <div class="nav-search"><tb-search-box variant="header" [placeholder]="words.search" /></div>
         <nav class="hd-items" aria-label="Your Tyrebiter">
-          <button type="button" class="hd-item hd-search" (click)="searchOpen.set(!searchOpen())" [attr.aria-expanded]="searchOpen()">
+          <button type="button" class="hd-item hd-search" data-menu="search" (click)="flip('search')" [attr.aria-expanded]="open() === 'search'">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg><span>{{ words.searchShort }}</span>
           </button>
-          <div class="nav-group hd-cats">
-            <button type="button" class="hd-item" aria-haspopup="true" data-testid="nav-categories">
+          <div class="nav-group hd-cats" data-menu="cats" [class.open]="open() === 'cats'">
+            <button type="button" class="hd-item" (click)="flip('cats')" [attr.aria-expanded]="open() === 'cats'" data-testid="nav-categories">
               <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" /></svg><span>{{ words.categories }}</span>
             </button>
             <div class="nav-menu">
               @for (c of cats; track c.key) { <a routerLink="/auctions" [queryParams]="{ cat: c.key }">{{ c.label }}</a> }
             </div>
           </div>
-          <a class="hd-item" routerLink="/watchlist" [attr.aria-label]="watchCount() > 0 ? words.watchlist + ', ' + watchCount() + ' listings' : null" data-testid="nav-watchlist">
+          <a class="hd-item" routerLink="/watchlist" data-testid="nav-watchlist">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg><span>{{ words.watchlist }}</span>
-            @if (watchCount() > 0) { <span class="badge">{{ watchCount() }}</span> }
+            @if (watchCount() > 0) { <span class="badge">{{ watchCount() }}<span class="sr-only"> listings</span></span> }
           </a>
           <a class="hd-item hd-wide" routerLink="/watchlist" fragment="searches" data-testid="nav-favourites">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" /></svg><span>{{ words.favourites }}</span>
@@ -59,16 +63,16 @@ import { Site } from '../core/site';
             </a>
           </span>
           <span class="when-in">
-            <a class="hd-item bell" routerLink="/account/notifications" [attr.aria-label]="words.notifications + ', ' + unread() + ' unread'" data-testid="nav-bell">
+            <a class="hd-item bell" routerLink="/account/notifications" data-testid="nav-bell">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></svg><span>{{ words.notifications }}</span>
-              @if (unread() > 0) { <span class="badge">{{ unread() > 99 ? '99+' : unread() }}</span> }
+              @if (unread() > 0) { <span class="badge">{{ unread() > 99 ? '99+' : unread() }}<span class="sr-only"> unread</span></span> }
             </a>
-            <div class="acct">
-              <button type="button" class="hd-item" (click)="acctOpen.set(!acctOpen())" [attr.aria-expanded]="acctOpen()" data-testid="nav-account">
-                <span class="avatar">{{ first().slice(0, 1).toUpperCase() }}</span><span>{{ words.mine }}</span>
+            <div class="acct" data-menu="mine">
+              <button type="button" class="hd-item" (click)="flip('mine')" [attr.aria-expanded]="open() === 'mine'" data-testid="nav-account">
+                <span class="avatar" aria-hidden="true">{{ first().slice(0, 1).toUpperCase() }}</span><span>{{ words.mine }}</span>
               </button>
-              @if (acctOpen()) {
-                <div class="acct-menu" (click)="acctOpen.set(false)">
+              @if (open() === 'mine') {
+                <div class="acct-menu" (click)="open.set('')">
                   @if (email()) { <div class="who">{{ words.loggedInAs }} {{ email() }}</div> }
                   <span class="acct-h">{{ words.mine }}</span>
                   <a routerLink="/watchlist">{{ words.watchlist }}</a>
@@ -86,24 +90,24 @@ import { Site } from '../core/site';
               }
             </div>
           </span>
-          <button type="button" class="hd-item menu-btn" (click)="menuOpen.set(!menuOpen())" [attr.aria-expanded]="menuOpen()">
+          <button type="button" class="hd-item menu-btn" data-menu="menu" (click)="flip('menu')" [attr.aria-expanded]="open() === 'menu'">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16" /></svg><span>{{ words.menu }}</span>
           </button>
         </nav>
       </div>
-      @if (searchOpen()) {
-        <div class="search-panel" role="dialog" aria-label="Search">
+      @if (open() === 'search') {
+        <div class="search-panel" data-menu="search">
           <div class="wrap" style="display:flex;gap:12px;align-items:flex-start">
-            <div style="flex:1;min-width:0"><tb-search-box variant="overlay" [autofocus]="true" [placeholder]="words.search" (done)="searchOpen.set(false)" /></div>
-            <button class="pill pill-soft" style="height:52px" (click)="searchOpen.set(false)">Close</button>
+            <div style="flex:1;min-width:0"><tb-search-box variant="overlay" [autofocus]="true" [placeholder]="words.search" (done)="open.set('')" /></div>
+            <button class="pill pill-soft" style="height:52px" (click)="shut()">Close<span class="sr-only"> the search</span></button>
           </div>
         </div>
       }
-      @if (menuOpen()) {
-        <div class="sheet wrap" style="position:absolute;left:0;right:0;top:100%;background:#FFFFFF;border-bottom:1px solid var(--line)" (click)="menuOpen.set(false)">
+      @if (open() === 'menu') {
+        <nav class="sheet wrap" data-menu="menu" [attr.aria-label]="words.menu" (click)="open.set('')">
           @for (g of menus; track g.key) {
             <div class="sheet-group">
-              <p class="sheet-head">{{ g.label }}</p>
+              <h2 class="sheet-head">{{ g.label }}</h2>
               @for (item of g.items; track item.href) { <a [routerLink]="item.route.path" [queryParams]="item.route.query">{{ item.label }}</a> }
             </div>
           }
@@ -124,16 +128,16 @@ import { Site } from '../core/site';
           @if (reading) { <a routerLink="/reviews-advice">Reviews &amp; advice</a> }
           <a routerLink="/help">Help</a>
           <span class="when-out"><a routerLink="/signin">{{ words.logIn }}</a><a routerLink="/join">{{ words.signUp }}</a></span>
-          <span class="when-in"><a href="/" (click)="$event.preventDefault(); signOut()">{{ words.logOut }}</a></span>
-        </div>
+          <span class="when-in"><button type="button" (click)="signOut()">{{ words.logOut }}</button></span>
+        </nav>
       }
     </header>
     <nav class="nav-row2" aria-label="Categories">
       <div class="wrap nav-row2-in">
         <div class="nav-links">
           @for (g of menus; track g.key) {
-            <div class="nav-group">
-              <a [routerLink]="g.route.path" [queryParams]="g.route.query" class="nav-group-top">{{ g.label }}<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></a>
+            <div class="nav-group" [attr.data-menu]="g.key" [class.open]="open() === g.key">
+              <a [routerLink]="g.route.path" [queryParams]="g.route.query">{{ g.label }}</a><button type="button" class="nav-more" (click)="flip(g.key)" [attr.aria-expanded]="open() === g.key" [attr.aria-label]="g.label + ' menu'"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>
               <div class="nav-menu">
                 @for (item of g.items; track item.href) { <a [routerLink]="item.route.path" [queryParams]="item.route.query">{{ item.label }}</a> }
               </div>
@@ -145,8 +149,8 @@ import { Site } from '../core/site';
         <div class="nav-links nav-row2-end">
           @if (showroom?.show === 'ours') { <a routerLink="/new-cars" data-testid="nav-showroom">New Car Showroom</a> } @else if (partner; as p) { <a [href]="p.url" target="_blank" rel="noopener noreferrer" [attr.title]="p.opens" data-testid="nav-showroom">New Car Showroom</a> }
           @if (reading) { <a routerLink="/reviews-advice" data-testid="nav-reading">Reviews &amp; advice</a> }
-          <div class="nav-group">
-            <a routerLink="/finance" class="nav-group-top" data-testid="nav-services">Finance &amp; services<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></a>
+          <div class="nav-group" data-menu="services" [class.open]="open() === 'services'">
+            <a routerLink="/finance" data-testid="nav-services">Finance &amp; services</a><button type="button" class="nav-more" (click)="flip('services')" [attr.aria-expanded]="open() === 'services'" aria-label="Finance &amp; services menu"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>
             <div class="nav-menu">
               <a routerLink="/finance">Finance</a>
               <a routerLink="/insurance">Insurance</a>
@@ -177,9 +181,9 @@ export class SiteHeader {
   readonly reading = inject(Site).config.reading;
   readonly showroom = inject(Site).config.showroom;
   readonly partner = this.showroom?.show === 'partner' ? { url: this.showroom.url, opens: `Opens ${this.showroom.name}'s website` } : null;
-  readonly searchOpen = signal(false);
-  readonly menuOpen = signal(false);
-  readonly acctOpen = signal(false);
+  /** what's open: the search or the menu on a phone, Categories, a category's menu (its name) or My Tyrebiter; '' nothing */
+  readonly open = signal('');
+  private opener: HTMLElement | null = null;
   private readonly session = inject(Session);
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
   readonly profile = this.session.profile;
@@ -196,27 +200,47 @@ export class SiteHeader {
   });
 
   signOut() {
-    this.acctOpen.set(false);
-    this.menuOpen.set(false);
+    this.open.set('');
     void this.session.signOut();
   }
 
+  /** What a button opens, or shuts again. */
+  flip(what: string) {
+    this.opener = this.host.nativeElement.ownerDocument.activeElement as HTMLElement | null;
+    this.open.set(this.open() === what ? '' : what);
+  }
+
+  /** Shut, with the keyboard back where it was. */
+  shut() {
+    if (this.open()) this.opener?.focus();
+    this.open.set('');
+  }
+
+  /** Somewhere else pressed, or moved on to: what's open shuts. */
   @HostListener('document:click', ['$event'])
-  onClick(e: MouseEvent) {
-    const acct = this.host.nativeElement.querySelector('.acct');
-    if (this.acctOpen() && acct && !acct.contains(e.target as Node)) this.acctOpen.set(false);
+  @HostListener('document:focusin', ['$event'])
+  elsewhere(e: Event) {
+    const at = (e.target as Element | null)?.closest?.('[data-menu]')?.getAttribute('data-menu');
+    if (this.open() && at !== this.open()) this.open.set('');
   }
 
   @HostListener('document:keydown', ['$event'])
   onKey(e: KeyboardEvent) {
-    if (e.key === 'Escape') { this.searchOpen.set(false); this.menuOpen.set(false); this.acctOpen.set(false); }
-    const t = e.target as HTMLElement | null;
-    if (e.key === '/' && !this.searchOpen() && !(t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) {
+    const here = this.host.nativeElement;
+    if (e.key === 'Escape') {
+      this.shut();
+      // (one a mouse is over goes too, until the mouse has left it)
+      const over = here.querySelector('.nav-group:hover');
+      over?.classList.add('shut');
+      over?.addEventListener('mouseleave', () => over.classList.remove('shut'), { once: true });
+    }
+    // (never a letter or a sign by itself: somebody who talks to their computer would press it by saying a word)
+    if (e.key === 'k' && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && this.open() !== 'search') {
       e.preventDefault();
       // the header's own search box where it shows (a wide screen), else the search over the page
-      const box = this.host.nativeElement.querySelector<HTMLInputElement>('.nav-search input');
-      if (box && box.offsetParent) box.focus();
-      else this.searchOpen.set(true);
+      const box = here.querySelector<HTMLInputElement>('.nav-search input');
+      if (box?.offsetParent) box.focus();
+      else this.flip('search');
     }
   }
 }
