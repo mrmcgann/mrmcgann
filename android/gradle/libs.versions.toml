@@ -19,7 +19,7 @@ stripe = "23.26.0"
 # passkeys through Android's Credential Manager (our own sign-in)
 credentials = "1.6.0"
 # the phone's own check before a saved card pays (its fingerprint, face or lock), as the reference site's app asks
-biometric = "1.1.0"
+biometric = "1.4.0"
 # the camera, for taking a listing's 360° spin: Google's CameraX, which knows each phone's camera
 camera = "1.7.0"
 # sending what's waiting once there's a connection, whether or not the app's open
