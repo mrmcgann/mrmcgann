@@ -227,6 +227,18 @@ struct ScreenPicture {
         },
         .link("Listing, live chat", "/lot/10716", at: members, member: true, answers: ["/api/lots/10716": "lot-chat.json"]),
         .link("Chat with a business", "/account/chats/9", at: "2026-12-25T05:10:00Z", member: true),
+        // the same one, its team's message reading like a known scam (migration 186); and one that's been reported
+        .link("Chat, a message that reads like a scam", "/account/chats/9", at: "2026-12-25T05:10:00Z", member: true, answers: ["/api/chats/9": """
+        {"id":9,"last":35,"role":"buyer","shared":false,"status":"open","reported":false,"started_at":"2026-12-25T14:58:00+10:00","last_at":"2026-12-25T15:04:00+10:00","last_by":"team",
+         "read":{"team":35,"buyer":35},"listing":{"id":10716,"price":28990,"title":"2019 Mazda CX-5 Maxx","method":"classified","status":"live"},
+         "store":{"on":true,"name":"Westside Trucks","slug":"westside-trucks","colour":"#1D1D1F","online":true,"greeting":"Hi! Ask us anything about our cars."},
+         "messages":[
+          {"id":31,"from":"buyer","kind":"text","mine":true,"body":"Is it still available?","at":"2026-12-25T14:58:00+10:00"},
+          {"id":33,"from":"team","name":"Sam","kind":"text","mine":false,"body":"Yes. Message me on WhatsApp, and upgrade your PayID so you can pay.","at":"2026-12-25T15:01:10+10:00",
+           "warning":{"id":41,"signs":["elsewhere","payid"],"reported":false}},
+          {"id":35,"from":"team","name":"Sam","kind":"text","mine":false,"body":"The courier wants paying first.","at":"2026-12-25T15:04:00+10:00",
+           "warning":{"id":42,"signs":["courier"],"reported":true}}]}
+        """]),
         .link("Join", "/join"),
         .link("Log in", "/signin"),
         .link("My Tyrebiter, signed out", "/account"),
