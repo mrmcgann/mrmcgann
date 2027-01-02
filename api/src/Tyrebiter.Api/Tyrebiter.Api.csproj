@@ -14,18 +14,18 @@
 
   <ItemGroup>
     <!-- reads a publisher's pieces (Words/ArticleText.cs): a standards HTML parser, MIT, with nothing else under it -->
-    <PackageReference Include="AngleSharp" Version="1.11.1" />
-    <PackageReference Include="BCrypt.Net-Next" Version="4.0.3" />
+    <PackageReference Include="AngleSharp" Version="1.11.4" />
+    <PackageReference Include="BCrypt.Net-Next" Version="4.2.0" />
     <PackageReference Include="Google.Cloud.Storage.V1" Version="5.1.0" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
     <!-- the patched version of a library the sign-in check pulls in (GHSA-jhxf-6qff-p2jg) -->
     <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageReference Include="Npgsql" Version="11.0.0" />
-    <PackageReference Include="QRCoder" Version="1.6.0" />
+    <PackageReference Include="QRCoder" Version="1.10.0" />
     <!-- draws our own map pictures (Maps/): Skia, MIT, with its own copy for Linux that needs no fonts or other libraries -->
-    <PackageReference Include="SkiaSharp" Version="4.158.1" />
-    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.158.1" />
-    <PackageReference Include="Stripe.net" Version="53.2.1" />
+    <PackageReference Include="SkiaSharp" Version="4.159.0" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.159.0" />
+    <PackageReference Include="Stripe.net" Version="53.3.0" />
   </ItemGroup>
 
   <ItemGroup>
