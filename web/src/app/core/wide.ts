@@ -3,7 +3,7 @@
  * the box. So while there's more to see to the side, the box is somewhere Tab goes, where the arrow keys scroll it, and it says what it is by its own
  * heading. While all of it fits it's nothing of the kind: one thing fewer to go through.
  */
-export function wide(doc: Document): void {
+export function wide(doc: Document): () => void {
   const scrolls = (x: HTMLElement) => /auto|scroll/.test(getComputedStyle(x).overflowX);
   const name = (box: HTMLElement, t: HTMLElement) => {
     const own = t.querySelector('caption') ?? box.querySelector('h1,h2,h3,h4');
@@ -31,7 +31,9 @@ export function wide(doc: Document): void {
   };
   let soon = false;
   const again = () => { if (!soon) { soon = true; setTimeout(look, 300); } };
-  new MutationObserver(again).observe(doc.body, { childList: true, subtree: true });
+  const seen = new MutationObserver(again);
+  seen.observe(doc.body, { childList: true, subtree: true });
   doc.defaultView?.addEventListener('resize', again);
   again();
+  return () => { seen.disconnect(); doc.defaultView?.removeEventListener('resize', again); };
 }

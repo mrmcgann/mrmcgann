@@ -1,14 +1,14 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { which } from './which';
 
-which(document);
 const main = document.createElement('main');
-document.body.append(main);
 const wait = (ms = 380) => new Promise((r) => setTimeout(r, ms));
 const show = (html: string) => main.replaceChildren(...new DOMParser().parseFromString(html, 'text/html').body.children);
 const about = (x: Element) => x.getAttribute('aria-describedby')?.split(' ').map((i) => document.getElementById(i)!.textContent).join(' ') ?? null;
 
 describe('Which one is which', () => {
+  // (and put away afterwards: the tests after these are on the same page)
+  beforeAll(() => { const stop = which(document); document.body.append(main); return () => { stop(); main.remove(); }; });
   afterEach(() => main.replaceChildren());
 
   it('buttons called the same are described by what they belong to', async () => {

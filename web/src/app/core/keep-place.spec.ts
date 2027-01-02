@@ -1,15 +1,14 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { keepPlace } from './keep-place';
 
-// one of them for the whole page, as there is on the website
-keepPlace(document);
 const box = document.createElement('main');
-document.body.append(box);
 const wait = (ms = 60) => new Promise((r) => setTimeout(r, ms));
 const q = (s: string) => box.querySelector<HTMLElement>(s)!;
 const show = (html: string) => { box.replaceChildren(...new DOMParser().parseFromString(html, 'text/html').body.children); };
 
 describe('Where the keyboard goes when what it was on has gone', () => {
+  // one of them for the whole page, as there is on the website (and put away afterwards: the tests after these are on the same page)
+  beforeAll(() => { const stop = keepPlace(document); document.body.append(box); return () => { stop(); box.remove(); }; });
   afterEach(async () => { (document.activeElement as HTMLElement)?.blur?.(); box.replaceChildren(); await wait(); });
 
   it("a button that couldn't be pressed while we were asked has it back", async () => {

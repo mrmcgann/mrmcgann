@@ -4,6 +4,7 @@ const wait = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 
 describe('a form that is sent back', () => {
   let box: HTMLElement;
+  // (what it gives back stops it: the tests after these are on the same page)
   beforeAll(() => firstWrong(document));
   beforeEach(() => {
     box = document.createElement('div');

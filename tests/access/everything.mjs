@@ -2,7 +2,6 @@
 // things, Wes has a business with a store and its whole dashboard, and Olive owns the place. They join the way anybody does; what they've done since is
 // put straight into the database (with its rules off: what's looked at here is the pages, and every rule has its own test).
 const raw = (sql) => ({ sql });
-const now = raw('now()');
 const ago = (x) => raw(`now() - interval '${x}'`);
 const ahead = (x) => raw(`now() + interval '${x}'`);
 const json = (x) => ({ json: x });

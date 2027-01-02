@@ -36,7 +36,7 @@ for (const [f, s] of kt) {
     const its = within(s, m.index);
     if (!/\.fieldEdge\(/.test(its) || !/\.called\(/.test(its)) typed.push(`${f}:${line(s, m.index)}`);
   }
-  for (const m of s.matchAll(/\bliveRegion = /g)) alive.push(f);
+  if (/\bliveRegion = /.test(s)) alive.push(f);
 }
 ok("Android: everything that can be pressed says what it is (a button, a switch, one of several)", !pressed.length, pressed.join(", "));
 ok("Android: everything that's typed in says what it's for, and has an edge", !typed.length, typed.join(", "));
@@ -69,7 +69,7 @@ for (const [f, s] of swift) {
   }
   if (/AccessibilityNotification|UIAccessibility\.post/.test(s)) said.push(f);
   // pressed with a finger, and nothing to say so: only what has a button of its own for it
-  for (const m of s.matchAll(/\.onTapGesture\b/g)) taps.push(f);
+  if (/\.onTapGesture\b/.test(s)) taps.push(f);
 }
 ok("iPhone: a button that's only a picture has a name", !nameless.length, nameless.join(", "));
 ok("iPhone: everything that's typed in has a name and an edge", !boxes.length, boxes.join(", "));

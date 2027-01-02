@@ -4,7 +4,7 @@
  * or box, and, where others are called that too (two people with one name), whatever else in it tells it from them. Its name stays what's written on it,
  * which is what somebody says to press it by voice.
  */
-export function which(doc: Document): void {
+export function which(doc: Document): () => void {
   let soon: ReturnType<typeof setTimeout> | undefined, n = 0;
   const TITLE = 'h2,h3,h4,h5,th[scope=row],b,strong,td', LAST = 'p,span'; // (the last are only ever used where they tell one from another)
   const words = (x: Element) => (x.getAttribute('aria-label') ?? x.textContent ?? '').replace(/\s+/g, ' ').trim();
@@ -53,6 +53,8 @@ export function which(doc: Document): void {
     return `${TITLE},${LAST}`.split(',').flatMap((want) => [...item.querySelectorAll<HTMLElement>(want)].filter((y) => !y.contains(x) && !x.contains(y) && words(y).length > 1 && words(y).length <= 160));
   };
   const again = () => { clearTimeout(soon); soon = setTimeout(look, 300); };
-  new MutationObserver(again).observe(doc.body, { childList: true, subtree: true });
+  const seen = new MutationObserver(again);
+  seen.observe(doc.body, { childList: true, subtree: true });
   again();
+  return () => { seen.disconnect(); clearTimeout(soon); };
 }

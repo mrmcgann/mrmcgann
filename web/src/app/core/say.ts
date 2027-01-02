@@ -3,7 +3,7 @@
  * was there before. So the words are put in one that always is, and the one that's drawn keeps quiet: each thing is said once, whatever somebody listens
  * with. A mistake (role="alert") says itself as it appears, and a page that's just been drawn is read from its heading, so neither is touched.
  */
-export function say(doc: Document): void {
+export function say(doc: Document): () => void {
   const voice = doc.createElement('div'), ours = new WeakMap<Element, string>();
   voice.className = 'sr-only';
   voice.dataset['testid'] = 'said';
@@ -19,7 +19,7 @@ export function say(doc: Document): void {
     setTimeout(() => voice.append(p), 50);
     setTimeout(() => p.remove(), 20_000);
   };
-  new MutationObserver((all) => {
+  const seen = new MutationObserver((all) => {
     const added = all.flatMap((m) => [...m.addedNodes].filter((n): n is Element => n.nodeType === 1));
     for (const m of all) {
       let at = m.target.nodeType === 1 ? m.target as Element : m.target.parentElement;
@@ -34,5 +34,7 @@ export function say(doc: Document): void {
         tell(x);
       }
     }
-  }).observe(doc.body, { childList: true, subtree: true, characterData: true });
+  });
+  seen.observe(doc.body, { childList: true, subtree: true, characterData: true });
+  return () => { seen.disconnect(); voice.remove(); };
 }

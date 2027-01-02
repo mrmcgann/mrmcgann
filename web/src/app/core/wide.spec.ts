@@ -13,7 +13,7 @@ describe('A table wider than the screen', () => {
     const a = main.querySelector<HTMLElement>('#a')!, b = main.querySelector<HTMLElement>('#b')!;
     size(a, 800, 320);
     size(b, 320, 320);
-    wide(document);
+    const stop = wide(document);
     await wait();
     expect([a.tabIndex, a.getAttribute('role'), a.getAttribute('aria-label')]).toEqual([0, 'group', 'GST receipts, scrolls sideways']);
     expect(b.hasAttribute('tabindex')).toBe(false);
@@ -24,6 +24,7 @@ describe('A table wider than the screen', () => {
     await wait();
     expect(a.hasAttribute('tabindex')).toBe(false);
     expect(b.getAttribute('aria-label')).toBe('Payments, scrolls sideways');
+    stop();
     main.remove();
   });
 });

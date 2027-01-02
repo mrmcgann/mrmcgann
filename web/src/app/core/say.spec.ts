@@ -1,15 +1,14 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { say } from './say';
 
-// one of them for the whole page, as there is on the website
-say(document);
 const box = document.createElement('main');
-document.body.append(box);
 const wait = (ms = 90) => new Promise((r) => setTimeout(r, ms));
 const heard = () => [...document.querySelectorAll('[data-testid=said] p')].map((p) => p.textContent);
 const put = (html: string) => { const all = [...new DOMParser().parseFromString(html, 'text/html').body.children]; box.append(...all); return all[0]; };
 
 describe('What is said as it happens', () => {
+  // one of them for the whole page, as there is on the website (and put away afterwards: the tests after these are on the same page)
+  beforeAll(() => { const stop = say(document); document.body.append(box); return () => { stop(); box.remove(); }; });
   afterEach(async () => { box.replaceChildren(); document.querySelector('[data-testid=said]')!.replaceChildren(); await wait(); });
 
   it('something drawn with its words in it is said, once, in the box that is always there', async () => {

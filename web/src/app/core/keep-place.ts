@@ -7,7 +7,8 @@ import { placed } from './placed';
  * pressed a second later (their question's been sent, and the box is empty) gives it to what comes before it: the box they were typing in. A page that puts
  * it somewhere itself comes first, and so does whoever's using it.
  */
-export function keepPlace(doc: Document): void {
+export function keepPlace(doc: Document): () => void {
+  const done = new AbortController(), { signal } = done;
   let on: HTMLElement | null = null, around: [HTMLElement, number][] = [], keys = false, soon = false, late: ReturnType<typeof setTimeout> | undefined;
   const lost = () => !doc.activeElement || doc.activeElement === doc.body;
   const usable = (x: HTMLElement) => !x.matches(':disabled') && !x.closest('[inert],[hidden]');
@@ -17,16 +18,16 @@ export function keepPlace(doc: Document): void {
     placed.on = x;
     x.focus({ preventScroll: !keys });
   };
-  doc.addEventListener('keydown', () => { keys = true; }, true);
-  doc.addEventListener('pointerdown', () => { keys = false; }, true);
+  doc.addEventListener('keydown', () => { keys = true; }, { capture: true, signal });
+  doc.addEventListener('pointerdown', () => { keys = false; }, { capture: true, signal });
   doc.addEventListener('focusin', (e) => {
     clearTimeout(late);
     on = e.target as HTMLElement;
     around = [];
     for (let x: HTMLElement = on; x.parentElement && x !== doc.body; x = x.parentElement) around.push([x.parentElement, [...x.parentElement.children].indexOf(x)]);
-  });
+  }, { signal });
   // (pressed on nothing, or gone to another window: they've left it themselves)
-  doc.addEventListener('focusout', () => setTimeout(() => { if (lost() && on?.isConnected && usable(on)) on = null; }));
+  doc.addEventListener('focusout', () => setTimeout(() => { if (lost() && on?.isConnected && usable(on)) on = null; }), { signal });
   const look = () => {
     soon = false;
     if (!on || !lost()) return;
@@ -51,9 +52,11 @@ export function keepPlace(doc: Document): void {
     const again = id ? [...home.querySelectorAll<HTMLElement>('[data-testid]:not(:disabled)')].find((x) => x.dataset['testid'] === id) : undefined;
     put(again ?? (there.matches('h1,h2,h3,h4') ? there : there.querySelector<HTMLElement>('h1,h2,h3,h4')) ?? there);
   };
-  new MutationObserver(() => {
+  const seen = new MutationObserver(() => {
     if (!on || soon || (on.isConnected && usable(on) && !lost())) return;
     soon = true;
     setTimeout(look, 30);
-  }).observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'inert', 'hidden'] });
+  });
+  seen.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'inert', 'hidden'] });
+  return () => { seen.disconnect(); done.abort(); clearTimeout(late); };
 }
