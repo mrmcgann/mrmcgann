@@ -133,7 +133,7 @@ struct ScreenPicture {
             let now = taker
             return AnyView(ZStack {
                 Color.black.ignoresSafeArea()
-                if let seen = UIImage(contentsOfFile: Room.spin(12).path) { Image(uiImage: seen).resizable().scaledToFit().ignoresSafeArea() }
+                if let seen = UIImage(contentsOfFile: Room.spin(12).path) { Image(uiImage: seen).resizable().scaledToFit().ignoresSafeArea().accessibilityHidden(true) }
                 SpinOverlay(taker: now, sensors: true, widest: 0.5, wide: false, failed: false, w: w, lens: { _ in }, go: {}, back: {}, close: {})
             })
         }

@@ -86,10 +86,13 @@ device is set: words as big as they go, Bold Text, Increase Contrast, dark and R
   `Beside { }`, or an `Ends { } second: { }` (one at each end of a line), which put them one under the other then. Words held to so
   many lines say `.lines(2)`, never `.lineLimit(2)`; something that's so wide beside something else says `.wide(…)`; a button or a
   label that may go to two lines is a `PillShape`, never a `Capsule`; and the few words that can't get much bigger (a dot's
-  number, what's over the camera) say `.noBigger()`. A sheet on an iPad says how wide it is itself (`\.column`).
+  number, what's over the camera) say `.noBigger()`. A heading or a button is `WholeWords("…", .d2)`: a little smaller when one of
+  its words is too long for a line by itself ("Notifications." at three times the size), rather than broken in two. Our icons
+  (`Glyph`) grow with the words beside them, and so does anything drawn there that's a `.square(30)` or a `.mark(22)` (a tick or a
+  ring, level with the first line). A sheet on an iPad says how wide it is itself (`\.column`).
 - More contrast is `STRONG` in `src/lib/appLooks.ts`, the Android app's too: `Color.look()` gives it while Increase Contrast is on.
 - `tests/unit/appaccess.test.mjs` holds most of this. To see it, the workflow "iPhone pictures" draws every screen with `text`
-  ("accessibility-extra-large") or `strong`, and with `audit` opens each one and asks Apple's own checks about it
+  ("accessibility-extra-extra-extra-large" is the biggest there is) or `strong`, and with `audit` opens each one and asks Apple's own checks about it
   (`Audit/AuditTests.swift`; `AUDIT=1 Pictures/draw.sh` on a Mac): what's too small to press, or has no name. What's meant to be as it
   is goes in `fine`, with why.
 - A link (words that do something) is `.buttonStyle(LinkStyle())`: its words line up however many lines they need, and it can be pressed

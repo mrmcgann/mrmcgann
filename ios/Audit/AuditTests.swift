@@ -26,6 +26,7 @@ final class AuditTests: XCTestCase {
     private static let fine = [
         Fine(words: #"^name: [A-Z][A-Za-z]+\. \("#, why: "a heading of ours is a word and a full stop: VoiceOver says the word"),
         Fine(words: #"^name: \S+@\S+ \("#, why: "an email address, or a PayID that is one"),
+        Fine(words: #"^name: [a-z0-9-]+(?:\.[a-z0-9-]+)+ \("#, why: "a business's own website, by its address, as it's written"),
         Fine(words: #"^too small to press: .* \((?:1|48)\)"#, why: "it isn't pressed: words, or a picture of how far along they are"),
         Fine(words: #"^can't be found: something: Potentially inaccessible text"#, why: "the last four digits drawn on a little picture of a card, which the words beside it say")
     ]
