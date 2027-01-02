@@ -75,7 +75,7 @@ struct SavedCardsView: View {
             Beside(.top, gap: 14) {
                 CardFace(brand: c.brand, last4: c.last4, gone: c.expired)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(c.name).font(Txt.strong).foregroundStyle(Palette.ink)
+                    WholeWords(c.name, .strong).foregroundStyle(Palette.ink)
                     let funding = w?.funding(c) ?? ""
                     Text((w?.line(c) ?? "") + (funding.isEmpty ? "" : " · " + funding))
                         .font(Txt.small)
@@ -84,7 +84,7 @@ struct SavedCardsView: View {
                         Text(note).font(Txt.small).foregroundStyle(Palette.muted)
                     }
                     if model.asking != c.id {
-                        Button { model.asking = c.id } label: { Text(w?.word("remove") ?? "").font(Txt.strong).foregroundStyle(Palette.blue) }
+                        Button { model.asking = c.id } label: { WholeWords(w?.word("remove") ?? "", .strong).foregroundStyle(Palette.blue) }
                             .buttonStyle(LinkStyle())
                             .padding(.top, 4)
                     }
@@ -104,6 +104,7 @@ struct SavedCardsView: View {
                 .accessibilityElement(children: .contain)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
         .filled(Palette.panel, radius: Metrics.soft)
     }

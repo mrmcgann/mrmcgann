@@ -203,7 +203,7 @@ struct DealerSpinsView: View {
                 if page.blur.set {
                     Toggle(isOn: Binding(get: { page.blur.on }, set: { on in
                         Task { await model.act("blur-new", .page, done: w.blur[on ? "settingOn" : "settingOff"], work, member) { try await app.api.blurNewSpins(on) } }
-                    })) { Text(w.blur["setting"]).font(Txt.strong).foregroundStyle(Palette.ink) }
+                    })) { WholeWords(w.blur["setting"], .strong).foregroundStyle(Palette.ink) }
                         .tint(Palette.blueFill)
                         .disabled(model.busy != nil)
                     Text(w.blur["settingHint"]).font(Txt.small).foregroundStyle(Palette.muted)
@@ -212,7 +212,7 @@ struct DealerSpinsView: View {
                 }
                 Divider().padding(.vertical, 6)
             }
-            Toggle(isOn: Binding(get: { work.device.wifiOnly }, set: { work.only(onWifi: $0) })) { Text(w.app["wifiOnly"]).font(Txt.strong).foregroundStyle(Palette.ink) }
+            Toggle(isOn: Binding(get: { work.device.wifiOnly }, set: { work.only(onWifi: $0) })) { WholeWords(w.app["wifiOnly"], .strong).foregroundStyle(Palette.ink) }
                 .tint(Palette.blueFill)
             Text(w.app["wifiHint"]).font(Txt.small).foregroundStyle(Palette.muted)
         }
@@ -261,7 +261,7 @@ struct DealerSpinsView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
-                Text(l.title).font(Txt.strong).foregroundStyle(Palette.ink).lines(2)
+                WholeWords(l.title, .strong).foregroundStyle(Palette.ink).lines(2)
                 let facts = w.facts(l)
                 if !facts.isEmpty { Text(facts).font(Txt.small).foregroundStyle(Palette.muted) }
                 Text(l.spin.map(w.line) ?? w.page["noSpin"]).font(Txt.small).foregroundStyle(l.spin == nil ? Palette.muted : Palette.ink2)
@@ -310,7 +310,7 @@ private struct Waiting: View {
     var body: some View {
         let state = work.sender.state(spin).state
         VStack(alignment: .leading, spacing: 8) {
-            if named { Text(spin.title ?? Words.fill(w.page["stock"], ["stock": spin.stock ?? ""])).font(Txt.strong).foregroundStyle(Palette.ink) }
+            if named { WholeWords(spin.title ?? Words.fill(w.page["stock"], ["stock": spin.stock ?? ""]), .strong).foregroundStyle(Palette.ink) }
             Text(line(state)).font(Txt.body).foregroundStyle(Palette.ink).accessibilityAddTraits(.updatesFrequently)
             if let now {
                 ProgressView(value: now.isBlurring ? 1 : now.gone).tint(Palette.ink).accessibilityHidden(true)
@@ -505,7 +505,7 @@ struct DealerSpinView: View {
                 .aspectRatio(16 / 9, contentMode: .fit)
                 .background(Palette.panel2)
                 .overlay(alignment: .bottom) {
-                    Text(w.page["look"]).font(Txt.strong).foregroundStyle(Palette.ink)
+                    WholeWords(w.page["look"], .strong).foregroundStyle(Palette.ink)
                         .padding(.horizontal, 14).padding(.vertical, 8).background(Palette.card.opacity(0.92), in: PillShape(corner: 20))
                         .padding(12)
                 }

@@ -251,7 +251,7 @@ struct ListingBody: View {
             if listing.questions.isEmpty { Text(buy?.question[lot.isAsking ? "noneAsking" : "none"] ?? "").font(Txt.muted).foregroundStyle(Palette.muted) }
             ForEach(Array(listing.questions.enumerated()), id: \.offset) { _, q in
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(q.question).font(Txt.strong).foregroundStyle(Palette.ink)
+                    WholeWords(q.question, .strong).foregroundStyle(Palette.ink)
                     Text(q.answer ?? "").font(Txt.body).foregroundStyle(Palette.ink2)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -273,7 +273,7 @@ struct ListingBody: View {
             VStack(alignment: .leading, spacing: 6) {
                 if !stolen { Text(buy?.safe ?? "").font(Txt.small).foregroundStyle(Palette.muted) }
                 NavigationLink(value: Route.help(anchor: "h-scams")) {
-                    Text(buy?.lot["safe"] ?? "").font(Txt.strong).foregroundStyle(Palette.blue)
+                    WholeWords(buy?.lot["safe"] ?? "", .strong).foregroundStyle(Palette.blue)
                 }
                 .buttonStyle(LinkStyle())
                 ReportButton(lotId: lot.id)
@@ -399,7 +399,7 @@ struct ListingBody: View {
         let fees = words[lot.isAsking ? "noFeesAsking" : lot.isBuyOnly ? "noFeesBuy" : "noFees"]
         let gst = PriceWays.gst(listing.trade.gstStatus, way: lot.priceType, buy: buy)
         return section(words["payment"]) {
-            Text(words["accepts"]).font(Txt.strong).foregroundStyle(Palette.ink)
+            WholeWords(words["accepts"], .strong).foregroundStyle(Palette.ink)
             Bullets(lines: Words.paymentLines(listing.trade.payMethods, note: listing.trade.payNote, labels: app.words.pay))
             Text(gst.isEmpty ? fees : "\(fees) \(gst)").font(Txt.muted).foregroundStyle(Palette.muted)
             Text(app.linked([(buy?.rights(listing.trade.sellerType) ?? "") + " ", "Your rights ›"], "/terms#m-rights"))
@@ -426,10 +426,10 @@ struct ListingBody: View {
                 // a business that sells through its store: its page
                 NavigationLink(value: Route.store(slug: store.slug, cat: nil, q: nil)) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Sold by \(store.name)").font(Txt.strong)
+                        WholeWords("Sold by \(store.name)", .strong)
                         Text(Words.feedbackLine(seller.summary)).font(Txt.muted)
                         if let licence = store.licence, !licence.isEmpty { Text(licence).font(Txt.small) }
-                        Text(buy?.lot["sellerOther"] ?? "").font(Txt.strong)
+                        WholeWords(buy?.lot["sellerOther"] ?? "", .strong)
                     }
                     .foregroundStyle(storeInk(store.colour))
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -447,7 +447,7 @@ struct ListingBody: View {
                     }
                     .buttonStyle(PressStyle())
                 } else {
-                    Text(seller.business ? "Sold by a business seller" : "Sold by a private seller").font(Txt.strong).foregroundStyle(Palette.ink)
+                    WholeWords(seller.business ? "Sold by a business seller" : "Sold by a private seller", .strong).foregroundStyle(Palette.ink)
                 }
                 Text(Words.feedbackLine(seller.summary)).font(Txt.muted).foregroundStyle(Palette.muted)
                 if seller.idVerified { Text("ID verified").font(Txt.small).foregroundStyle(Palette.muted) }
@@ -455,7 +455,7 @@ struct ListingBody: View {
                 if !since.isEmpty { Text(since).font(Txt.small).foregroundStyle(Palette.muted) }
                 if let name = seller.name {
                     NavigationLink(value: Route.member(name: name)) {
-                        Text(buy?.lot["sellerOther"] ?? "").font(Txt.strong).foregroundStyle(Palette.blue)
+                        WholeWords(buy?.lot["sellerOther"] ?? "", .strong).foregroundStyle(Palette.blue)
                     }
                     .buttonStyle(LinkStyle())
                 }
@@ -476,7 +476,7 @@ struct ListingBody: View {
             WholeWords(Words.moreFromLine(store.name, lot: words), .h).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             cards(listing.more)
             NavigationLink(value: Route.store(slug: store.slug, cat: nil, q: nil)) {
-                Text(store.listings > 0 ? Words.seeAllLine(Double(store.listings), lot: words) : words["sellerOther"]).font(Txt.strong).foregroundStyle(Palette.blue)
+                WholeWords(store.listings > 0 ? Words.seeAllLine(Double(store.listings), lot: words) : words["sellerOther"], .strong).foregroundStyle(Palette.blue)
             }
             .buttonStyle(LinkStyle())
         }

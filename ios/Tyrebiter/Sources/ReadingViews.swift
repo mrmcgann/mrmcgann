@@ -402,7 +402,7 @@ private struct ArticleBody: View {
             if let s = card.standfirst, !s.isEmpty { Text(s).font(Txt.jakarta("Medium", 18, .body)).lineSpacing(4).foregroundStyle(Palette.ink2) }
             VStack(alignment: .leading, spacing: 2) {
                 let by = words.byline(article)
-                if !by.isEmpty { Text(by).font(Txt.strong).foregroundStyle(Palette.ink) }
+                if !by.isEmpty { WholeWords(by, .strong).foregroundStyle(Palette.ink) }
                 Text(words.under(card)).font(Txt.small).foregroundStyle(Palette.muted)
             }
             says(card)
@@ -440,7 +440,7 @@ private struct ArticleBody: View {
     }
 
     private func sun(_ text: String) -> some View {
-        Text(text).font(Txt.strong).foregroundStyle(Palette.ink)
+        WholeWords(text, .strong).foregroundStyle(Palette.ink)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)
             .filled(Palette.sun, radius: 18)

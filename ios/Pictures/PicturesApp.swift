@@ -21,9 +21,11 @@ struct PicturesApp: App {
 /// a screen stops the app the script knows which one, and carries on from the next.
 @MainActor
 enum Easel {
-    /// The most a screen's photographed down its length.
-    private static let pages = 5
     private static let told = ProcessInfo.processInfo.environment
+    /// Looking for words that are cut short or broken in two (`WordFinder`): the whole way down every screen, and only where there are any is photographed.
+    static let words = told["TYREBITER_WORDS"] == "1"
+    /// The most of a screen that's gone down, and photographed.
+    private static let pages = words ? 120 : 5
     /// Drawn in a window of this size, in place of the whole screen ("834x1194": a smaller iPad held upright, or a window on a
     /// bigger one).
     private static let size: CGSize? = told["TYREBITER_SIZE"].flatMap { said in
@@ -63,10 +65,11 @@ enum Easel {
             if !only.isEmpty && !only.contains(where: { picture.name.hasPrefix($0) }) { continue }
             say("drawing \(n) \(picture.name)")
             // one that never finishes doesn't hold up the rest (a slow Mac's first can take a minute)
+            let long = words ? 8 : 3
             let bell = Task.detached {
-                try? await Task.sleep(for: .seconds(180))
+                try? await Task.sleep(for: .seconds(long * 60))
                 if Task.isCancelled { return }
-                FileHandle.standardOutput.write(Data("gave up after 3 minutes\n".utf8))
+                FileHandle.standardOutput.write(Data("gave up after \(long) minutes\n".utf8))
                 exit(3)
             }
             do {
@@ -104,25 +107,36 @@ enum Easel {
 
     private static func draw(_ picture: ScreenPicture, into folder: URL) async throws {
         let window = try await open(picture)
-        var shots = [photograph(window)]
+        var shots: [UIImage] = []
+        var seen = 0
+        func look() {
+            let shot = photograph(window)
+            seen += 1
+            if !words || (shots.count < 8 && boxed(shot)) { shots.append(shot) }
+        }
+        look()
         if let scroller = scroller(in: front(window)) {
             let inset = scroller.adjustedContentInset
             let step = scroller.bounds.height - inset.top - inset.bottom - 60
             func foot() -> CGFloat { scroller.contentSize.height + inset.bottom - scroller.bounds.height }
-            while shots.count < pages, step > 100 {
+            while seen < pages, step > 100 {
                 // a page that's drawn as it's reached grows on the way down: at what looks like its foot, look again
                 if scroller.contentOffset.y >= foot() - 1 { try await Task.sleep(for: .milliseconds(400)) }
                 let end = foot()
                 guard scroller.contentOffset.y < end - 1 else { break }
                 scroller.setContentOffset(CGPoint(x: scroller.contentOffset.x, y: min(scroller.contentOffset.y + step, end)), animated: false)
-                try await Task.sleep(for: .milliseconds(600))
-                shots.append(photograph(window))
+                try await Task.sleep(for: .milliseconds(words ? 250 : 600))
+                look()
             }
             say("  \(Int(scroller.contentSize.height)) tall, stopped at \(Int(scroller.contentOffset.y)) of \(Int(foot())), under \(Int(inset.bottom))")
         }
         let night = window.traitCollection.userInterfaceStyle == .dark
         window.isHidden = true
         window.rootViewController = nil
+        if words {
+            if shots.isEmpty { return }
+            say("  words cut short or broken in two, on \(shots.count) of \(seen) pages down it")
+        }
         guard let png = sideBySide(shots).pngData() else { throw Trouble.noPicture }
         try png.write(to: folder.appendingPathComponent(picture.name + (night ? ", at night" : "") + ".png"))
     }
@@ -164,6 +178,21 @@ enum Easel {
         return UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
             _ = window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
         }
+    }
+
+    /// Whether the finder drew a box on a photograph: every third dot across and down is enough to meet one of its lines.
+    private static func boxed(_ shot: UIImage) -> Bool {
+        guard let image = shot.cgImage, let space = CGColorSpace(name: CGColorSpace.sRGB) else { return false }
+        let wide = image.width / 3, tall = image.height / 3
+        var dots = [UInt8](repeating: 0, count: wide * tall * 4)
+        let drawn = dots.withUnsafeMutableBytes { raw -> Bool in
+            guard let context = CGContext(data: raw.baseAddress, width: wide, height: tall, bitsPerComponent: 8, bytesPerRow: wide * 4, space: space,
+                                          bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return false }
+            context.interpolationQuality = .none
+            context.draw(image, in: CGRect(x: 0, y: 0, width: wide, height: tall))
+            return true
+        }
+        return drawn && stride(from: 0, to: dots.count, by: 4).contains { dots[$0] > 235 && dots[$0 + 1] < 20 && dots[$0 + 2] > 235 }
     }
 
     /// A long screen's photographs, down its length, left to right.
@@ -224,8 +253,10 @@ struct Room {
     /// A saved answer, read as the screen reads it.
     func answer(_ name: String) throws -> Data { try Data(contentsOf: Self.project.appendingPathComponent("tests/fixtures/api/\(name)")) }
 
+    @ViewBuilder
     func around(_ screen: AnyView) -> some View {
-        screen.environment(app).environment(nav).environment(member).environment(comparing).environment(deliverTo).environment(spins).tint(Palette.blue)
+        let whole = screen.environment(app).environment(nav).environment(member).environment(comparing).environment(deliverTo).environment(spins).tint(Palette.blue)
+        if #available(iOS 18.0, *), Easel.words { whole.textRenderer(WordFinder()) } else { whole }
     }
 }
 

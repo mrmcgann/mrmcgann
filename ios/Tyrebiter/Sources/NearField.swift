@@ -54,7 +54,7 @@ struct NearField: View {
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(places) { p in
                         Button { pick(p) } label: {
-                            Text(words.line(p)).font(Txt.strong).foregroundStyle(Palette.ink)
+                            WholeWords(words.line(p), .strong).foregroundStyle(Palette.ink)
                                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                                 .contentShape(Rectangle())
                         }
@@ -107,7 +107,7 @@ struct NearField: View {
                     } else {
                         Glyph(ico: .pin, size: 18)
                     }
-                    Text(locating ? words.me("finding") : words.me("button")).font(Txt.strong)
+                    WholeWords(locating ? words.me("finding") : words.me("button"), .strong)
                     Spacer(minLength: 0)
                 }
                 .foregroundStyle(Palette.blue)

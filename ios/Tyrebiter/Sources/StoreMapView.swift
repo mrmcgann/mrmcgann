@@ -29,7 +29,7 @@ struct StoreMapView: View {
                 if !map.steps.isEmpty { picture(w) }
                 VStack(alignment: .leading, spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(name).font(Txt.strong).foregroundStyle(Palette.ink)
+                        WholeWords(name, .strong).foregroundStyle(Palette.ink)
                         if !address.isEmpty {
                             Text(address).font(Txt.body).foregroundStyle(Palette.ink).textSelection(.enabled)
                         }

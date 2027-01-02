@@ -184,7 +184,7 @@ private struct ReasonRow: View {
             HStack(alignment: .top, spacing: 12) {
                 ChoiceRing(on: on).mark(22).opacity(enabled ? 1 : 0.5)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(label).font(Txt.strong).foregroundStyle(enabled ? Palette.ink : Palette.muted)
+                    WholeWords(label, .strong).foregroundStyle(enabled ? Palette.ink : Palette.muted)
                     Text(hint).font(Txt.small).foregroundStyle(Palette.muted)
                     if !why.isEmpty { Text(why).font(Txt.label).foregroundStyle(Palette.ink) }
                 }
@@ -208,6 +208,7 @@ struct DisputeReportView: View {
     @Environment(MemberSession.self) private var member
     @Environment(Navigator.self) private var nav
     @Environment(\.openURL) private var openURL
+    @Environment(\.bigWords) private var big
     let id: Int64
     /// false when it's just been filed and a picture couldn't be kept
     let picturesKept: Bool
@@ -260,7 +261,7 @@ struct DisputeReportView: View {
         if !picturesKept { NoticeBox(text: w["picturesFailed"]) }
         if v.closed {
             VStack(alignment: .leading, spacing: 6) {
-                Text(w["closed"]).font(Txt.strong)
+                WholeWords(w["closed"], .strong)
                 ForEach([w.outcomeWords(v.outcome), v.outcomeNote ?? ""].filter { !$0.isEmpty }, id: \.self) { Text($0).font(Txt.body) }
             }
             .foregroundStyle(Palette.ink)
@@ -300,7 +301,7 @@ struct DisputeReportView: View {
     private func party(_ p: DisputeParty, title: String) -> some View {
         let name = Words.partyName(p)
         return VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(Txt.strong).foregroundStyle(Palette.ink)
+            WholeWords(title, .strong).foregroundStyle(Palette.ink)
             if !name.isEmpty { Text(name).font(Txt.body).foregroundStyle(Palette.ink) }
             if let mobile = p.mobile, !mobile.isEmpty {
                 // shown as words too: a phone link may do nothing on some devices
@@ -316,12 +317,22 @@ struct DisputeReportView: View {
 
     private func facts(_ v: DisputeView) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(w["sale"]).font(Txt.strong).foregroundStyle(Palette.ink)
-            Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 16, verticalSpacing: 8) {
-                ForEach(Array(Words.disputeFacts(v.sale, seller: v.isSeller, words: w).enumerated()), id: \.offset) { _, fact in
-                    GridRow {
+            WholeWords(w["sale"], .strong).foregroundStyle(Palette.ink)
+            let facts = Array(Words.disputeFacts(v.sale, seller: v.isSeller, words: w).enumerated())
+            if big {
+                ForEach(facts, id: \.offset) { _, fact in
+                    VStack(alignment: .leading, spacing: 0) {
                         Text(fact.label).font(Txt.muted).foregroundStyle(Palette.muted)
-                        Text(fact.says).font(Txt.body).foregroundStyle(Palette.ink).frame(maxWidth: .infinity, alignment: .leading)
+                        Text(fact.says).font(Txt.body).foregroundStyle(Palette.ink)
+                    }
+                }
+            } else {
+                Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 16, verticalSpacing: 8) {
+                    ForEach(facts, id: \.offset) { _, fact in
+                        GridRow {
+                            Text(fact.label).font(Txt.muted).foregroundStyle(Palette.muted)
+                            Text(fact.says).font(Txt.body).foregroundStyle(Palette.ink).frame(maxWidth: .infinity, alignment: .leading)
+                        }
                     }
                 }
             }
@@ -423,7 +434,7 @@ private struct About: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(over).font(Txt.muted).foregroundStyle(Palette.muted)
             Button { nav.push(.listing(id: lot)) } label: {
-                Text((quantity > 1 ? "\(quantity) × " : "") + title).font(Txt.strong).foregroundStyle(Palette.blue).multilineTextAlignment(.leading)
+                WholeWords((quantity > 1 ? "\(quantity) × " : "") + title, .strong).foregroundStyle(Palette.blue).multilineTextAlignment(.leading)
             }
             .buttonStyle(LinkStyle())
         }
@@ -473,7 +484,7 @@ private struct Writing: View {
             if room > 0 {
                 Beside {
                     PhotosPicker(selection: $picked, maxSelectionCount: room, matching: .images) { [choose] in
-                        Text(choose).font(Txt.strong).foregroundStyle(Palette.ink)
+                        WholeWords(choose, .strong).foregroundStyle(Palette.ink)
                             .padding(.horizontal, 12).padding(.vertical, 8)
                             .frame(maxWidth: .infinity, minHeight: 52)
                             .soft(in: PillShape())

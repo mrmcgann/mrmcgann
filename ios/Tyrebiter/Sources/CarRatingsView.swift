@@ -46,7 +46,7 @@ struct CarRatingsView: View {
     private func safety(_ s: RatingsView.Safety, _ w: CarRatingsWords) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             if view.fuel != nil { heading(w["safety"]) }
-            if let of = s.of { Text(of).font(Txt.strong).foregroundStyle(Palette.ink) }
+            if let of = s.of { WholeWords(of, .strong).foregroundStyle(Palette.ink) }
             if let lead = s.lead { Text(lead).font(Txt.body).foregroundStyle(Palette.ink) }
             ForEach(Array(s.lines.enumerated()), id: \.offset) { i, l in
                 let row = size.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
@@ -61,7 +61,7 @@ struct CarRatingsView: View {
                 .accessibilityIdentifier("ratings-stars-\(i)")
             }
             if let pick = s.pick {
-                Text(pick).font(Txt.strong).foregroundStyle(Palette.brightInk).padding(.horizontal, 14).padding(.vertical, 10).filled(Palette.mint, radius: Metrics.soft)
+                WholeWords(pick, .strong).foregroundStyle(Palette.brightInk).padding(.horizontal, 14).padding(.vertical, 10).filled(Palette.mint, radius: Metrics.soft)
             }
             if !s.foot.isEmpty { Text(s.foot).font(Txt.small).foregroundStyle(Palette.muted) }
             VStack(alignment: .leading, spacing: 10) {

@@ -53,7 +53,7 @@ struct PhotoSearchSheet: View {
                                 .accessibilityHidden(true)
                             HStack(spacing: 10) {
                                 ProgressView()
-                                Text(w?["looking"] ?? "").font(Txt.strong).foregroundStyle(Palette.ink)
+                                WholeWords(w?["looking"] ?? "", .strong).foregroundStyle(Palette.ink)
                             }
                             .accessibilityElement(children: .combine)
                         }
@@ -67,8 +67,7 @@ struct PhotoSearchSheet: View {
                                 PillButton(title: w?["take"] ?? "", icon: .camera, wide: true) { problem = nil; camera = true }
                             }
                             PhotosPicker(selection: $picked, matching: .images) {
-                                Text(problem == nil ? (w?["choose"] ?? "") : (w?["another"] ?? ""))
-                                    .font(Txt.strong).foregroundStyle(Palette.ink)
+                                WholeWords(problem == nil ? (w?["choose"] ?? "") : (w?["another"] ?? ""), .strong).foregroundStyle(Palette.ink)
                                     .frame(maxWidth: .infinity, minHeight: 52)
                                     .soft(in: PillShape())
                             }

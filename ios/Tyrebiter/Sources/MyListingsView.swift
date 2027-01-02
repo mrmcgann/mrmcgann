@@ -112,7 +112,7 @@ struct ToSendBox: View {
                 NavigationLink(value: Route.myListing(id: t.lot)) {
                     HStack(spacing: 10) {
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(t.what).font(Txt.strong).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
+                            WholeWords(t.what, .strong).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
                             Text(t.courier ?? Words.sendByLine(t.sendBy, seller: true, state: t.state) ?? "")
                                 .font(t.state == "due" ? Txt.small : Txt.label)
                                 .foregroundStyle(t.state == "late" ? Palette.urgent : Palette.ink)
@@ -168,8 +168,7 @@ struct MyListingRow: View {
                 .frame(width: 96, height: 72)
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             VStack(alignment: .leading, spacing: 5) {
-                Text(listing.title.isEmpty ? (app.shared.category(listing.category)?.label ?? "") : listing.title)
-                    .font(Txt.strong).foregroundStyle(Palette.ink).lines(2).multilineTextAlignment(.leading)
+                WholeWords(listing.title.isEmpty ? (app.shared.category(listing.category)?.label ?? "") : listing.title, .strong).foregroundStyle(Palette.ink).lines(2).multilineTextAlignment(.leading)
                 Text(line).font(Txt.small).foregroundStyle(Palette.muted).lines(2)
                 TagView(label: st.label, colour: Palette.named(st.colour))
             }
@@ -227,7 +226,7 @@ struct SellerQuestionsBox: View {
                     VStack(alignment: .leading, spacing: 10) {
                         ForEach(done) { q in
                             VStack(alignment: .leading, spacing: 3) {
-                                Text(showListing ? "\(q.title): \(q.question)" : q.question).font(Txt.strong).foregroundStyle(Palette.ink)
+                                WholeWords(showListing ? "\(q.title): \(q.question)" : q.question, .strong).foregroundStyle(Palette.ink)
                                 Text(q.answer ?? "").font(Txt.muted).foregroundStyle(Palette.muted)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -250,7 +249,7 @@ struct SellerQuestionsBox: View {
         return VStack(alignment: .leading, spacing: 8) {
             Text([showListing ? q.title : nil, Words.questionsAsked(Words.askedDay(q.at))].compactMap { $0 }.joined(separator: " · "))
                 .font(Txt.small).foregroundStyle(Palette.muted)
-            Text(q.question).font(Txt.strong).foregroundStyle(Palette.ink)
+            WholeWords(q.question, .strong).foregroundStyle(Palette.ink)
             if let warning = q.warning { ScamWarningView(warning: warning) }
             TextEditor(text: Binding(get: { text[q.id] ?? "" }, set: { text[q.id] = String($0.prefix(2000)) }))
                 .font(Txt.body)

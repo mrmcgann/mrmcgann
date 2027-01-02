@@ -156,7 +156,7 @@ struct WatchlistsView: View {
                 ForEach(board.outbid.prefix(3)) { i in
                     NavigationLink(value: Route.listing(id: i.id)) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(i.lot.title).font(Txt.strong).foregroundStyle(Palette.brightInk).lines(1)
+                            WholeWords(i.lot.title, .strong).foregroundStyle(Palette.brightInk).lines(1)
                             Beside(gap: 4, under: 0) {
                                 Text("Now \(Words.money(i.lot.currentBid)) · \(app.bidding.yours(i.myMax ?? 0, auto: i.myAuto)) ·")
                                 Countdown(endsAt: i.lot.endsAt)
@@ -287,7 +287,7 @@ struct WatchlistsView: View {
             Beside(gap: 12) {
                 NavigationLink(value: Route.member(name: s.name)) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(s.name).font(Txt.strong).foregroundStyle(Palette.ink)
+                        WholeWords(s.name, .strong).foregroundStyle(Palette.ink)
                         Text(Words.feedbackLine(s.summary)).font(Txt.small).foregroundStyle(Palette.muted)
                         Text("\(Words.count(s.live)) listed now").font(Txt.small).foregroundStyle(Palette.muted)
                     }
@@ -344,7 +344,7 @@ struct WatchCard: View {
                     VStack(alignment: .leading, spacing: 4) {
                         TagView(label: state.t, colour: Palette.tone(state.tone), ink: Palette.onTone(state.tone))
                             .overlay(PillShape(corner: 16).stroke(state.tone == "#FFFFFF" ? Palette.line : Color.clear, lineWidth: 1))
-                        Text(lot.title).font(Txt.strong).foregroundStyle(Palette.ink).lines(2).multilineTextAlignment(.leading)
+                        WholeWords(lot.title, .strong).foregroundStyle(Palette.ink).lines(2).multilineTextAlignment(.leading)
                         if live && lot.isAsking {
                             // an asking price (migration 64): its price, and how long it's listed
                             let w = app.words.buy?.asking ?? WordSet()
@@ -445,7 +445,7 @@ struct WatchCard: View {
             Text("Your listing").font(Txt.small).foregroundStyle(Palette.muted)
         } else if item.lot.isAsking {
             NavigationLink(value: Route.listing(id: item.id)) {
-                Text(app.words.buy?.asking["contact"] ?? "").font(Txt.strong).foregroundStyle(.white).padding(.horizontal, 20).padding(.vertical, 8).frame(minHeight: 44)
+                WholeWords(app.words.buy?.asking["contact"] ?? "", .strong).foregroundStyle(.white).padding(.horizontal, 20).padding(.vertical, 8).frame(minHeight: 44)
                     .background(Palette.blueFill, in: PillShape())
             }
             .buttonStyle(PressStyle())
@@ -453,14 +453,14 @@ struct WatchCard: View {
             // bought on the listing, as many as they want (migration 89)
             if item.lot.left > 0 {
                 NavigationLink(value: Route.listing(id: item.id)) {
-                    Text(app.words.buy?.buyOnly["buy"] ?? "").font(Txt.strong).foregroundStyle(.white).padding(.horizontal, 20).padding(.vertical, 8).frame(minHeight: 44)
+                    WholeWords(app.words.buy?.buyOnly["buy"] ?? "", .strong).foregroundStyle(.white).padding(.horizontal, 20).padding(.vertical, 8).frame(minHeight: 44)
                         .background(Palette.blueFill, in: PillShape())
                 }
                 .buttonStyle(PressStyle())
             }
         } else if !canBid {
             NavigationLink(value: Route.listing(id: item.id)) {
-                Text("Place bid").font(Txt.strong).foregroundStyle(.white).padding(.horizontal, 20).padding(.vertical, 8).frame(minHeight: 44).background(Palette.blueFill, in: PillShape())
+                WholeWords("Place bid", .strong).foregroundStyle(.white).padding(.horizontal, 20).padding(.vertical, 8).frame(minHeight: 44).background(Palette.blueFill, in: PillShape())
             }
             .buttonStyle(PressStyle())
         } else if state.k == "winning" {
@@ -477,13 +477,13 @@ struct WatchCard: View {
     private func finishedActions(_ state: (k: String, t: String, tone: String)) -> some View {
         if state.k == "won" {
             NavigationLink(value: item.invoiceId.map { Route.purchase(id: $0) } ?? Route.purchases) {
-                Text(app.words.buy?.seePurchase ?? "").font(Txt.strong).foregroundStyle(Palette.onInk).padding(.horizontal, 20).padding(.vertical, 8).frame(minHeight: 42)
+                WholeWords(app.words.buy?.seePurchase ?? "", .strong).foregroundStyle(Palette.onInk).padding(.horizontal, 20).padding(.vertical, 8).frame(minHeight: 42)
                     .background(Palette.ink, in: PillShape())
             }
             .buttonStyle(PressStyle())
         } else if state.k == "offers" {
             NavigationLink(value: Route.listing(id: item.id)) {
-                Text("Make an offer").font(Txt.strong).foregroundStyle(.white).padding(.horizontal, 20).padding(.vertical, 8).frame(minHeight: 42).background(Palette.blueFill, in: PillShape())
+                WholeWords("Make an offer", .strong).foregroundStyle(.white).padding(.horizontal, 20).padding(.vertical, 8).frame(minHeight: 42).background(Palette.blueFill, in: PillShape())
             }
             .buttonStyle(PressStyle())
         }
@@ -632,7 +632,7 @@ struct QuickBidSheet: View {
                     Text("left.")
                 }
                 .font(Txt.muted).foregroundStyle(Palette.muted)
-                Text(item.lot.title).font(Txt.strong).foregroundStyle(Palette.ink)
+                WholeWords(item.lot.title, .strong).foregroundStyle(Palette.ink)
                 BidAmountView(draft: $draft, side: side)
                 if let error { NoticeBox(text: error) }
                 PillButton(title: button, wide: true) { review() }

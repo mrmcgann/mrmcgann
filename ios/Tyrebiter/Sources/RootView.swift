@@ -99,16 +99,22 @@ struct UpdateView: View {
 
     var body: some View {
         let words = app.words.update
-        VStack(spacing: 18) {
-            LogoMark(size: 56)
-            WholeWords(words?.title ?? "", .d3).tracking(-1).foregroundStyle(Palette.ink).multilineTextAlignment(.center)
-            Text(words?.line ?? "").font(Txt.muted).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
-            PillButton(title: words?.button ?? "") {
-                if let url = URL(string: app.config?.iosStore ?? words?.fallback["ios"] ?? "") { openURL(url) }
+        // in the middle of the screen, and it scrolls once its words are too big for one
+        GeometryReader { geo in
+            ScrollView {
+                VStack(spacing: 18) {
+                    LogoMark(size: 56)
+                    WholeWords(words?.title ?? "", .d3).tracking(-1).foregroundStyle(Palette.ink).multilineTextAlignment(.center)
+                    Text(words?.line ?? "").font(Txt.muted).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
+                    PillButton(title: words?.button ?? "") {
+                        if let url = URL(string: app.config?.iosStore ?? words?.fallback["ios"] ?? "") { openURL(url) }
+                    }
+                }
+                .padding(32)
+                .frame(maxWidth: .infinity, minHeight: geo.size.height)
             }
+            .scrollBounceBehavior(.basedOnSize)
         }
-        .padding(32)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Palette.bg)
     }
 }

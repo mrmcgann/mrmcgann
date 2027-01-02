@@ -53,7 +53,7 @@ private struct GroupedMoneyField: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(label).font(Txt.label).foregroundStyle(Palette.ink)
             HStack(spacing: 6) {
-                Text("$").font(Txt.strong).foregroundStyle(Palette.muted)
+                WholeWords("$", .strong).foregroundStyle(Palette.muted)
                 TextField("", text: Binding(get: { shownNumber(text) }, set: { text = $0 }))
                     .keyboardType(.numberPad)
                     .font(Txt.body).foregroundStyle(Palette.ink)
@@ -263,7 +263,7 @@ struct FinanceView: View {
         Ends(under: 0) {
             Text(label).font(Txt.muted).foregroundStyle(.white.opacity(0.7))
         } second: {
-            Text(value).font(Txt.strong).foregroundStyle(.white)
+            WholeWords(value, .strong).foregroundStyle(.white)
         }
         .padding(.vertical, 12)
         .overlay(alignment: .bottom) { if !last { Rectangle().fill(.white.opacity(0.14)).frame(height: 1) } }
@@ -378,7 +378,7 @@ struct InsuranceView: View {
                     VStack(spacing: 0) {
                         ForEach(Array((w?.types ?? []).enumerated()), id: \.offset) { i, t in
                             VStack(alignment: .leading, spacing: 4) {
-                                Text(t.first ?? "").font(Txt.strong).foregroundStyle(Palette.ink)
+                                WholeWords(t.first ?? "", .strong).foregroundStyle(Palette.ink)
                                 Text(t.last ?? "").font(Txt.muted).foregroundStyle(Palette.muted)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -585,7 +585,7 @@ struct LeadSheet: View {
 
     private func sent(_ ref: String) -> some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("\(Text(FinanceLines.leadSent(partner.name, kind) + " " + (lead["reference"] ?? "") + " "))\(Text(ref).font(Txt.strong)). \(Text(lead["emailed"] ?? ""))")
+            Text("\(Text(FinanceLines.leadSent(partner.name, kind) + " " + (lead["reference"] ?? "") + " "))\(WholeWords(ref, .strong)). \(Text(lead["emailed"] ?? ""))")
                 .font(Txt.body).foregroundStyle(Palette.ink).textSelection(.enabled)
             PillButton(title: lead["done"] ?? "", wide: true, action: close)
         }
@@ -596,7 +596,7 @@ struct LeadSheet: View {
         let name = [profile?.firstName, profile?.lastName].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ")
         return VStack(alignment: .leading, spacing: 14) {
             if let about, !about.isEmpty {
-                Text("\(Text((lead["about"] ?? "") + " ").font(Txt.strong))\(Text(about))")
+                Text("\(WholeWords((lead["about"] ?? "") + " ", .strong))\(Text(about))")
                     .font(Txt.muted).foregroundStyle(Palette.ink)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(14)
@@ -627,7 +627,7 @@ struct LeadSheet: View {
         Ends(.top, under: 0) {
             Text(label).font(Txt.muted).foregroundStyle(Palette.muted)
         } second: {
-            Text(value).font(Txt.strong).foregroundStyle(Palette.ink)
+            WholeWords(value, .strong).foregroundStyle(Palette.ink)
         }
         .padding(.vertical, 12)
         .overlay(alignment: .bottom) { if !last { Divider() } }

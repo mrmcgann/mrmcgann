@@ -44,7 +44,7 @@ struct SavedSearchesRow: View {
                 SectionHead(title: (w?["title"] ?? "") + ".")
                 Text(w?["lede"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
                 NavigationLink(value: Route.savedSearches) {
-                    Text((w?["all"] ?? "") + " ›").font(Txt.strong).foregroundStyle(Palette.blue)
+                    WholeWords((w?["all"] ?? "") + " ›", .strong).foregroundStyle(Palette.blue)
                 }
                 .buttonStyle(LinkStyle())
             }
@@ -86,7 +86,7 @@ struct SavedSearchList: View {
                         NavigationLink(value: Route.results(query: s.openQuery, title: s.label)) {
                             Beside(gap: 12, under: 6) {
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(s.label).font(Txt.strong).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
+                                    WholeWords(s.label, .strong).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
                                     Text("Saved \(Words.day(s.createdAt))").font(Txt.small).foregroundStyle(Palette.muted)
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -174,7 +174,7 @@ struct SavedNoteBox: View {
         VStack(alignment: .leading, spacing: 6) {
             (Text(w?["results"] ?? "").bold() + Text(w?.line(seen.newCount).map { " " + $0 } ?? "")).font(Txt.body).foregroundStyle(Palette.ink)
             NavigationLink(value: Route.savedSearches) {
-                Text((w?["all"] ?? "") + " ›").font(Txt.strong).foregroundStyle(Palette.blue)
+                WholeWords((w?["all"] ?? "") + " ›", .strong).foregroundStyle(Palette.blue)
             }
             .buttonStyle(LinkStyle())
         }

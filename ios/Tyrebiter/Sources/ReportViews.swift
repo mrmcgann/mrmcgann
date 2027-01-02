@@ -84,7 +84,7 @@ struct ReportsView: View {
                 Divider()
                 Ends(under: 8) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(r.what).font(Txt.strong).foregroundStyle(Palette.ink)
+                        WholeWords(r.what, .strong).foregroundStyle(Palette.ink)
                         if !day.isEmpty { Text(day).font(Txt.small).foregroundStyle(Palette.muted) }
                         if r.sale?.refunded == true { Text(app.words.services?["refunded"] ?? "").font(Txt.small).foregroundStyle(Palette.muted) }
                     }

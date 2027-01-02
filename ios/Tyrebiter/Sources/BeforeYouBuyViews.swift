@@ -29,7 +29,7 @@ struct BeforeYouBuyRows: View {
     private func ahead(_ title: String, _ line: String, _ go: String, _ name: String, open: @escaping () -> Void) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Divider().padding(.bottom, 10)
-            Text(title).font(Txt.strong).foregroundStyle(Palette.ink)
+            WholeWords(title, .strong).foregroundStyle(Palette.ink)
             Text(line).font(Txt.muted).foregroundStyle(Palette.muted)
             Button(go, action: open).font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle()).frame(minHeight: 40).accessibilityIdentifier(name)
         }

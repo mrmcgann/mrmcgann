@@ -28,16 +28,16 @@ struct DealerServicesView: View {
 
     private func tile(_ t: ServiceTile) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(t.name).font(Txt.strong).foregroundStyle(Palette.ink)
+            WholeWords(t.name, .strong).foregroundStyle(Palette.ink)
             // a workshop's repairer licence, which some states ask it to show (migration 160)
             if let licence = t.licence { Text(words.licence(licence)).font(Txt.small).foregroundStyle(Palette.muted) }
             if let link = t.link, let url = URL(string: link) {
-                Button { openURL(url) } label: { Text(words.view + " ›").font(Txt.strong).foregroundStyle(Palette.blue) }
+                Button { openURL(url) } label: { WholeWords(words.view + " ›", .strong).foregroundStyle(Palette.blue) }
                     .buttonStyle(LinkStyle())
                     .accessibilityLabel(t.name + ": " + words.view)
                     .accessibilityIdentifier("service-view-" + t.key)
             } else if let onAsk {
-                Button { onAsk(t) } label: { Text(words.ask(t.about) + " ›").font(Txt.strong).foregroundStyle(Palette.blue) }
+                Button { onAsk(t) } label: { WholeWords(words.ask(t.about) + " ›", .strong).foregroundStyle(Palette.blue) }
                     .buttonStyle(LinkStyle())
                     .accessibilityIdentifier("service-ask-" + t.key)
             } else {

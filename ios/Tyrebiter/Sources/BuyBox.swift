@@ -59,10 +59,10 @@ struct BuyBox: View {
             VStack(alignment: .leading, spacing: 4) {
                 if v.quantitySold > 0 { Text(Words.soldCountLine(v.quantitySold)).font(Txt.small).foregroundStyle(Palette.muted) }
                 if !ended, v.endsAt != nil {
-                    Text(Words.closesLine(v.endsAt, zone: app.shared.zone(lot.state))).font(Txt.strong).foregroundStyle(Palette.ink)
+                    WholeWords(Words.closesLine(v.endsAt, zone: app.shared.zone(lot.state)), .strong).foregroundStyle(Palette.ink)
                     CountdownTo(end: model.box.endsAt).font(Txt.strong).foregroundStyle(Palette.urgent)
                 }
-                if ended { Text("Closed").font(Txt.strong).foregroundStyle(Palette.ink) }
+                if ended { WholeWords("Closed", .strong).foregroundStyle(Palette.ink) }
             }
             if let n = model.me?.bought, n > 0 { bought(n) }
             if !ended {
@@ -101,7 +101,7 @@ struct BuyBox: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(Words.boughtLine(n)).font(Txt.body).foregroundStyle(Palette.ink)
             NavigationLink(value: Route.purchases) {
-                Text("\(w["seeAll"]) ›").font(Txt.strong).foregroundStyle(Palette.brightLink)
+                WholeWords("\(w["seeAll"]) ›", .strong).foregroundStyle(Palette.brightLink)
             }
             .buttonStyle(LinkStyle())
         }
@@ -115,7 +115,7 @@ struct BuyBox: View {
         VStack(alignment: .leading, spacing: 14) {
             if left > 1 { HowMany(label: w["quantity"], most: left, quantity: $qty, fill: Palette.card) }
             Button { open() } label: {
-                Text(w["buy"]).font(Txt.strong).foregroundStyle(Palette.onInk).padding(.vertical, 8).frame(maxWidth: .infinity, minHeight: 52)
+                WholeWords(w["buy"], .strong).foregroundStyle(Palette.onInk).padding(.vertical, 8).frame(maxWidth: .infinity, minHeight: 52)
                     .background(Palette.ink, in: PillShape())
             }
             .buttonStyle(PressStyle())
@@ -125,7 +125,7 @@ struct BuyBox: View {
         if let m = msg { NoticeBox(text: m.text, ok: m.ok) }
         VStack(alignment: .leading, spacing: 6) {
             Ends {
-                Text(w["pay"]).font(Txt.strong)
+                WholeWords(w["pay"], .strong)
             } second: {
                 Text(Words.money(Double(qty) * price)).font(Txt.price)
             }
@@ -142,13 +142,13 @@ struct BuyBox: View {
         let closed = buy?.closed ?? WordSet()
         Group {
             if model.box.live.status == "cancelled" {
-                Text(closed.list("withdrawn").first ?? "").font(Txt.strong).foregroundStyle(Palette.ink)
+                WholeWords(closed.list("withdrawn").first ?? "", .strong).foregroundStyle(Palette.ink)
                 Text(closed.list("withdrawn").dropFirst().first ?? "").font(Txt.muted).foregroundStyle(Palette.muted)
             } else if left <= 0 {
-                Text(w["soldOut"]).font(Txt.strong).foregroundStyle(Palette.ink)
+                WholeWords(w["soldOut"], .strong).foregroundStyle(Palette.ink)
                 Text(w["soldOutLine"]).font(Txt.muted).foregroundStyle(Palette.muted)
             } else {
-                Text(w["closed"]).font(Txt.strong).foregroundStyle(Palette.ink)
+                WholeWords(w["closed"], .strong).foregroundStyle(Palette.ink)
                 Text(w["closedLine"]).font(Txt.muted).foregroundStyle(Palette.muted)
             }
         }

@@ -110,7 +110,7 @@ struct ShippingTemplatesView: View {
     /// Putting it on their listings: the open ones to tick, those with a bid or a sale left as they are.
     @ViewBuilder
     private func useOn(_ t: ShippingTemplate, _ w: TemplateWords) -> some View {
-        Text(w["useTitle", ["name": t.name]]).font(Txt.strong).foregroundStyle(Palette.ink)
+        WholeWords(w["useTitle", ["name": t.name]], .strong).foregroundStyle(Palette.ink)
         Text(w["useLead"]).font(Txt.small).foregroundStyle(Palette.muted)
         if let error { NoticeBox(text: error) }
         if let listings {

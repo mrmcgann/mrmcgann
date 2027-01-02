@@ -39,7 +39,7 @@ struct SearchView: View {
             } else {
                 Section {
                     ForEach(TrySearch.all) { item in
-                        NavigationLink(value: item.route) { Text(item.label).font(Txt.strong).foregroundStyle(Palette.blue) }
+                        NavigationLink(value: item.route) { WholeWords(item.label, .strong).foregroundStyle(Palette.blue) }
                     }
                 } header: {
                     Text("Try").font(Txt.eyebrow)
@@ -80,7 +80,7 @@ struct SuggestionRow: View {
         HStack(spacing: 12) {
             Glyph(ico: suggestion.kind == "store" ? .tag : .search, size: 18).foregroundStyle(Palette.muted)
             VStack(alignment: .leading, spacing: 2) {
-                Text(suggestion.label).font(Txt.strong).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
+                WholeWords(suggestion.label, .strong).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
                 if let sub = suggestion.sub, !sub.isEmpty { Text(sub).font(Txt.small).foregroundStyle(Palette.muted) }
             }
             Spacer(minLength: 8)
@@ -422,8 +422,7 @@ struct ResultsView: View {
 
     /// "Showing 1,234 results".
     private var count: some View {
-        Text(model.facets?.total.map { words?.count($0) ?? "" } ?? (words?["searching"] ?? ""))
-            .font(Txt.strong).foregroundStyle(Palette.ink).monospacedDigit()
+        WholeWords(model.facets?.total.map { words?.count($0) ?? "" } ?? (words?["searching"] ?? ""), .strong).foregroundStyle(Palette.ink).monospacedDigit()
     }
 
     /// Things in a line: swiped along on a phone, or on as many lines as they need in a wide window (a mouse can't swipe).
@@ -577,7 +576,7 @@ struct FilterSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    if big && narrowed { clear.font(Txt.strong).foregroundStyle(Palette.blue) }
+                    if big && narrowed { clear.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle()) }
                     FilterGroups(words: words, categories: categories, kinds: kinds, filters: filters, facets: facets, apply: apply)
                 }
                 .padding(Metrics.gutter)

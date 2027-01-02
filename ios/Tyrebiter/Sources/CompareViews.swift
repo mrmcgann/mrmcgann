@@ -86,7 +86,7 @@ struct CompareTray: View {
         if !list.isEmpty {
             Beside(gap: 12) {
                 Text("\(list.count) \(w?.tray(list.count) ?? "")").font(Txt.label).foregroundStyle(.white)
-                Button { comparing.set([]) } label: { Text(w?["clear"] ?? "").font(Txt.strong).foregroundStyle(.white.opacity(0.8)) }
+                Button { comparing.set([]) } label: { WholeWords(w?["clear"] ?? "", .strong).foregroundStyle(.white.opacity(0.8)) }
                     .buttonStyle(LinkStyle())
                 if list.count >= 2 {
                     PillButton(title: w?["open"] ?? "", height: 40) { nav.go(.compare(ids: list.map(\.id))) }
@@ -159,7 +159,7 @@ struct CompareView: View {
     /// How wide each listing's column is: its share of the room there is, or on a phone going on past the edge.
     private func column(_ n: Int) -> CGFloat {
         let room = window.pane - 2 * (Metrics.gutter + window.margin(.full)) - label
-        return min(max(room / CGFloat(max(n, 1)) - 12, over ? 250 : 190), 300)
+        return min(max(room / CGFloat(max(n, 1)) - 12, over ? 250 : 190), 300) * (over ? max(1, size.reach / 1.4) : 1)
     }
 
     /// How wide the column is that says what each row is.
@@ -194,7 +194,7 @@ struct CompareView: View {
                                             VStack(alignment: .leading, spacing: 8) {
                                                 Stage(lot: l).aspectRatio(4.0 / 3.0, contentMode: .fit)
                                                     .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                                                Text(l.title).font(Txt.strong).foregroundStyle(Palette.ink).lines(3)
+                                                WholeWords(l.title, .strong).foregroundStyle(Palette.ink).lines(3)
                                             }
                                         }
                                         .buttonStyle(PressStyle())
@@ -202,7 +202,7 @@ struct CompareView: View {
                                             removed.append(l.id)
                                             comparing.set(comparing.picks.filter { $0.id != l.id })
                                         } label: {
-                                            Text(page["remove"] ?? "").font(Txt.strong).foregroundStyle(Palette.blue)
+                                            WholeWords(page["remove"] ?? "", .strong).foregroundStyle(Palette.blue)
                                         }
                                         .buttonStyle(LinkStyle())
                                     }

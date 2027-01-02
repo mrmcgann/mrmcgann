@@ -19,11 +19,11 @@ struct ScamWarningView: View {
                 Text(w.saidFine).font(Txt.small).foregroundStyle(Palette.muted).accessibilityFocused($onAnswer)
             } else {
                 VStack(alignment: .leading, spacing: 8) {
-                    Label { Text(w.head).font(Txt.strong) } icon: { Image(systemName: "exclamationmark.triangle").accessibilityHidden(true) }
+                    Label { WholeWords(w.head, .strong) } icon: { Image(systemName: "exclamationmark.triangle").accessibilityHidden(true) }
                         .accessibilityAddTraits(.isHeader)
                     ForEach(lines, id: \.self) { Text($0).font(Txt.body).fixedSize(horizontal: false, vertical: true) }
                     if state == "reported" {
-                        Text(w.reported).font(Txt.strong).accessibilityFocused($onAnswer)
+                        WholeWords(w.reported, .strong).accessibilityFocused($onAnswer)
                     } else {
                         FlowLayout(spacing: 10) {
                             PillButton(title: w.report, kind: .dark, height: 44) { Task { await answer(report: true) } }

@@ -23,7 +23,7 @@ struct SpecialOfferBox: View {
                 Text(offer.tag).font(Txt.label)
                 WholeWords(offer.title, .title)
                 if let subtitle = offer.subtitle { Text(subtitle).font(Txt.muted) }
-                Text(offer.see).font(Txt.strong).padding(.top, 4)
+                WholeWords(offer.see, .strong).padding(.top, 4)
             }
             .foregroundStyle(Palette.ink)
             .multilineTextAlignment(.leading)
@@ -58,7 +58,7 @@ struct SpecialOfferPanel: View {
                 OfferPicture(url: picture)
             }
             Text(offer.body).font(Txt.body).fixedSize(horizontal: false, vertical: true)
-            Text(offer.until).font(Txt.strong)
+            WholeWords(offer.until, .strong)
             Text(offer.foot).font(Txt.muted).foregroundStyle(Palette.muted)
             OutLink(link: offer.link)
             if let said = offer.ask, let ask { PillButton(title: said.label, kind: .dark, wide: true, height: 48) { ask(said.text) } }
@@ -142,7 +142,7 @@ struct FinanceOfferPanel: View {
                     Ends(.firstTextBaseline, under: 0) {
                         Text(r.label).font(Txt.muted).foregroundStyle(Palette.muted)
                     } second: {
-                        Text(r.value).font(Txt.strong)
+                        WholeWords(r.value, .strong)
                     }
                     .padding(.vertical, 9)
                     .accessibilityElement(children: .combine)
@@ -152,7 +152,7 @@ struct FinanceOfferPanel: View {
             Text(offer.note).font(Txt.small).foregroundStyle(Palette.muted)
             if let conditions = offer.conditions { Text(conditions).font(Txt.body) }
             ForEach(offer.who, id: \.self) { Text($0).font(Txt.muted) }
-            Text(offer.until).font(Txt.strong)
+            WholeWords(offer.until, .strong)
             OutLink(link: offer.link)
             if let words = offer.ask, let ask { PillButton(title: words, kind: .dark, wide: true, height: 48, action: ask) }
         }

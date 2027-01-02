@@ -124,7 +124,7 @@ struct OfferBox: View {
     private func offerBox(_ o: PriceOffer, _ v: MyOfferLines, can: Bool) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             WholeWords(v.title, .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
-            Text(v.line).font(Txt.strong).foregroundStyle(Palette.ink).accessibilityIdentifier("my-offer-line")
+            WholeWords(v.line, .strong).foregroundStyle(Palette.ink).accessibilityIdentifier("my-offer-line")
             if let until = v.until { Text(until).font(Txt.muted).foregroundStyle(Palette.ink2) }
             switch v.act {
             case .answer?:
@@ -426,7 +426,7 @@ struct HowMany: View {
     var body: some View {
         let w = app.words.buy?.buyOnly ?? WordSet()
         Ends(under: 8) {
-            Text(label).font(Txt.strong).foregroundStyle(Palette.ink)
+            WholeWords(label, .strong).foregroundStyle(Palette.ink)
         } second: {
             HStack(spacing: 12) {
                 step("−", label: w["fewer"], enabled: quantity > 1) { quantity -= 1 }
@@ -510,7 +510,7 @@ struct SellerOffersBox: View {
                     }
                     .padding(.top, 8)
                 } label: {
-                    Text("\(w["earlier"]) (\(offers.earlier.count))").font(Txt.strong).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
+                    WholeWords("\(w["earlier"]) (\(offers.earlier.count))", .strong).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
                 }
                 .tint(Palette.ink)
             }
@@ -666,7 +666,7 @@ struct OffersToAnswerBox: View {
                 NavigationLink(value: Route.myListing(id: t.lot)) {
                     HStack(spacing: 10) {
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(t.title).font(Txt.strong).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
+                            WholeWords(t.title, .strong).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
                             Text(t.line).font(Txt.small).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
                         }
                         Spacer(minLength: 0)

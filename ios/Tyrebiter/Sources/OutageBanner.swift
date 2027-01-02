@@ -55,7 +55,7 @@ struct OutageBanner: View {
     private var said: some View {
         VStack(alignment: .leading, spacing: 4) {
             if let title = top.title {
-                Text(title).font(Txt.strong).accessibilityAddTraits(.isHeader)
+                WholeWords(title, .strong).accessibilityAddTraits(.isHeader)
             }
             if let line = top.line { Text(line).font(Txt.small) }
             if let old = top.old { Text(old).font(Txt.small) }

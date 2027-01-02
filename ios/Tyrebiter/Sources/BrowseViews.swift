@@ -51,7 +51,7 @@ struct CategoriesView: View {
                 .frame(width: 64, height: 44)
                 .background(Palette.backdrop(category.backdrop), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             Ends(under: 0) {
-                Text(category.label).font(Txt.strong).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
+                WholeWords(category.label, .strong).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
             } second: {
                 if let home = model.home {
                     Text("\(Words.count(home.cats[category.key] ?? 0)) live").font(Txt.small).foregroundStyle(Palette.muted)

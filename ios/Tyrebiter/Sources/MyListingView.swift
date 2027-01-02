@@ -209,16 +209,16 @@ struct MyListingView: View {
         case "live": liveBox(l)
         case "referred":
             box {
-                Text(Words.myReferred(l.currentBid, by: l.decisionBy)).font(Txt.strong).foregroundStyle(Palette.ink)
+                WholeWords(Words.myReferred(l.currentBid, by: l.decisionBy), .strong).foregroundStyle(Palette.ink)
                 Text(words["referredLine"]).font(Txt.body).foregroundStyle(Palette.ink)
                 decide(l, kind: "referral", amount: l.currentBid, offer: nil)
             }
         case "offers":
             box {
-                Text(Words.myOffers(by: l.decisionBy)).font(Txt.strong).foregroundStyle(Palette.ink)
+                WholeWords(Words.myOffers(by: l.decisionBy), .strong).foregroundStyle(Palette.ink)
                 if l.pendingOffers.isEmpty { Text(words["noOffers"]).font(Txt.body).foregroundStyle(Palette.ink) }
                 ForEach(l.pendingOffers) { o in
-                    Text(Words.decideOfferAt(o.amount, when: o.createdAt)).font(Txt.strong).foregroundStyle(Palette.ink)
+                    WholeWords(Words.decideOfferAt(o.amount, when: o.createdAt), .strong).foregroundStyle(Palette.ink)
                     decide(l, kind: "offer", amount: o.amount, offer: o)
                 }
             }
@@ -240,7 +240,7 @@ struct MyListingView: View {
 
     private func draftBox(_ l: MyListing) -> some View {
         box(fill: Palette.panel) {
-            Text(words[l.feePaid ? "draftPaid" : "draftNew"]).font(Txt.strong).foregroundStyle(Palette.ink)
+            WholeWords(words[l.feePaid ? "draftPaid" : "draftNew"], .strong).foregroundStyle(Palette.ink)
             Text(words[l.feePaid ? "draftPaidLine" : "draftNewLine"]).font(Txt.muted).foregroundStyle(Palette.muted)
             PillButton(title: words[l.feePaid ? "checkAndList" : "finish"], wide: true) { nav.push(.listItem(id: l.id)) }
             if !l.feePaid {
@@ -273,7 +273,7 @@ struct MyListingView: View {
             }
         } else {
             box(fill: Palette.panel) {
-                Text(words[l.relistedFrom != nil ? "relisting" : "oneStep"]).font(Txt.strong).foregroundStyle(Palette.ink)
+                WholeWords(words[l.relistedFrom != nil ? "relisting" : "oneStep"], .strong).foregroundStyle(Palette.ink)
                 Text(words["oneStepLine"]).font(Txt.muted).foregroundStyle(Palette.muted)
                 picker(l)
             }
@@ -371,7 +371,7 @@ struct MyListingView: View {
             WholeWords(Words.salesTitle(l.sales.count), .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             ForEach(l.sales) { x in
                 VStack(alignment: .leading, spacing: 10) {
-                    Text(Words.saleLine(x.quantity, x.price, x.at)).font(Txt.strong).foregroundStyle(Palette.ink)
+                    WholeWords(Words.saleLine(x.quantity, x.price, x.at), .strong).foregroundStyle(Palette.ink)
                     if let sale = x.sale {
                         SaleBox(sale: sale, category: l.category) { await load() }
                     } else {
@@ -652,7 +652,7 @@ struct SaleBox: View {
                         .font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                 } else {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(dw["sendTitle"]).font(Txt.strong).foregroundStyle(Palette.ink)
+                        WholeWords(dw["sendTitle"], .strong).foregroundStyle(Palette.ink)
                         Text(dw["sendLead"]).font(Txt.small).foregroundStyle(Palette.muted)
                         FieldBox(label: dw["amount"], text: $amount, kind: .decimal, placeholder: "$")
                         FieldBox(label: dw["note"], text: $shipNote, placeholder: dw["notePlaceholder"])
@@ -671,7 +671,7 @@ struct SaleBox: View {
                         .font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                 } else {
                     VStack(alignment: .leading, spacing: 8) {
-                        if sale.sentAt == nil { Text(dw["markTitle"]).font(Txt.strong).foregroundStyle(Palette.ink) }
+                        if sale.sentAt == nil { WholeWords(dw["markTitle"], .strong).foregroundStyle(Palette.ink) }
                         if let by = Words.sendByLine(sale.sendBy, seller: true, state: sale.sendState) {
                             // due today, or late (migration 95)
                             if sale.sendState == "late" { NoticeBox(text: by) } else {
@@ -716,7 +716,7 @@ struct SaleBox: View {
                 Button(ft["contact"]) { nav.open(link: "/contact") }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
             }
             if reporting, let o = sale.fallThrough, o.canTell {
-                Text(ft["title"]).font(Txt.strong).foregroundStyle(Palette.ink)
+                WholeWords(ft["title"], .strong).foregroundStyle(Palette.ink)
                 Text(o.paid ? ft["leadPaid"] : ft["lead"]).font(Txt.body).foregroundStyle(Palette.ink)
                 Text(ft["why"]).font(Txt.label).foregroundStyle(Palette.ink)
                 ForEach(FellThrough.choices(o, labels: app.words.mine?.failedReasons ?? [], words: ft), id: \.reason) { c in
@@ -739,7 +739,7 @@ struct SaleBox: View {
     /// they're still to choose (an auction's winner chooses on their purchase).
     private var delivery: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(dw["sellerHeading"]).font(Txt.strong).foregroundStyle(Palette.ink)
+            WholeWords(dw["sellerHeading"], .strong).foregroundStyle(Palette.ink)
             if let d = sale.delivery {
                 Text(d.label).font(Txt.body).foregroundStyle(Palette.ink)
                 if let cell = Words.shippingCell(d, shipping: sale.shipping, quantity: sale.quantity, note: sale.shipNote, words: dw) {
@@ -835,7 +835,7 @@ struct ReserveBox: View {
         Group {
             if let r = reserve {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text(Words.reserveTitle(r, met: currentBid >= r)).font(Txt.strong).foregroundStyle(Palette.ink)
+                    WholeWords(Words.reserveTitle(r, met: currentBid >= r), .strong).foregroundStyle(Palette.ink)
                     Text(w["line"]).font(Txt.muted).foregroundStyle(Palette.ink)
                     MoneyField(label: w["placeholder"], text: $amount, fill: Palette.card)
                     PillButton(title: w["lower"], kind: .blue, wide: true) {

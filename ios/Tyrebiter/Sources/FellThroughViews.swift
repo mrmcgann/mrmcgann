@@ -90,7 +90,7 @@ struct RefundsList: View {
             ForEach(refunds) { r in
                 Ends(.top) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(r.what).font(Txt.strong).foregroundStyle(Palette.ink)
+                        WholeWords(r.what, .strong).foregroundStyle(Palette.ink)
                         Text("\(Refunds.whereLine(to: r.to, status: r.status, words: w)) · \(Words.day(r.at))").font(Txt.small)
                             .foregroundStyle(r.status == "failed" ? Palette.badInk : Palette.muted)
                         Text(Refunds.why(r.why, words: w)).font(Txt.small).foregroundStyle(Palette.muted)
@@ -99,7 +99,7 @@ struct RefundsList: View {
                         }
                     }
                 } second: {
-                    Text(Words.money(r.amount, cents: true)).font(Txt.strong).foregroundStyle(Palette.ink)
+                    WholeWords(Words.money(r.amount, cents: true), .strong).foregroundStyle(Palette.ink)
                 }
                 .accessibilityElement(children: .combine)
             }

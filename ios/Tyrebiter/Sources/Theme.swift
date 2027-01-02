@@ -207,9 +207,9 @@ enum Txt {
             let points = UIFontMetrics(forTextStyle: measured)
                 .scaledValue(for: size, compatibleWith: UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(big)))
             guard let font = UIFont(name: Txt.name(weight), size: points) else { return 0 }
-            // (words held together by a space that doesn't break are one)
+            // (words held together by a space that doesn't break are one; and a hair more, or told to be just that wide the word's broken: "Cance/l")
             return words.split { $0.isWhitespace && $0 != "\u{a0}" }
-                .map { ceil((String($0) as NSString).size(withAttributes: [.font: font]).width - tight * CGFloat($0.count)) }.max() ?? 0
+                .map { ceil((String($0) as NSString).size(withAttributes: [.font: font]).width - tight * CGFloat($0.count)) + 1 }.max() ?? 0
         }
     }
 

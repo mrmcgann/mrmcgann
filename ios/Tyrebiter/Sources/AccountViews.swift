@@ -120,7 +120,7 @@ struct AccountMenu: View {
         Button(action: action) {
             HStack(spacing: 14) {
                 Glyph(ico: icon, size: 20)
-                Text(title).font(Txt.strong)
+                WholeWords(title, .strong)
                 Spacer(minLength: 8)
                 if let value { Text(value).font(Txt.label).foregroundStyle(Palette.muted) }
             }
@@ -398,7 +398,7 @@ struct DetailsView: View {
     private func membershipPanel(_ ms: MembershipWords) -> some View {
         let business = member.profile?.isBusiness == true
         return settingsPanel(ms["title"]) {
-            Text(business ? ms["business"] : ms["personal"]).font(Txt.strong).foregroundStyle(Palette.ink)
+            WholeWords(business ? ms["business"] : ms["personal"], .strong).foregroundStyle(Palette.ink)
             Text(Words.membershipLine(member.profile?.membership, since: member.profile?.businessSince, words: ms)).font(Txt.small).foregroundStyle(Palette.muted)
             if business || switching {
                 if !business { Text("\(ms["switchTitle"]) \(ms["switchLine"])").font(Txt.small).foregroundStyle(Palette.ink2) }

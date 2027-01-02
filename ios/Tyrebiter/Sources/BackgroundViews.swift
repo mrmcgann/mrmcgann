@@ -9,6 +9,7 @@ import TyrebiterKit
 /// How a line of a check looks: a tick, an exclamation mark, a cross, or a dash when there's nothing to go on (decoration:
 /// the words beside it say it all).
 struct RecordMark: View {
+    @Environment(\.dynamicTypeSize) private var size
     let look: BackgroundLook
 
     private var fill: Color {
@@ -31,9 +32,9 @@ struct RecordMark: View {
 
     var body: some View {
         Image(systemName: symbol)
-            .font(.system(size: 12, weight: .heavy))
+            .font(.system(size: 12 * size.drawn, weight: .heavy))
             .foregroundStyle(look == .bad ? .white : Palette.on(fill))
-            .frame(width: 26, height: 26)
+            .frame(width: 26 * size.drawn, height: 26 * size.drawn)
             .background(fill, in: Circle())
             .accessibilityHidden(true)
     }
@@ -89,7 +90,7 @@ struct BackgroundCheckView: View {
             RecordMark(look: r.look)
             VStack(alignment: .leading, spacing: 2) {
                 Text(r.label).font(Txt.small).foregroundStyle(Palette.muted)
-                Text(r.text).font(Txt.strong).foregroundStyle(Palette.ink)
+                WholeWords(r.text, .strong).foregroundStyle(Palette.ink)
                 if let more = notes[r.key] ?? r.help, !more.isEmpty { Text(more).font(Txt.muted).foregroundStyle(Palette.ink) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -102,17 +103,18 @@ struct BackgroundCheckView: View {
 /// What a check says in a line, where a buyer's about to bid or buy: tapped, it's down to the check itself.
 struct BackgroundLine: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.bigWords) private var big
     let check: Background
     let see: () -> Void
 
     var body: some View {
         if let w = app.words.background {
             Button(action: see) {
-                HStack(spacing: 12) {
+                HStack(alignment: big ? .top : .center, spacing: 12) {
                     RecordMark(look: w.look(of: check))
                     VStack(alignment: .leading, spacing: 2) {
                         Text(w["title"]).font(Txt.small).foregroundStyle(Palette.muted)
-                        Text(w.brief(of: check)).font(Txt.strong).foregroundStyle(Palette.ink)
+                        WholeWords(w.brief(of: check), .strong).foregroundStyle(Palette.ink)
                         Text(w.brief("see")).font(Txt.label).foregroundStyle(Palette.blue)
                     }
                     .multilineTextAlignment(.leading)
@@ -247,7 +249,7 @@ struct PurchaseBackground: View {
                     Ends {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(w.sale("vin")).font(Txt.small).foregroundStyle(Palette.muted)
-                            Text(vin).font(Txt.strong).foregroundStyle(Palette.ink).textSelection(.enabled).accessibilityIdentifier("purchase-vin")
+                            WholeWords(vin, .strong).foregroundStyle(Palette.ink).textSelection(.enabled).accessibilityIdentifier("purchase-vin")
                         }
                     } second: {
                         CopyButton(value: vin, label: w.sale("vin"))

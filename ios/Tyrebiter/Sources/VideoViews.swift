@@ -19,7 +19,7 @@ struct VideoPage: View {
                         .padding(.leading, 4)
                         .frame(width: 64, height: 64)
                         .background(.white, in: Circle())
-                    Text(vw?["play"] ?? "").font(Txt.strong).foregroundStyle(.white)
+                    WholeWords(vw?["play"] ?? "", .strong).foregroundStyle(.white)
                     Text(vw?["app"] ?? "").font(Txt.small).foregroundStyle(.white.opacity(0.78))
                 }
             }

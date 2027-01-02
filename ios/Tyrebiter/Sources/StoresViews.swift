@@ -55,7 +55,7 @@ struct DealerBox: View {
                         .accessibilityLabel(store.name + " logo")
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(store.name).font(Txt.strong).foregroundStyle(ink)
+                    WholeWords(store.name, .strong).foregroundStyle(ink)
                     if let tagline = store.tagline, !tagline.isEmpty { Text(tagline).font(Txt.small).foregroundStyle(ink) }
                 }
                 Spacer(minLength: 0)
@@ -74,17 +74,17 @@ struct DealerBox: View {
                 // its dealer services (migration 107): the reference site's Dealer Services
                 if let services, !tiles.isEmpty {
                     VStack(alignment: .leading, spacing: 10) {
-                        Text(services.title).font(Txt.strong).foregroundStyle(Palette.ink)
+                        WholeWords(services.title, .strong).foregroundStyle(Palette.ink)
                         DealerServicesView(tiles: tiles, words: services, onAsk: onAsk)
                     }
                     .padding(.top, 4)
                 }
                 NavigationLink(value: Route.store(slug: store.slug, cat: nil, q: nil)) {
-                    Text(lot["dealerOther"]).font(Txt.strong).foregroundStyle(Palette.blue)
+                    WholeWords(lot["dealerOther"], .strong).foregroundStyle(Palette.blue)
                 }
                 .buttonStyle(LinkStyle())
                 if site.hasPrefix("https://"), let url = URL(string: site) {
-                    Button { openURL(url) } label: { Text(lot["website"]).font(Txt.strong).foregroundStyle(Palette.blue) }
+                    Button { openURL(url) } label: { WholeWords(lot["website"], .strong).foregroundStyle(Palette.blue) }
                         .buttonStyle(LinkStyle())
                 }
             }
@@ -126,12 +126,12 @@ struct StoresView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     ScreenHead(title: w?.list["heading"] ?? "", sub: w?.list["lede"])
                     Button { openURL(app.web("/account/store")) } label: {
-                        Text(w?.list["open"] ?? "").font(Txt.strong).foregroundStyle(Palette.blue)
+                        WholeWords(w?.list["open"] ?? "", .strong).foregroundStyle(Palette.blue)
                     }
                     .buttonStyle(LinkStyle())
                     // the dealer directory (migration 110), on the website: every store on show by state and suburb
                     Button { openURL(app.web("/dealers")) } label: {
-                        Text(w?.list["directory"] ?? "").font(Txt.strong).foregroundStyle(Palette.blue)
+                        WholeWords(w?.list["directory"] ?? "", .strong).foregroundStyle(Palette.blue)
                     }
                     .buttonStyle(LinkStyle())
                 }
@@ -267,7 +267,7 @@ struct StoreView: View {
                             // its dealer services, while its package includes them (migration 107; the API sends none otherwise)
                             if let services = w?.services, !services.tiles(page.store.services).isEmpty {
                                 Panel(fill: Palette.panel) {
-                                    Text(services.title).font(Txt.strong).foregroundStyle(Palette.ink)
+                                    WholeWords(services.title, .strong).foregroundStyle(Palette.ink)
                                     DealerServicesView(tiles: services.tiles(page.store.services), words: services)
                                 }
                             }
@@ -312,7 +312,7 @@ struct StoreView: View {
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     WholeWords(s.name, .d3).tracking(-1).foregroundStyle(ink).accessibilityAddTraits(.isHeader)
-                    if !tagline.isEmpty { Text(tagline).font(Txt.strong).foregroundStyle(ink) }
+                    if !tagline.isEmpty { WholeWords(tagline, .strong).foregroundStyle(ink) }
                     if !meta.isEmpty { Text(meta).font(Txt.small).foregroundStyle(ink) }
                 }
                 Spacer(minLength: 0)
@@ -333,9 +333,9 @@ struct StoreView: View {
         let text: String = own.isEmpty ? (w?.aboutDefault(s.name) ?? "") : own
         let makes = w?.authorised(page.makes) ?? ""
         return Panel(fill: Palette.panel) {
-            Text(w?["about"] ?? "").font(Txt.strong).foregroundStyle(Palette.ink)
+            WholeWords(w?["about"] ?? "", .strong).foregroundStyle(Palette.ink)
             Text(text).font(Txt.body).foregroundStyle(Palette.ink)
-            if !makes.isEmpty { Text(makes).font(Txt.strong).foregroundStyle(Palette.ink) }
+            if !makes.isEmpty { WholeWords(makes, .strong).foregroundStyle(Palette.ink) }
         }
     }
 
@@ -349,19 +349,19 @@ struct StoreView: View {
         // its address (migration 110): the street address and postcode the business gives, with its suburb and state
         let address = StoreLines.address(street: s.street, suburb: s.suburb, state: s.state, postcode: s.postcode)
         return Panel(fill: Palette.panel) {
-            Text(w?["contact"] ?? "").font(Txt.strong).foregroundStyle(Palette.ink)
+            WholeWords(w?["contact"] ?? "", .strong).foregroundStyle(Palette.ink)
             if !address.isEmpty {
                 Text(address).font(Txt.body).foregroundStyle(Palette.ink).textSelection(.enabled)
             }
             if !phone.isEmpty {
                 Beside(gap: 4, under: 0) {
                     Text(w?["phone"] ?? "").font(Txt.body).foregroundStyle(Palette.ink)
-                    Button { call(phone) } label: { Text(phone).font(Txt.strong).foregroundStyle(Palette.blue) }
+                    Button { call(phone) } label: { WholeWords(phone, .strong).foregroundStyle(Palette.blue) }
                         .buttonStyle(LinkStyle())
                 }
             }
             if let url = URL(string: site), !site.isEmpty {
-                Button { openURL(url) } label: { Text(siteLabel).font(Txt.strong).foregroundStyle(Palette.blue) }
+                Button { openURL(url) } label: { WholeWords(siteLabel, .strong).foregroundStyle(Palette.blue) }
                     .buttonStyle(LinkStyle())
             }
             Beside(gap: 4, under: 2) {
@@ -369,14 +369,14 @@ struct StoreView: View {
                 if let member = page.member {
                     if !big { Text("·").font(Txt.body).foregroundStyle(Palette.ink) }
                     NavigationLink(value: Route.member(name: member)) {
-                        Text(w?["feedback"] ?? "").font(Txt.strong).foregroundStyle(Palette.blue)
+                        WholeWords(w?["feedback"] ?? "", .strong).foregroundStyle(Palette.blue)
                     }
                     .buttonStyle(LinkStyle())
                 }
             }
             if !record.isEmpty { Text(record).font(Txt.small).foregroundStyle(Palette.muted) }
             // that it takes trade-ins, and its opening hours on its own clock (migration 79)
-            if s.tradeIns { Text(w?["tradeIns"] ?? "").font(Txt.strong).foregroundStyle(Palette.ink) }
+            if s.tradeIns { WholeWords(w?["tradeIns"] ?? "", .strong).foregroundStyle(Palette.ink) }
             if !s.hours.isEmpty, let w {
                 VStack(alignment: .leading, spacing: 4) {
                     (Text(w["hours"]).font(Txt.strong).foregroundColor(Palette.ink)
@@ -444,7 +444,7 @@ struct StoreView: View {
                     .accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: 4) {
-                Text(l.name).font(Txt.strong).foregroundStyle(ink)
+                WholeWords(l.name, .strong).foregroundStyle(ink)
                 if !line.isEmpty { Text(line).font(Txt.small).foregroundStyle(ink) }
             }
             Spacer(minLength: 0)
@@ -532,7 +532,7 @@ private struct InfoPageRow: View {
         VStack(alignment: .leading, spacing: 8) {
             Button { withAnimation(.easeOut(duration: 0.2)) { open.toggle() } } label: {
                 HStack {
-                    Text(page.title).font(Txt.strong).foregroundStyle(Palette.ink)
+                    WholeWords(page.title, .strong).foregroundStyle(Palette.ink)
                     Spacer()
                     Glyph(ico: .chevron, size: 14).foregroundStyle(Palette.muted).rotationEffect(.degrees(open ? 270 : 90))
                 }
@@ -568,7 +568,7 @@ struct StorePromosView: View {
                 Spacer()
                 if !reduceMotion && promos.count > 1 {
                     Button { paused.toggle() } label: {
-                        Text(paused ? words["play"] : words["pause"]).font(Txt.strong).foregroundStyle(Palette.blue)
+                        WholeWords(paused ? words["play"] : words["pause"], .strong).foregroundStyle(Palette.blue)
                     }
                     .buttonStyle(LinkStyle())
                 }

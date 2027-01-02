@@ -185,7 +185,7 @@ struct CourierEstimateBox: View {
         ForEach(e.choices) { way in
             let one = way.options.count == 1
             VStack(alignment: .leading, spacing: 8) {
-                Text(one ? "\(way.title): \(Words.moneyAuto(way.options[0].cost))" : way.title).font(Txt.strong).foregroundStyle(Palette.ink)
+                WholeWords(one ? "\(way.title): \(Words.moneyAuto(way.options[0].cost))" : way.title, .strong).foregroundStyle(Palette.ink)
                 Text(way.note).font(Txt.small).foregroundStyle(Palette.muted)
                 PillButton(title: w[one ? "useOne" : "use"], kind: .soft, height: 44) {
                     ask.use(way.options)
@@ -271,7 +271,7 @@ struct SaleCourier: View {
         if let c = app.words.courier {
             if let b = courier {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(b.title).font(Txt.strong).foregroundStyle(Palette.ink)
+                    WholeWords(b.title, .strong).foregroundStyle(Palette.ink)
                     Text(c.saleLine(b, seller: seller)).font(Txt.body).foregroundStyle(Palette.ink)
                     if let number = b.number {
                         Text(Words.fill(c.sale["track"], ["number": number])).font(Txt.body).foregroundStyle(Palette.ink).textSelection(.enabled)
@@ -377,9 +377,9 @@ struct CouriersView: View {
                 Divider()
                 VStack(alignment: .leading, spacing: 6) {
                     Ends(.firstTextBaseline, under: 0) {
-                        Text(b.contents).font(Txt.strong).foregroundStyle(Palette.ink)
+                        WholeWords(b.contents, .strong).foregroundStyle(Palette.ink)
                     } second: {
-                        if let price = b.price { Text(Words.moneyAuto(price)).font(Txt.strong).foregroundStyle(Palette.ink) }
+                        if let price = b.price { WholeWords(Words.moneyAuto(price), .strong).foregroundStyle(Palette.ink) }
                     }
                     Text("\(b.route), \(b.carrier)").font(Txt.small).foregroundStyle(Palette.muted)
                     Text(b.line).font(Txt.small).foregroundStyle(Palette.muted)
@@ -762,7 +762,7 @@ struct NewCourierView: View {
             WholeWords(w[side == .from ? "from" : "to"], .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             if fixed(side) {
                 VStack(alignment: .leading, spacing: 2) {
-                    if !given.name.isEmpty { Text(given.name).font(Txt.strong) }
+                    if !given.name.isEmpty { WholeWords(given.name, .strong) }
                     if !given.company.isEmpty && given.company != given.name { Text(given.company) }
                     if !given.line1.isEmpty { Text([given.line1, given.line2].filter { !$0.isEmpty }.joined(separator: ", ")) }
                     Text(given.place)
@@ -823,7 +823,7 @@ struct NewCourierView: View {
         FieldBox(label: w["note"], text: $note, hint: w["noteHint"])
             .onChange(of: note) { _, now in if now.count > c.limits.note { note = String(now.prefix(c.limits.note)) } }
         VStack(alignment: .leading, spacing: 8) {
-            Text(w["never"]).font(Txt.strong).foregroundStyle(Palette.ink)
+            WholeWords(w["never"], .strong).foregroundStyle(Palette.ink)
             ForEach(c.never, id: \.self) { Text("• \($0)").font(Txt.muted).foregroundStyle(Palette.ink) }
             small(w["neverFoot"])
         }

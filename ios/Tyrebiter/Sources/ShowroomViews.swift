@@ -23,7 +23,7 @@ struct ShowroomBand: View {
                 VStack(alignment: .leading, spacing: 6) {
                     WholeWords("\(w["title"]).", .h).foregroundStyle(Palette.ink)
                     Text(lede(w)).font(Txt.body).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
-                    Text("\(go(w)) ›").font(Txt.strong).foregroundStyle(Palette.brightLink).multilineTextAlignment(.leading)
+                    WholeWords("\(go(w)) ›", .strong).foregroundStyle(Palette.brightLink).multilineTextAlignment(.leading)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .padding(22)
@@ -91,7 +91,7 @@ struct ShowroomView: View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
                 ShowroomTitle(text: w["makes"])
-                if d.new + d.demo > 0 { Text(w.here(new: d.new, demo: d.demo)).font(Txt.strong).foregroundStyle(Palette.ink) }
+                if d.new + d.demo > 0 { WholeWords(w.here(new: d.new, demo: d.demo), .strong).foregroundStyle(Palette.ink) }
             }
             CardGrid(min: window.side ? 200 : 150, gap: 12, even: true) {
                 ForEach(d.makes) { m in
@@ -308,6 +308,7 @@ private struct ModelTile: View {
                 if let from = words.from(hereFrom: model.hereFrom, from: model.from, state: model.state) { Text(from).font(Txt.label).foregroundStyle(Palette.ink) }
             }
             .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 2)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -360,7 +361,7 @@ private struct VersionsTable: View {
         HStack(alignment: .top, spacing: 0) {
             if beside { Text(words["version"]).font(Txt.label).foregroundStyle(Palette.ink).padding(.horizontal, 14).frame(width: least, alignment: .leading) }
             ForEach(versions.rows.indices, id: \.self) { i in
-                Text(versions.rows[i].name).font(Txt.strong).foregroundStyle(Palette.ink).padding(.horizontal, 14).frame(width: one, alignment: .leading)
+                WholeWords(versions.rows[i].name, .strong).foregroundStyle(Palette.ink).padding(.horizontal, 14).frame(width: one, alignment: .leading)
             }
         }
         .padding(.vertical, 14)
@@ -437,7 +438,7 @@ private struct DealerRow: View {
         HStack(spacing: 14) {
             logo
             VStack(alignment: .leading, spacing: 2) {
-                Text(dealer.name).font(Txt.strong).foregroundStyle(Palette.ink)
+                WholeWords(dealer.name, .strong).foregroundStyle(Palette.ink)
                 if !dealer.place.isEmpty { Text(dealer.place).font(Txt.small).foregroundStyle(Palette.muted) }
             }
             .multilineTextAlignment(.leading)

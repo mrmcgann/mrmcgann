@@ -60,7 +60,7 @@ struct DiscoverView: View {
                 header
                 if let notice = app.config?.notice {
                     // a notice for everyone, from the site's settings (as the first app shows it)
-                    Text(notice).font(Txt.strong).foregroundStyle(Palette.ink)
+                    WholeWords(notice, .strong).foregroundStyle(Palette.ink)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(16)
                         .filled(Palette.sunSoft, radius: 18)
@@ -128,8 +128,8 @@ struct DiscoverView: View {
                 HStack(spacing: 10) {
                     Glyph(ico: .search)
                     // (what it finds is more than a line once their words are big)
-                    Text(big ? "Search" : app.words.search?["placeholder"] ?? "Search").font(Txt.body).lines(1).multilineTextAlignment(.leading)
-                    Spacer()
+                    Text(big ? "Search" : app.words.search?["placeholder"] ?? "Search").font(Txt.body).lines(1).minimumScaleFactor(0.85).multilineTextAlignment(.leading)
+                    Spacer(minLength: 0)
                 }
                 .foregroundStyle(Palette.muted)
                 .padding(.leading, 20)
@@ -246,7 +246,7 @@ struct DiscoverView: View {
                 SectionHead(title: (w.row["title"] ?? "") + ".")
                 Text(w.row["lede"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)
                 NavigationLink(value: Route.recentlyViewed) {
-                    Text((w.row["about"] ?? "") + " ›").font(Txt.strong).foregroundStyle(Palette.blue)
+                    WholeWords((w.row["about"] ?? "") + " ›", .strong).foregroundStyle(Palette.blue)
                 }
                 .buttonStyle(LinkStyle())
             }
@@ -265,7 +265,7 @@ struct DiscoverView: View {
             VStack(alignment: .leading, spacing: 6) {
                 WholeWords(w?.list["heading"] ?? "", .h).foregroundStyle(Palette.ink)
                 Text(w?.list["lede"] ?? "").font(Txt.muted).foregroundStyle(Palette.muted).multilineTextAlignment(.leading)
-                Text("\(w?["allStores"] ?? "") ›").font(Txt.strong).foregroundStyle(Palette.blue)
+                WholeWords("\(w?["allStores"] ?? "") ›", .strong).foregroundStyle(Palette.blue)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .padding(22)

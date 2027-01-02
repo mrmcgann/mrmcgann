@@ -409,7 +409,7 @@ struct ChatsView: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Ends(gap: 8, under: 0) {
-                    Text(c.store.name).font(Txt.strong).foregroundStyle(Palette.ink).lines(1)
+                    WholeWords(c.store.name, .strong).foregroundStyle(Palette.ink).lines(1)
                 } second: {
                     Text(ChatLines.when(c.lastAt, zone: .current)).font(Txt.small).foregroundStyle(Palette.muted)
                 }

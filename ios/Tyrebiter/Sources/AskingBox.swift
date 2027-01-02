@@ -90,7 +90,7 @@ struct AskingBox: View {
                     figure(full).accessibilityIdentifier("asking-full")
                 }
                 if ask.onApplication { Text(ways["poaLead"]).font(Txt.muted).foregroundStyle(Palette.muted) }
-                if lot.nearOffer && !ask.onApplication { Text(w["nearOffer"]).font(Txt.strong).foregroundStyle(Palette.ink2) }
+                if lot.nearOffer && !ask.onApplication { WholeWords(w["nearOffer"], .strong).foregroundStyle(Palette.ink2) }
                 // a store's sale (migration 67): the price it was for the 28 days before, how much off, and its end
                 let sale = lot.sale(now: now)
                 if let sale {
@@ -110,7 +110,7 @@ struct AskingBox: View {
             if lot.status == "sold" {
                 soldBox
             } else if lot.status != "live" {
-                Text(w["closed"]).font(Txt.strong).foregroundStyle(Palette.ink)
+                WholeWords(w["closed"], .strong).foregroundStyle(Palette.ink)
             } else if me?.isSeller == true {
                 NoticeBox(text: w["own"], ok: true)
             } else {
@@ -139,14 +139,14 @@ struct AskingBox: View {
         let sold = app.words.buy?.soldByOffer ?? WordSet()
         return VStack(alignment: .leading, spacing: 10) {
             if let invoice = me?.invoiceId {
-                Text(Words.soldLine(mine: true, price: nil)).font(Txt.strong).foregroundStyle(Palette.ink)
+                WholeWords(Words.soldLine(mine: true, price: nil), .strong).foregroundStyle(Palette.ink)
                 NavigationLink(value: Route.purchase(id: invoice)) {
-                    Text(app.words.buy?.seePurchase ?? "").font(Txt.strong).foregroundStyle(Palette.onInk).padding(.horizontal, 20).padding(.vertical, 8).frame(minHeight: 48)
+                    WholeWords(app.words.buy?.seePurchase ?? "", .strong).foregroundStyle(Palette.onInk).padding(.horizontal, 20).padding(.vertical, 8).frame(minHeight: 48)
                         .background(Palette.ink, in: PillShape())
                 }
                 .buttonStyle(PressStyle())
             } else {
-                Text(sold["title"]).font(Txt.strong).foregroundStyle(Palette.ink)
+                WholeWords(sold["title"], .strong).foregroundStyle(Palette.ink)
                 Text(sold["line"]).font(Txt.muted).foregroundStyle(Palette.muted)
             }
         }
@@ -247,7 +247,7 @@ struct AskingBox: View {
                 Text(words["price"]).font(Txt.label).foregroundStyle(Palette.ink).padding(.top, 4)
                 Text(price).font(Txt.jakarta("ExtraBold", 26, .title2)).tracking(-0.5).foregroundStyle(Palette.ink)
                     .accessibilityIdentifier("watch-offer-price")
-                if let off = o.off { Text(off).font(Txt.strong).foregroundStyle(Palette.ink) }
+                if let off = o.off { WholeWords(off, .strong).foregroundStyle(Palette.ink) }
             } else {
                 Text(o.extraLabel).font(Txt.label).foregroundStyle(Palette.ink).padding(.top, 4)
                 if let extra = o.extra { WholeWords(extra, .title).foregroundStyle(Palette.ink).accessibilityIdentifier("watch-offer-extra") }

@@ -34,6 +34,10 @@ on:
         description: With Increase Contrast on
         type: boolean
         default: false
+      words:
+        description: Only words that are cut short or broken in two, the whole way down each screen (as big as they go unless "text" says)
+        type: boolean
+        default: false
       audit:
         description: No pictures, Apple's own accessibility audit of each screen
         type: boolean
@@ -49,7 +53,7 @@ permissions:
 
 # one of each at a time: a phone, an iPad and a window's size can be drawn side by side
 concurrency:
-  group: ios-pictures-${{ github.ref }}-${{ inputs.watch }}-${{ inputs.device }}-${{ inputs.turned }}-${{ inputs.size }}-${{ inputs.text }}-${{ inputs.strong }}-${{ inputs.audit }}-${{ inputs.mac }}
+  group: ios-pictures-${{ github.ref }}-${{ inputs.watch }}-${{ inputs.device }}-${{ inputs.turned }}-${{ inputs.size }}-${{ inputs.text }}-${{ inputs.strong }}-${{ inputs.words }}-${{ inputs.audit }}-${{ inputs.mac }}
   cancel-in-progress: true
 
 jobs:
@@ -84,6 +88,7 @@ jobs:
           LOOKS: ${{ inputs.looks || 'light dark' }}
           TEXT: ${{ inputs.text }}
           STRONG: ${{ inputs.strong && '1' || '' }}
+          WORDS: ${{ inputs.words && '1' || '' }}
           AUDIT: ${{ inputs.audit && '1' || '' }}
         run: ios/Pictures/draw.sh
       - name: What stopped the app, if anything did

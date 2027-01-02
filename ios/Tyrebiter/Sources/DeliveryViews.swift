@@ -17,7 +17,7 @@ struct DeliveryPicker: View {
     var body: some View {
         let w = app.words.buy?.delivery ?? WordSet()
         VStack(alignment: .leading, spacing: 8) {
-            Text(w["title"]).font(Txt.strong).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(w["title"], .strong).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             ForEach(choices) { c in
                 RadioRow(label: c.label, on: draft.key == c.key,
                          detail: c.kind == "pickup" ? nil : Words.shippingCell(c, shipping: Words.shipTotal(c, quantity: quantity), quantity: quantity, words: w)) {
@@ -39,7 +39,7 @@ struct DeliveryPicker: View {
             }
             if let c = draft.chosen(choices), c.kind != "pickup", c.kind != "combine" {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(w["addressTitle"]).font(Txt.strong).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                    WholeWords(w["addressTitle"], .strong).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
                     FieldBox(label: w["name"], text: $draft.address.name, kind: .name)
                     FieldBox(label: w["line1"], text: $draft.address.line1, kind: .street)
                     FieldBox(label: w["line2"], text: line2, kind: .street)
@@ -113,7 +113,7 @@ struct PurchaseDelivery: View {
         let cw = app.words.buy?.cancel ?? WordSet()
         let q = detail.purchase.quantity
         VStack(alignment: .leading, spacing: 10) {
-            Text(w["heading"]).font(Txt.strong).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+            WholeWords(w["heading"], .strong).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
             if let d = detail.delivery {
                 Text(d.label).font(Txt.body).foregroundStyle(Palette.ink)
                 if d.kind == "combine", let ref = d.with {
@@ -149,7 +149,7 @@ struct PurchaseDelivery: View {
                             PillButton(title: cw["button"], kind: .white) { confirming = true }
                         } else {
                             VStack(alignment: .leading, spacing: 10) {
-                                Text(cw["confirmTitle"]).font(Txt.strong).foregroundStyle(Palette.ink)
+                                WholeWords(cw["confirmTitle"], .strong).foregroundStyle(Palette.ink)
                                 Text(cw["confirmLead"].replacingOccurrences(of: "{total}", with: Words.moneyAuto(detail.toPay))).font(Txt.body).foregroundStyle(Palette.ink)
                                 PillButton(title: busy ? cw["cancelling"] : cw["confirm"], kind: .dark, wide: true) { Task { await cancel() } }
                                     .disabled(busy)

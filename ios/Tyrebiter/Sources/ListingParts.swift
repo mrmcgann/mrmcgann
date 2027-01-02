@@ -20,7 +20,7 @@ struct QuestionBox: View {
         VStack(alignment: .leading, spacing: 12) {
             if !mine.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(w["mine"]).font(Txt.strong).foregroundStyle(Palette.ink)
+                    WholeWords(w["mine"], .strong).foregroundStyle(Palette.ink)
                     ForEach(Array(mine.enumerated()), id: \.offset) { _, q in
                         VStack(alignment: .leading, spacing: 2) {
                             Text(q.question).font(Txt.body).foregroundStyle(Palette.ink)
@@ -123,7 +123,7 @@ struct FavouriteSellerButton: View {
         Button(action: action) {
             HStack(spacing: 8) {
                 Glyph(ico: on ? .heartOn : .heart, size: 18)
-                Text(app.words.buy?.lot[on ? "favouriteOn" : "favourite"] ?? "").font(Txt.strong)
+                WholeWords(app.words.buy?.lot[on ? "favouriteOn" : "favourite"] ?? "", .strong)
             }
             .foregroundStyle(Palette.ink)
             .padding(.horizontal, 16)

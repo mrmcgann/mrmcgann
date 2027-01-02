@@ -57,7 +57,7 @@ struct FixedOfferBox: View {
         let v = FixedOffers.lines(o, zone: app.shared.zone(o.state ?? listing.lot.state), words: w)
         return VStack(alignment: .leading, spacing: 10) {
             WholeWords(w["title"], .title).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
-            Text(v.line).font(Txt.strong).foregroundStyle(Palette.ink).accessibilityIdentifier("fixed-offer-line")
+            WholeWords(v.line, .strong).foregroundStyle(Palette.ink).accessibilityIdentifier("fixed-offer-line")
             Text(v.until).font(Txt.muted).foregroundStyle(Palette.ink2)
             if v.open {
                 Text(v.note).font(Txt.small).foregroundStyle(Palette.ink2)
@@ -80,7 +80,7 @@ struct FixedOfferBox: View {
                         .accessibilityIdentifier("fixed-decline")
                 }
             } else if let done = v.done {
-                Text(done).font(Txt.strong).foregroundStyle(Palette.ink).accessibilityIdentifier("fixed-offer-done")
+                WholeWords(done, .strong).foregroundStyle(Palette.ink).accessibilityIdentifier("fixed-offer-done")
                 if o.mine == "accepted", let invoice = o.invoiceId {
                     PillButton(title: w["seePurchase"], kind: .dark, height: 44) { nav.push(.purchase(id: invoice)) }
                 }
@@ -275,7 +275,7 @@ struct FixedOfferSendBox: View {
     private var sendBox: some View {
         VStack(alignment: .leading, spacing: 12) {
             if brief.asks > 0 {
-                Text(brief.asks == 1 ? w["askOne"] : Words.fill(w["askMany"], ["n": "\(brief.asks)"])).font(Txt.strong).foregroundStyle(Palette.ink)
+                WholeWords(brief.asks == 1 ? w["askOne"] : Words.fill(w["askMany"], ["n": "\(brief.asks)"]), .strong).foregroundStyle(Palette.ink)
             }
             if let v = view {
                 form(v)
@@ -338,7 +338,7 @@ struct FixedOfferSendBox: View {
             if let c = checked {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(w["preview"]).font(Txt.label).foregroundStyle(Palette.muted)
-                    Text(c.title).font(Txt.strong).foregroundStyle(Palette.ink)
+                    WholeWords(c.title, .strong).foregroundStyle(Palette.ink)
                     Text(c.body).font(Txt.body).foregroundStyle(Palette.ink)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

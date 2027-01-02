@@ -175,7 +175,7 @@ struct Steps: View {
     var body: some View {
         ForEach(Array(steps.enumerated()), id: \.offset) { i, step in
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text("\(i + 1).").font(Txt.strong).frame(minWidth: 20, alignment: .leading)
+                WholeWords("\(i + 1).", .strong).frame(minWidth: 20, alignment: .leading)
                 Text(step).font(Txt.body).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
             }
             .foregroundStyle(Palette.ink)
@@ -673,8 +673,7 @@ struct SpinOverlay: View {
                 VStack(spacing: 12) {
                     if taker.enough { PillButton(title: a["back"], kind: .white, height: 48, action: back) }
                     if going {
-                        Text(walking ? w.app("round", ["pct": "\(Int(taker.part * 100))"]) : w.pictures(taker.taken))
-                            .font(Txt.strong).foregroundStyle(Palette.ink)
+                        WholeWords(walking ? w.app("round", ["pct": "\(Int(taker.part * 100))"]) : w.pictures(taker.taken), .strong).foregroundStyle(Palette.ink)
                             .padding(.horizontal, 14).padding(.vertical, 7).background(.white.opacity(0.92), in: PillShape())
                     }
                     if !across { ring }

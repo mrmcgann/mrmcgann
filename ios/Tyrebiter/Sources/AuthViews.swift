@@ -553,7 +553,7 @@ struct MembershipChoice: View {
                 let on = (k.value == "business") == business
                 Button { business = k.value == "business" } label: {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(k.label).font(Txt.strong).foregroundStyle(Palette.ink)
+                        WholeWords(k.label, .strong).foregroundStyle(Palette.ink)
                         Text(k.line).font(Txt.small).foregroundStyle(Palette.ink2).multilineTextAlignment(.leading)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

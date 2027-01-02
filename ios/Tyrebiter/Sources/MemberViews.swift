@@ -36,7 +36,7 @@ struct NotificationsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 ScreenHead(title: "Notifications.", sub: app.words.notifications["line"])
-                NavigationLink(value: Route.alerts) { Text("Change what we send ›").font(Txt.strong).foregroundStyle(Palette.blue) }.buttonStyle(LinkStyle())
+                NavigationLink(value: Route.alerts) { WholeWords("Change what we send ›", .strong).foregroundStyle(Palette.blue) }.buttonStyle(LinkStyle())
                 if let list = model.list {
                     if list.isEmpty {
                         EmptyBox(title: "Nothing yet.", sub: app.words.notifications["empty"] ?? "")
@@ -64,7 +64,7 @@ struct NotificationsView: View {
         } label: {
             VStack(alignment: .leading, spacing: 6) {
                 Ends(.firstTextBaseline, under: 2) {
-                    Text(n.title).font(Txt.strong).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
+                    WholeWords(n.title, .strong).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
                 } second: {
                     TimelineView(.periodic(from: .now, by: 60)) { _ in
                         Text(Words.ago(n.createdAt, now: app.now())).font(Txt.small).foregroundStyle(Palette.muted)

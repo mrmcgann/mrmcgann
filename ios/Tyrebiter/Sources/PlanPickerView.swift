@@ -140,9 +140,9 @@ struct PlanPickerView: View {
                 let had = v.locked && Plans.has(v.current, e.key, included: included)
                 VStack(alignment: .leading, spacing: 4) {
                     if included(plan.package).contains(e.key) {
-                        Text("\(e.name) · \(Words.planIncluded(packageName))").font(Txt.strong).foregroundStyle(Palette.muted)
+                        WholeWords("\(e.name) · \(Words.planIncluded(packageName))", .strong).foregroundStyle(Palette.muted)
                     } else if had {
-                        Text("\(e.name) · \(w?.plan["had"] ?? "")").font(Txt.strong).foregroundStyle(Palette.muted)
+                        WholeWords("\(e.name) · \(w?.plan["had"] ?? "")", .strong).foregroundStyle(Palette.muted)
                     } else {
                         CheckRow(label: "\(e.name) · \(Words.moneyAuto(v.extraPrices[e.key] ?? 0))", on: extras.contains(e.key)) {
                             extras = extras.contains(e.key) ? extras.filter { $0 != e.key } : extras + [e.key]

@@ -56,7 +56,7 @@ struct PurchasesView: View {
         let tag = p.tag
         return VStack(alignment: .leading, spacing: 6) {
             Ends {
-                Text(p.ref).font(Txt.strong).foregroundStyle(Palette.ink)
+                WholeWords(p.ref, .strong).foregroundStyle(Palette.ink)
             } second: {
                 TagView(label: tag.text, colour: Palette.tone(tag.tone), ink: Palette.onTone(tag.tone))
             }
@@ -129,7 +129,7 @@ struct PurchaseView: View {
     private func cancelledBox(_ d: PurchaseDetail) -> some View {
         let cw = app.words.buy?.cancel ?? WordSet()
         return VStack(alignment: .leading, spacing: 6) {
-            Text(cw["cancelledTitle"]).font(Txt.strong)
+            WholeWords(cw["cancelledTitle"], .strong)
             Text(FellThrough.cancelledLine(d.problem, day: d.cancelledDay, seller: false, words: app.words.buy?.fellThrough ?? WordSet())
                  ?? Words.cancelledLine(day: d.cancelledDay, by: d.cancelledBy, seller: false, reason: d.purchase.cancelReason)).font(Txt.body)
             if let refund = Words.refundLine(total: d.refundDue, refundedDay: d.refundedDay, seller: false) { Text(refund).font(Txt.body) }
@@ -146,7 +146,7 @@ struct PurchaseView: View {
         let dw = app.words.buy?.dispute ?? DisputeWords()
         if let report = d.dispute, let line = Words.disputeLine(report, seller: false, words: dw) {
             VStack(alignment: .leading, spacing: 6) {
-                Text(dw["heading"]).font(Txt.strong).foregroundStyle(Palette.ink)
+                WholeWords(dw["heading"], .strong).foregroundStyle(Palette.ink)
                 Text(line).font(Txt.body).foregroundStyle(Palette.ink)
                 Button(dw["see"]) { nav.push(.dispute(id: report.id)) }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
             }
@@ -175,7 +175,7 @@ struct PurchaseView: View {
                          ? Words.purchaseBoughtSome(d.who, quantity: p.quantity, each: p.unitPrice ?? 0, price: p.price)
                          : Words.purchaseBought(d.who, price: p.price)).font(Txt.body).foregroundStyle(Palette.ink)
                     Text("\(Words.purchaseGst(d.gstStatus == "inc")) Listing #\(p.lotId).").font(Txt.small).foregroundStyle(Palette.muted)
-                    NavigationLink(value: Route.listing(id: p.lotId)) { Text("See the listing").font(Txt.strong).foregroundStyle(Palette.blue) }
+                    NavigationLink(value: Route.listing(id: p.lotId)) { WholeWords("See the listing", .strong).foregroundStyle(Palette.blue) }
                         .buttonStyle(LinkStyle())
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -199,7 +199,7 @@ struct PurchaseView: View {
                 if d.awaiting || d.paid || (d.cancelled && d.cancelledBy != nil), let s = d.seller { sellerBox(s, title: w["seller"]) }
                 if d.paid {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(w["paid"]).font(Txt.strong)
+                        WholeWords(w["paid"], .strong)
                         if let address = d.pickup?.address, !address.isEmpty { Text(Words.purchasePickup(address, notes: d.pickup?.notes)).font(Txt.body) }
                         // nobody registers parts or gear
                         if app.shared.category(d.category)?.parts != true { Text(w["rego"]).font(Txt.small) }
@@ -279,7 +279,7 @@ struct PurchaseView: View {
         Beside(gap: 8, under: 4) {
             Text(label).font(Txt.muted).foregroundStyle(Palette.muted)
             Apart()
-            Text(value).font(Txt.strong).foregroundStyle(Palette.ink).textSelection(.enabled)
+            WholeWords(value, .strong).foregroundStyle(Palette.ink).textSelection(.enabled)
             CopyButton(value: value, label: label)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -289,12 +289,12 @@ struct PurchaseView: View {
 
     private func sellerBox(_ s: PurchaseDetail.Party, title: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(Txt.strong).foregroundStyle(Palette.ink)
+            WholeWords(title, .strong).foregroundStyle(Palette.ink)
             Text(s.company.map { $0.isEmpty ? s.name : "\($0) (\(s.name))" } ?? s.name).font(Txt.body).foregroundStyle(Palette.ink)
             if let mobile = s.mobile, !mobile.isEmpty {
                 // shown as text too: a phone link may do nothing on some devices
                 Button { if let url = URL(string: "tel:\(mobile.filter { $0.isNumber || $0 == "+" })") { openURL(url) } } label: {
-                    Text(Words.phoneShown(mobile)).font(Txt.strong).foregroundStyle(Palette.blue)
+                    WholeWords(Words.phoneShown(mobile), .strong).foregroundStyle(Palette.blue)
                 }
                 .buttonStyle(LinkStyle())
             }

@@ -20,7 +20,7 @@ private struct SunNotice: View {
     let text: String
 
     var body: some View {
-        Text(text).font(Txt.strong).foregroundStyle(Palette.ink)
+        WholeWords(text, .strong).foregroundStyle(Palette.ink)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)
             .filled(Palette.sun, radius: 16)
@@ -40,7 +40,7 @@ struct FaqRow: View {
         VStack(alignment: .leading, spacing: 10) {
             Button { withAnimation(.easeOut(duration: 0.2)) { open = !shown } } label: {
                 HStack(alignment: .top, spacing: 12) {
-                    Text(q).font(Txt.strong).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
+                    WholeWords(q, .strong).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
                     Spacer(minLength: 0)
                     Glyph(ico: .chevron, size: 14).foregroundStyle(Palette.muted).rotationEffect(.degrees(shown ? 270 : 90)).padding(.top, 4)
                 }

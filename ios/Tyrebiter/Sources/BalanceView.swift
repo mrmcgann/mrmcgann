@@ -125,7 +125,7 @@ struct TopUpBox: View {
         Group {
             if let w = waiting, let bank {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("Send \(Words.moneyAuto(w.total)) with the reference \(w.reference).").font(Txt.strong).foregroundStyle(Palette.ink)
+                    WholeWords("Send \(Words.moneyAuto(w.total)) with the reference \(w.reference).", .strong).foregroundStyle(Palette.ink)
                     PayBox(amount: w.total, reference: w.reference, bank: bank, note: app.words.balance?.arrives)
                     Button("Top up a different way") { waiting = nil }.font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle())
                 }
@@ -223,7 +223,7 @@ extension TopUpBox {
                 // joining's sheet has nowhere to go: Saved cards is on My Tyrebiter
                 if !compact {
                     NavigationLink(value: Route.savedCards) {
-                        Text((saved.isEmpty ? cw.payWord("save") : cw.payWord("manage")) + " ›").font(Txt.strong).foregroundStyle(Palette.blue)
+                        WholeWords((saved.isEmpty ? cw.payWord("save") : cw.payWord("manage")) + " ›", .strong).foregroundStyle(Palette.blue)
                     }
                     .buttonStyle(LinkStyle())
                 }
@@ -473,8 +473,7 @@ struct BalanceView: View {
                     section("Waiting for your payment.") {
                         ForEach(b.pending) { p in
                             Panel {
-                                Text("\(Words.moneyAuto(p.total)) by \(app.words.balance?.methods[p.method] ?? p.method), started \(Words.day(p.at))")
-                                    .font(Txt.strong).foregroundStyle(Palette.ink)
+                                WholeWords("\(Words.moneyAuto(p.total)) by \(app.words.balance?.methods[p.method] ?? p.method), started \(Words.day(p.at))", .strong).foregroundStyle(Palette.ink)
                                 PayBox(amount: p.total, reference: p.reference, bank: bank)
                                 Button("Cancel this top-up") { Task { await post { try await app.api.cancelTopUp(p.id) } } }
                                     .font(Txt.strong).foregroundStyle(Palette.blue).buttonStyle(LinkStyle()).disabled(busy)
@@ -490,12 +489,12 @@ struct BalanceView: View {
                             ForEach(b.entries) { e in
                                 Ends(.firstTextBaseline) {
                                     VStack(alignment: .leading, spacing: 2) {
-                                        Text(app.words.balance?.entries[e.kind] ?? e.kind).font(Txt.strong).foregroundStyle(Palette.ink)
+                                        WholeWords(app.words.balance?.entries[e.kind] ?? e.kind, .strong).foregroundStyle(Palette.ink)
                                         Text([Words.day(e.at), e.note].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
                                             .font(Txt.small).foregroundStyle(Palette.muted)
                                     }
                                 } second: {
-                                    Text(e.amount < 0 ? signed(e.amount) : "+" + Words.moneyAuto(e.amount)).font(Txt.strong)
+                                    WholeWords(e.amount < 0 ? signed(e.amount) : "+" + Words.moneyAuto(e.amount), .strong)
                                         .foregroundStyle(e.amount < 0 ? Palette.badInk : Palette.okInk)
                                 }
                                 .padding(.vertical, 10)
@@ -508,7 +507,7 @@ struct BalanceView: View {
                     Text("\(rules.withdrawLine) We pay it into an account in your name, usually the next business day.").font(Txt.muted).foregroundStyle(Palette.muted)
                     if let o = b.open {
                         Panel {
-                            Text("\(Words.moneyAuto(o.payout)) on its way to the account ending \(String(o.account.suffix(3))).").font(Txt.strong).foregroundStyle(Palette.ink)
+                            WholeWords("\(Words.moneyAuto(o.payout)) on its way to the account ending \(String(o.account.suffix(3))).", .strong).foregroundStyle(Palette.ink)
                             Text("Asked for \(Words.day(o.at)): \(Words.moneyAuto(o.amount)) less the \(Words.moneyAuto(o.fee)) fee.").font(Txt.small).foregroundStyle(Palette.muted)
                             ForEach(Cashout.lines(waitUntil: o.waitUntil, why: o.waitWhy, held: o.held, words: app.words.balance?.cashout ?? WordSet()), id: \.self) { line in
                                 Text(line).font(Txt.small).foregroundStyle(Palette.ink)
@@ -524,11 +523,11 @@ struct BalanceView: View {
                     ForEach(b.withdrawals.filter { $0.status != "requested" }) { x in
                         Ends {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(x.status == "paid" ? "Paid to your bank" : "Cancelled").font(Txt.strong).foregroundStyle(Palette.ink)
+                                WholeWords(x.status == "paid" ? "Paid to your bank" : "Cancelled", .strong).foregroundStyle(Palette.ink)
                                 Text("\(Words.day(x.paidAt ?? x.at)) · account \(x.account)").font(Txt.small).foregroundStyle(Palette.muted)
                             }
                         } second: {
-                            Text(Words.moneyAuto(x.payout)).font(Txt.strong).foregroundStyle(Palette.ink)
+                            WholeWords(Words.moneyAuto(x.payout), .strong).foregroundStyle(Palette.ink)
                         }
                     }
                 }

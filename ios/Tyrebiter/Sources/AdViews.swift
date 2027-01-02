@@ -244,7 +244,7 @@ struct AdOptionsSheet: View {
                         dismiss()
                         nav.go(.recentlyViewed)
                     } label: {
-                        Text(words["personalLink"] + " ›").font(Txt.strong).foregroundStyle(Palette.blue)
+                        WholeWords(words["personalLink"] + " ›", .strong).foregroundStyle(Palette.blue)
                     }
                     .buttonStyle(LinkStyle())
                     .accessibilityAddTraits(.isLink)

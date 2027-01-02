@@ -95,7 +95,7 @@ struct RecentlyViewedView: View {
                     else if kept.items.isEmpty { Task { await change { try await app.api.rememberViewed(false) } } }
                     else { model.asking = .off }
                 })) {
-                Text(w?.word("remember") ?? "").font(Txt.strong).foregroundStyle(Palette.ink)
+                WholeWords(w?.word("remember") ?? "", .strong).foregroundStyle(Palette.ink)
             }
             .tint(Palette.blueFill)
             .disabled(model.busy)
@@ -114,7 +114,7 @@ struct RecentlyViewedView: View {
             Toggle(isOn: Binding(
                 get: { kept.suggest },
                 set: { on in Task { await change { try await app.api.suggestListings(on) } } })) {
-                Text(s?["title"] ?? "").font(Txt.strong).foregroundStyle(Palette.ink)
+                WholeWords(s?["title"] ?? "", .strong).foregroundStyle(Palette.ink)
             }
             .tint(Palette.blueFill)
             .disabled(model.busy)
@@ -148,7 +148,7 @@ struct RecentlyViewedView: View {
                         await app.loadAdsMine(signedIn: member.signedIn, again: true)
                     }
                 })) {
-                Text(s?["title"] ?? "").font(Txt.strong).foregroundStyle(Palette.ink)
+                WholeWords(s?["title"] ?? "", .strong).foregroundStyle(Palette.ink)
             }
             .tint(Palette.blueFill)
             .disabled(model.busy)
@@ -163,7 +163,7 @@ struct RecentlyViewedView: View {
         if kept.items.isEmpty {
             EmptyBox(title: "Nothing yet.", sub: w?.word("empty") ?? "") {
                 NavigationLink(value: Route.results(query: "", title: "All listings")) {
-                    Text((w?.word("browse") ?? "") + " ›").font(Txt.strong).foregroundStyle(Palette.blue)
+                    WholeWords((w?.word("browse") ?? "") + " ›", .strong).foregroundStyle(Palette.blue)
                 }
                 .buttonStyle(LinkStyle())
             }
@@ -171,7 +171,7 @@ struct RecentlyViewedView: View {
             Ends {
                 Text(w?.countLine(kept.items.count) ?? "").font(Txt.muted).foregroundStyle(Palette.muted)
             } second: {
-                Button { model.asking = .clear } label: { Text(w?.word("clear") ?? "").font(Txt.strong).foregroundStyle(Palette.blue) }
+                Button { model.asking = .clear } label: { WholeWords(w?.word("clear") ?? "", .strong).foregroundStyle(Palette.blue) }
                     .buttonStyle(LinkStyle())
             }
             if model.asking == .clear { ask(w?.word("clearAsk"), yes: w?.word("clearYes"), no: w?.word("clearNo")) { await change { try await app.api.clearRecentlyViewed() } } }

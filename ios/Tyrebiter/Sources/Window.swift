@@ -106,7 +106,7 @@ struct SideMenu: View {
             if window.named {
                 HStack(spacing: 14) {
                     icon(tab, unread)
-                    Text(tab.title).font(Txt.strong).lineLimit(1)
+                    WholeWords(tab.title, .strong).lineLimit(1)
                     Spacer(minLength: 0)
                 }
                 .padding(.horizontal, 16)

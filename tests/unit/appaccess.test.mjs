@@ -76,7 +76,7 @@ ok("iPhone: everything that's typed in has a name and an edge", !boxes.length, b
 ok("iPhone: what's said aloud goes through the one helper (but the bid box's own, which is the watch's too)", said.sort().join() === "BidModel.swift,Forms.swift", said.join(", "));
 ok("iPhone: nothing's pressed that a screen reader can't press (a spin's and the inside's dots have a button each under them)", [...new Set(taps)].sort().join() === "InsideView.swift,SpinView.swift", [...new Set(taps)].join(", "));
 const few = swift.filter(([f]) => fs.existsSync(new URL(`${IOS}/${f}`, repo))).flatMap(([f, s]) => [...s.matchAll(/\.lineLimit\((?!\d\.\.\.)/g)].map((m) => [f, s.slice(s.lastIndexOf("\n", m.index), m.index + 90)]))
-  .filter(([f, its]) => f !== "BigWords.swift" && !(/Text\(bidder\)/.test(its) || /Text\(tab\.title\)/.test(its) && f === "Window.swift" || /minimumScaleFactor/.test(its) || /reservesSpace/.test(its)));
+  .filter(([f, its]) => f !== "BigWords.swift" && !(/Text\(bidder\)/.test(its) || /(?:Text\(tab\.title\)|WholeWords\(tab\.title, )/.test(its) && f === "Window.swift" || /minimumScaleFactor/.test(its) || /reservesSpace/.test(its)));
 ok("iPhone: words held to so many lines have as many as they need once they're big", !few.length, few.map(([f, its]) => `${f}: ${its.trim().slice(0, 60)}`).join(", "));
 // (the system's own way of drawing one sets its words down the middle: two lines of a link at the left of a page then start in different places)
 const links = [], outside = [];
@@ -104,13 +104,17 @@ for (const [f, s] of swift.filter(([x]) => x !== "SearchViews.swift" && fs.exist
 }
 ok("iPhone: a link's words line up, however many lines they need (LinkStyle)", !links.length, links.join(", "));
 ok("iPhone: a pill's pressed anywhere on it, not only on its words", !outside.length, outside.join(", "));
-// (three times the size, "Notifications." by itself is wider than a phone: `WholeWords` makes a heading a little smaller, rather than break a word in two. But for
-// words of two kinds in one line, and a business's first letter where it has no logo)
+// (three times the size, "Notifications." by itself is wider than a phone: `WholeWords` makes a heading, or the words that say what a row is, a little smaller rather
+// than break one in two. But for words of two kinds in one line, and a business's first letter where it has no logo)
 const broken = swift.filter(([f]) => fs.existsSync(new URL(`${IOS}/${f}`, repo))).flatMap(([f, s]) => [...s.matchAll(/(?<!\w)Text\(/g)].flatMap((m) => {
-  const its = within(s, m.index + 4, "(", ")"), after = s.slice(m.index + 4 + its.length, m.index + 4 + its.length + 120);
-  return /^\s*\.font\(Txt\.(d2|d3|h|title)\)/.test(after) && !/^\s*\.font\(Txt\.\w+\)(\.foregroundColor\([\w.]+\))?\s*\+/.test(after) && !/prefix\(1\)/.test(its) ? [`${f}:${line(s, m.index)}`] : [];
+  const its = within(s, m.index + 4, "(", ")"), after = s.slice(m.index + 4 + its.length, m.index + 4 + its.length + 300);
+  const joined = /\+\s*$/.test(s.slice(Math.max(0, m.index - 12), m.index)) || /^\s*(?:\.\w+\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)\s*)+\+\s/.test(after);
+  return /^\s*\.font\(Txt\.(d2|d3|h|title|strong)\)/.test(after) && !joined && !/prefix\(1\)/.test(its) ? [`${f}:${line(s, m.index)}`] : [];
 }));
-ok("iPhone: no heading's words are broken in two (WholeWords)", !broken.length, broken.join(", "));
+ok("iPhone: no heading's words, nor a row's, are broken in two (WholeWords)", !broken.length, broken.join(", "));
+// (and what looks for the rest, with words as big as they go: WORDS=1 draws a box round any that are cut short or broken in two)
+ok("iPhone: the pictures can look for words that are cut short or broken in two, all the way down each screen", /textRenderer\(WordFinder\(\)\)/.test(read("ios/Pictures/PicturesApp.swift"))
+  && /layout\.isTruncated \|\| Self\.broken\(layout\)/.test(read("ios/Pictures/WordFinder.swift")) && /TYREBITER_WORDS/.test(read("ios/Pictures/draw.sh")));
 ok("iPhone: the check read the app", swift.length > 50);
 
 // ---- and the pictures that show what it's like: the main screens with words twice the size

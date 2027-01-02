@@ -146,7 +146,7 @@ struct InsideMakerView: View {
         if model.set { Text(i["startSet"]).font(Txt.muted).foregroundStyle(Palette.muted) }
         if let error = model.error { NoticeBox(text: error) }
         if let gone = model.sent {
-            Text(Words.fill(i["saving"], ["pct": "\(min(99, Int(gone * 100)))"])).font(Txt.strong).foregroundStyle(Palette.ink).accessibilityAddTraits(.updatesFrequently)
+            WholeWords(Words.fill(i["saving"], ["pct": "\(min(99, Int(gone * 100)))"]), .strong).foregroundStyle(Palette.ink).accessibilityAddTraits(.updatesFrequently)
             ProgressView(value: gone).tint(Palette.blueFill).accessibilityHidden(true)
         } else {
             PillButton(title: i["save"], wide: true) {
@@ -209,7 +209,7 @@ private struct ChoosePhoto: View {
         // the label's drawn apart from this view (a Sendable closure): it gets what it needs, not the view
         let title = title, filled = filled, enabled = enabled
         PhotosPicker(selection: $picked, matching: .images, preferredItemEncoding: .current) { [title, filled, enabled] in
-            Text(title).font(Txt.strong)
+            WholeWords(title, .strong)
                 .foregroundStyle(!enabled ? Palette.muted : filled ? Color.white : Palette.ink)
                 .frame(maxWidth: .infinity, minHeight: 52)
                 .soft(!enabled ? Palette.panel2 : filled ? Palette.blueFill : nil, in: Capsule())

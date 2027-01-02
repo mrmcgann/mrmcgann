@@ -93,7 +93,7 @@ struct MemberProfileView: View {
                     .filled(Palette.panel, radius: Metrics.soft)
                     VStack(alignment: .leading, spacing: 12) {
                         if m.feedback.isEmpty {
-                            Text(model.page > 1 ? "No feedback on this page." : "No feedback yet.").font(Txt.strong).foregroundStyle(Palette.ink)
+                            WholeWords(model.page > 1 ? "No feedback on this page." : "No feedback yet.", .strong).foregroundStyle(Palette.ink)
                         }
                         ForEach(m.feedback) { f in row(f, m.name) }
                         Beside {

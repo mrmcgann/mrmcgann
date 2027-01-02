@@ -157,6 +157,7 @@ struct SpotsEditorView: View {
     @Environment(MemberSession.self) private var member
     @Environment(\.openURL) private var openURL
     @Environment(\.appWindow) private var window
+    @Environment(\.dynamicTypeSize) private var size
     let w: SpinMakeWords
     let done: () -> Void
     @State private var model: SpotsModel
@@ -295,7 +296,7 @@ struct SpotsEditorView: View {
                         .onBright()
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(h.label).font(Txt.strong).foregroundStyle(Palette.ink)
+                        WholeWords(h.label, .strong).foregroundStyle(Palette.ink)
                         Text([app.shared.words.spots?.name(h.kind) ?? "", h.note ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")).font(Txt.small).foregroundStyle(Palette.muted)
                     }
                 }
@@ -331,7 +332,7 @@ struct SpotsEditorView: View {
     private func form(_ page: SpotsPage) -> some View {
         if let d = model.draft {
             let video = app.words.video
-            Text(s[d.isOutside ? "placeOutside" : "placeInside"]).font(Txt.strong).foregroundStyle(Palette.ink)
+            WholeWords(s[d.isOutside ? "placeOutside" : "placeInside"], .strong).foregroundStyle(Palette.ink)
             Text(model.placed(d, w)).font(Txt.muted).foregroundStyle(Palette.muted)
                 .onChange(of: model.placed(d, w)) { _, now in aloud(now) }
             if d.isPlaced { link(s["placeAgain"]) { model.unplace() } }
@@ -375,13 +376,13 @@ struct SpotsEditorView: View {
         Button(action: pick) {
             VStack(alignment: .leading, spacing: 4) {
                 RemotePhoto(url: url, placeholder: Palette.panel2)
-                    .frame(width: 112, height: 84)
+                    .frame(width: 112 * size.reach, height: 84 * size.reach)
                     .background(Palette.panel2)
                     .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(on ? Palette.blue : .clear, lineWidth: 3))
                 Text(name).font(Txt.small).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
             }
-            .frame(width: 112, alignment: .leading)
+            .frame(width: 112 * size.reach, alignment: .leading)
         }
         .buttonStyle(PressStyle())
         .accessibilityLabel(name)

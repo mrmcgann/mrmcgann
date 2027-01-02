@@ -889,7 +889,7 @@ private struct IdeaRow: View {
                 .background(Palette.backdrop(category.backdrop), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(category.label).font(Txt.strong).foregroundStyle(Palette.ink)
+                WholeWords(category.label, .strong).foregroundStyle(Palette.ink)
                 if let kind { Text(kind).font(Txt.muted).foregroundStyle(Palette.muted) }
             }
             .multilineTextAlignment(.leading)
@@ -945,7 +945,7 @@ struct RadioRow: View {
                     }
                     .multilineTextAlignment(.leading)
                 } second: {
-                    if let detail, !detail.isEmpty { Text(detail).font(Txt.strong).foregroundStyle(Palette.ink) }
+                    if let detail, !detail.isEmpty { WholeWords(detail, .strong).foregroundStyle(Palette.ink) }
                 }
             }
             .padding(14)
@@ -1023,7 +1023,7 @@ struct PhotosStep<Nav: View>: View {
                     thumb(p, i)
                 }
             }
-            if adding > 0 { Text(Words.listAdding(adding)).font(Txt.strong).foregroundStyle(Palette.ink) }
+            if adding > 0 { WholeWords(Words.listAdding(adding), .strong).foregroundStyle(Palette.ink) }
             if let problem { NoticeBox(text: problem) }
             if lotId == nil {
                 Text(w?.list["photosFirst"] ?? "").font(Txt.small).foregroundStyle(Palette.muted)

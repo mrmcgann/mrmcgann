@@ -126,10 +126,10 @@ struct BidPanel: View {
             // how many bids is beside the price until it sells, so it's said here only once it has
             if v.status == "sold" { Text("\(v.bidCount) \(v.bidCount == 1 ? "bid" : "bids")").font(Txt.small).foregroundStyle(Palette.muted) }
             if !model.ended, v.endsAt != nil {
-                Text(Words.closesLine(v.endsAt, zone: app.shared.zone(lot.state))).font(Txt.strong).foregroundStyle(Palette.ink)
+                WholeWords(Words.closesLine(v.endsAt, zone: app.shared.zone(lot.state)), .strong).foregroundStyle(Palette.ink)
                 CountdownTo(end: model.box.endsAt).font(Txt.strong).foregroundStyle(Palette.urgent)
             }
-            if model.ended { Text("Closed").font(Txt.strong).foregroundStyle(Palette.ink) }
+            if model.ended { WholeWords("Closed", .strong).foregroundStyle(Palette.ink) }
         }
     }
 
@@ -144,7 +144,7 @@ struct BidPanel: View {
                 .foregroundStyle(Palette.ink)
             } second: {
                 Button { openBuy() } label: {
-                    Text(buy?.bid["buyNow"] ?? "").font(Txt.strong).foregroundStyle(Palette.onInk).padding(.horizontal, 20).padding(.vertical, 8).frame(minHeight: 48)
+                    WholeWords(buy?.bid["buyNow"] ?? "", .strong).foregroundStyle(Palette.onInk).padding(.horizontal, 20).padding(.vertical, 8).frame(minHeight: 48)
                         .background(Palette.ink, in: PillShape())
                 }
                 .buttonStyle(PressStyle())
@@ -178,7 +178,7 @@ struct BidPanel: View {
         VStack(alignment: .leading, spacing: 6) {
             Ends {
                 // what winning costs, worded as the confirming step words it (the amount said once, beside it)
-                Text(app.bidding.words[model.draft.auto(side) ? "payAuto" : "pay"]).font(Txt.strong)
+                WholeWords(app.bidding.words[model.draft.auto(side) ? "payAuto" : "pay"], .strong)
             } second: {
                 Text(Words.money(model.draft.typed(side) > 0 ? model.draft.typed(side) : side.next)).font(Txt.price)
             }
@@ -198,10 +198,10 @@ struct BidPanel: View {
         case "sold":
             let mine = model.mine
             softBox(mine ? Palette.mint : Palette.panel) {
-                Text(Words.soldLine(mine: mine, price: v.soldPrice)).font(Txt.strong).foregroundStyle(Palette.ink)
+                WholeWords(Words.soldLine(mine: mine, price: v.soldPrice), .strong).foregroundStyle(Palette.ink)
                 if mine, let invoice = model.me?.invoiceId {
                     NavigationLink(value: Route.purchase(id: invoice)) {
-                        Text(buy?.seePurchase ?? "").font(Txt.strong).foregroundStyle(Palette.onInk).padding(.horizontal, 20).padding(.vertical, 8).frame(minHeight: 48)
+                        WholeWords(buy?.seePurchase ?? "", .strong).foregroundStyle(Palette.onInk).padding(.horizontal, 20).padding(.vertical, 8).frame(minHeight: 48)
                             .background(Palette.ink, in: PillShape())
                     }
                     .buttonStyle(PressStyle())
@@ -210,19 +210,19 @@ struct BidPanel: View {
         case "referred":
             let leading = model.leading
             softBox(Palette.sun) {
-                Text(leading ? closed["referredMine"] : closed["referred"]).font(Txt.strong).foregroundStyle(Palette.ink)
+                WholeWords(leading ? closed["referredMine"] : closed["referred"], .strong).foregroundStyle(Palette.ink)
                 Text(Words.referredLine(leading: leading, bid: v.currentBid, decisionBy: v.decisionBy)).font(Txt.muted).foregroundStyle(Palette.ink)
             }
         case "offers":
             offers
         case "passed":
             softBox(listing.relist != nil ? Palette.sun : Palette.panel) {
-                Text(closed["passed"]).font(Txt.strong).foregroundStyle(Palette.ink)
+                WholeWords(closed["passed"], .strong).foregroundStyle(Palette.ink)
                 Text(v.bidCount > 0 ? closed["passedBids"] : closed["passedNone"]).font(Txt.muted).foregroundStyle(Palette.ink2)
                 if let next = listing.relist {
-                    Text(closed["relisted"]).font(Txt.strong).foregroundStyle(Palette.ink)
+                    WholeWords(closed["relisted"], .strong).foregroundStyle(Palette.ink)
                     NavigationLink(value: Route.listing(id: next)) {
-                        Text(closed["seeNew"]).font(Txt.strong).foregroundStyle(Palette.onInk).padding(.horizontal, 20).padding(.vertical, 8).frame(minHeight: 48)
+                        WholeWords(closed["seeNew"], .strong).foregroundStyle(Palette.onInk).padding(.horizontal, 20).padding(.vertical, 8).frame(minHeight: 48)
                             .background(Palette.ink, in: PillShape())
                     }
                     .buttonStyle(PressStyle())
@@ -239,17 +239,17 @@ struct BidPanel: View {
 
     @ViewBuilder
     private func pair(_ lines: [String]) -> some View {
-        Text(lines.first ?? "").font(Txt.strong).foregroundStyle(Palette.ink)
+        WholeWords(lines.first ?? "", .strong).foregroundStyle(Palette.ink)
         Text(lines.dropFirst().first ?? "").font(Txt.muted).foregroundStyle(Palette.muted)
     }
 
     private var offers: some View {
         let offer = buy?.offer ?? WordSet()
         return softBox(Palette.panel) {
-            Text(offer["title"]).font(Txt.strong).foregroundStyle(Palette.ink)
+            WholeWords(offer["title"], .strong).foregroundStyle(Palette.ink)
             Text(Words.offerLine(model.box.live.decisionBy)).font(Txt.muted).foregroundStyle(Palette.muted)
             if let last = model.me?.lastOffer {
-                Text(Words.offerLast(last.amount, status: last.status)).font(Txt.strong).foregroundStyle(Palette.ink)
+                WholeWords(Words.offerLast(last.amount, status: last.status), .strong).foregroundStyle(Palette.ink)
             }
             MoneyField(label: "Offer amount", text: Bindable(model).offerAmount, hint: buy?.rights(listing.trade.sellerType), fill: Palette.card)
             if model.offerAsk {
@@ -450,14 +450,14 @@ struct BidAmountView: View {
         let auto = draft.auto(side)
         VStack(alignment: .leading, spacing: 12) {
             if let front = app.bidding.front(side) {
-                Text(front).font(Txt.strong).foregroundStyle(Palette.ink).accessibilityIdentifier("bid-front")
+                WholeWords(front, .strong).foregroundStyle(Palette.ink).accessibilityIdentifier("bid-front")
             }
             MoneyField(label: words[auto ? "amountAuto" : "amount"], text: amount, hint: app.bidding.hint(side, auto: auto))
             if side.either {
                 Divider()
                 Toggle(isOn: Binding(get: { draft.auto(side) }, set: { draft.pick($0) })) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(words["auto"]).font(Txt.strong).foregroundStyle(Palette.ink)
+                        WholeWords(words["auto"], .strong).foregroundStyle(Palette.ink)
                         Text(words["autoLine"]).font(Txt.small).foregroundStyle(Palette.muted)
                     }
                 }
@@ -516,7 +516,7 @@ struct BidLine: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(auto ? "Bidder (name hidden), auto" : "Bidder (name hidden)")
                 Spacer(minLength: 0)
-                Text(Words.money(amount)).font(Txt.strong).foregroundStyle(Palette.ink).layoutPriority(1)
+                WholeWords(Words.money(amount), .strong).foregroundStyle(Palette.ink).layoutPriority(1)
             }
             Text(time).font(Txt.small).foregroundStyle(Palette.muted).multilineTextAlignment(big ? .leading : .trailing)
                 .frame(minWidth: 100, alignment: big ? .leading : .trailing).layoutPriority(1)
@@ -643,7 +643,7 @@ struct ConfirmBidSheet: View {
                 .font(Txt.body).foregroundStyle(Palette.ink2)
             VStack(alignment: .leading, spacing: 6) {
                 Ends {
-                    Text(c.pay).font(Txt.strong)
+                    WholeWords(c.pay, .strong)
                 } second: {
                     Text(Words.money(typed)).font(Txt.price)
                 }
@@ -756,7 +756,7 @@ struct GateSheet: View {
             Text(w["line"]).font(Txt.body).foregroundStyle(Palette.ink2)
             VStack(alignment: .leading, spacing: 6) {
                 ForEach(missing, id: \.self) { n in
-                    Label { Text(w.map("steps")[String(n)] ?? "").font(Txt.strong) } icon: { Text("\(n)").font(Txt.label) }
+                    Label { WholeWords(w.map("steps")[String(n)] ?? "", .strong) } icon: { Text("\(n)").font(Txt.label) }
                         .foregroundStyle(Palette.ink)
                 }
             }

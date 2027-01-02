@@ -10,6 +10,8 @@
 # LOOKS   just this look ("light")
 # TEXT    with somebody's text this big ("accessibility-extra-large")
 # STRONG  1: with Increase Contrast on
+# WORDS   1: only what's wrong with the words: those cut short or broken in two, with a box round them, the whole way down each
+#         screen (TEXT as big as it goes unless it's said)
 # AUDIT   1: no pictures: Apple's own accessibility audit goes over each screen (ios/Audit), and what it finds is in audit.txt
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -36,6 +38,7 @@ print(named[0]["udid"])' "${DEVICE:-iPhone 17}")
 
 xcrun simctl boot "$device" 2>/dev/null || true
 xcrun simctl bootstatus "$device" -b
+[ -z "${WORDS:-}" ] || TEXT="${TEXT:-accessibility-extra-extra-extra-large}"
 xcrun simctl ui "$device" content_size "${TEXT:-large}"
 xcrun simctl ui "$device" increase_contrast "$([ -n "${STRONG:-}" ] && echo enabled || echo disabled)"
 if [ -n "${AUDIT:-}" ]; then
@@ -52,7 +55,7 @@ xcodebuild build -quiet -project Tyrebiter.xcodeproj -scheme TyrebiterPictures -
 xcrun simctl install "$device" build/derived/Build/Products/Debug-iphonesimulator/TyrebiterPictures.app
 
 stopped=0
-export SIMCTL_CHILD_TYREBITER_PICTURES="$out" SIMCTL_CHILD_TYREBITER_SIZE="${SIZE:-}" SIMCTL_CHILD_TYREBITER_ONLY="${ONLY:-}"
+export SIMCTL_CHILD_TYREBITER_PICTURES="$out" SIMCTL_CHILD_TYREBITER_SIZE="${SIZE:-}" SIMCTL_CHILD_TYREBITER_ONLY="${ONLY:-}" SIMCTL_CHILD_TYREBITER_WORDS="${WORDS:-}"
 for look in ${LOOKS:-light dark}; do
   xcrun simctl ui "$device" appearance "$look"
   from=0

@@ -330,7 +330,7 @@ struct SecurityView: View {
             if page.steps.isEmpty { Text(w("none")).font(Txt.muted).foregroundStyle(Palette.muted) }
             ForEach(page.steps) { f in
                 Panel {
-                    Text(SecurityLines.name(f.kind, name: f.name, phone: f.phone, channel: f.channel, labels: app.words.authLabels)).font(Txt.strong).foregroundStyle(Palette.ink)
+                    WholeWords(SecurityLines.name(f.kind, name: f.name, phone: f.phone, channel: f.channel, labels: app.words.authLabels), .strong).foregroundStyle(Palette.ink)
                     Text(SecurityLines.line(created: f.created, used: f.used, words: app.words.loginSecurity)).font(Txt.small).foregroundStyle(Palette.muted)
                     if page.kinds > 1 && f.kind == page.first {
                         Text(w("first")).font(Txt.label).foregroundStyle(Palette.ink)
@@ -380,7 +380,7 @@ struct SecurityView: View {
                 Text(w("whereLede")).font(Txt.muted).foregroundStyle(Palette.muted)
                 ForEach(page.sessions) { s in
                     Panel {
-                        Text(SecurityLines.sessionName(s.device, words: app.words.loginSecurity)).font(Txt.strong).foregroundStyle(Palette.ink)
+                        WholeWords(SecurityLines.sessionName(s.device, words: app.words.loginSecurity), .strong).foregroundStyle(Palette.ink)
                         Text(SecurityLines.sessionLine(began: s.began, seen: s.seen, place: s.place, places: app.words.statePlaces, words: app.words.loginSecurity, now: app.now()))
                             .font(Txt.small).foregroundStyle(Palette.muted)
                         if s.here {
@@ -406,7 +406,7 @@ struct SecurityView: View {
                 Panel {
                     ForEach(Array(page.changes.enumerated()), id: \.offset) { _, c in
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(SecurityLines.changeTitle(c.kind, c.what, changes: app.words.accountChanges)).font(Txt.strong).foregroundStyle(Palette.ink)
+                            WholeWords(SecurityLines.changeTitle(c.kind, c.what, changes: app.words.accountChanges), .strong).foregroundStyle(Palette.ink)
                             Text(SecurityLines.changeLine(at: c.at, device: c.device, place: c.place, places: app.words.statePlaces, now: app.now()))
                                 .font(Txt.small).foregroundStyle(Palette.muted)
                         }
@@ -441,7 +441,7 @@ struct SecurityView: View {
                 if !page.has("sms") {
                     if page.whatsApp {
                         Panel(fill: Palette.panel) {
-                            Text(w("addSms")).font(Txt.strong).foregroundStyle(Palette.ink)
+                            WholeWords(w("addSms"), .strong).foregroundStyle(Palette.ink)
                             Text(w("phoneNote")).font(Txt.small).foregroundStyle(Palette.muted)
                             Text(w("whatsAppOptIn")).font(Txt.small).foregroundStyle(Palette.muted)
                             VStack(alignment: .leading, spacing: 10) {
@@ -462,7 +462,7 @@ struct SecurityView: View {
 
     private func option(_ title: String, _ note: String, button: String, kind: ButtonKind = .dark, action: @escaping () -> Void) -> some View {
         Panel(fill: Palette.panel) {
-            Text(title).font(Txt.strong).foregroundStyle(Palette.ink)
+            WholeWords(title, .strong).foregroundStyle(Palette.ink)
             Text(note).font(Txt.small).foregroundStyle(Palette.muted)
             PillButton(title: button, kind: kind, height: 44, action: action).disabled(busy)
         }

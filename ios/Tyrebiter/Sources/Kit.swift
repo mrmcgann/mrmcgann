@@ -304,7 +304,7 @@ struct SectionHead: View {
     @ViewBuilder
     private var link: some View {
         if let more, let to {
-            NavigationLink(value: to) { Text(more).font(Txt.strong).foregroundStyle(Palette.blue) }.buttonStyle(LinkStyle())
+            NavigationLink(value: to) { WholeWords(more, .strong).foregroundStyle(Palette.blue) }.buttonStyle(LinkStyle())
         }
     }
 }
