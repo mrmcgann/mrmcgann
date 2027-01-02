@@ -445,7 +445,7 @@ struct MyListingView: View {
             }
             .padding(.top, 6)
         } label: {
-            Text(Words.myBidsTitle(l.bids.count)).font(Txt.title).foregroundStyle(Palette.ink)
+            Text(Words.myBidsTitle(l.bids.count)).font(Txt.title).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
         }
         .tint(Palette.ink)
     }

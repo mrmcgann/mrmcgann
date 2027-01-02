@@ -510,7 +510,7 @@ struct SellerOffersBox: View {
                     }
                     .padding(.top, 8)
                 } label: {
-                    Text("\(w["earlier"]) (\(offers.earlier.count))").font(Txt.strong).foregroundStyle(Palette.ink)
+                    Text("\(w["earlier"]) (\(offers.earlier.count))").font(Txt.strong).foregroundStyle(Palette.ink).multilineTextAlignment(.leading)
                 }
                 .tint(Palette.ink)
             }

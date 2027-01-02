@@ -31,6 +31,9 @@ extension EnvironmentValues {
     /// How wide what's being drawn is, where it isn't the page: a sheet on an iPad.
     @Entry var column: CGFloat? = nil
 
+    /// Which side a link's words line up on when they need more than one line (PressStyle): the left, but in the middle of a page that's set down its middle.
+    @Entry var lineUp: TextAlignment = .leading
+
     /// Their words are too big for two things to go side by side here.
     var bigWords: Bool { min(column ?? appWindow.pane, appWindow.pane) / dynamicTypeSize.times < Layouts.beside }
 }
@@ -53,6 +56,19 @@ struct Beside<Content: View>: View {
     var body: some View {
         let layout = under ? AnyLayout(VStackLayout(alignment: .leading, spacing: below)) : AnyLayout(HStackLayout(alignment: align, spacing: gap))
         layout { content }
+    }
+}
+
+/// The arrow at the end of a row that opens something. Once what's in the row goes one under the other it would be on a line by itself, so it isn't drawn.
+struct RowArrow: View {
+    @Environment(\.bigWords) private var under
+    var size: CGFloat = 16
+
+    var body: some View {
+        if !under {
+            Spacer(minLength: 0)
+            Glyph(ico: .chevron, size: size).foregroundStyle(Palette.muted)
+        }
     }
 }
 
@@ -125,4 +141,9 @@ private struct Wide: ViewModifier {
 extension String {
     /// Its parts free to go onto another line, where they're held together by spaces that don't break and somebody's words are too big for that.
     func loose(_ big: Bool) -> String { big ? replacingOccurrences(of: "\u{a0}", with: " ") : self }
+}
+
+extension View {
+    /// A link across the middle of a page that's set down its middle: its words line up there too.
+    func inTheMiddle() -> some View { frame(maxWidth: .infinity).environment(\.lineUp, .center) }
 }

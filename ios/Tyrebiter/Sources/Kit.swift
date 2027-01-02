@@ -92,7 +92,15 @@ enum ButtonKind { case blue, soft, white, danger, dark }
 /// A press shown by fading a little, and on an iPad the system's own highlight under a pointer that's over it. The system's
 /// plain style also fades what can't be pressed, until its words can't be read: here that's each button's own look.
 struct PressStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View { configuration.label.opacity(configuration.isPressed ? 0.7 : 1).hoverEffect() }
+    func makeBody(configuration: Configuration) -> some View { Pressed(configuration: configuration) }
+
+    private struct Pressed: View {
+        @Environment(\.lineUp) private var lineUp
+        let configuration: ButtonStyleConfiguration
+
+        // (the system sets a button's words down its middle, which leaves a link's second line away from its first)
+        var body: some View { configuration.label.multilineTextAlignment(lineUp).opacity(configuration.isPressed ? 0.7 : 1).hoverEffect() }
+    }
 }
 
 /// A button. One that can't be pressed yet is grey with quiet words, as the website's, so it can still be read.

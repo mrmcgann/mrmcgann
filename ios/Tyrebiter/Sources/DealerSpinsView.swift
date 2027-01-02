@@ -268,8 +268,7 @@ struct DealerSpinsView: View {
                 if l.spots.all > 0 { Text(w.line(l.spots)).font(Txt.small).foregroundStyle(Palette.ink2) }
             }
             .multilineTextAlignment(.leading)
-            Spacer(minLength: 0)
-            Glyph(ico: .chevron, size: 16).foregroundStyle(Palette.muted)
+            RowArrow()
         }
         .contentShape(Rectangle())
     }

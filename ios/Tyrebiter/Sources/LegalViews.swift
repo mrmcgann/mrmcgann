@@ -255,7 +255,7 @@ struct HelpView: View {
                         Text(w?["lede"] ?? "").font(Txt.muted).foregroundStyle(Palette.muted)
                         HStack(spacing: 10) {
                             Glyph(ico: .search).foregroundStyle(Palette.muted)
-                            TextField(w?["search"] ?? "", text: $query).font(Txt.body).submitLabel(.search).autocorrectionDisabled()
+                            TextField(w?[big ? "searchLabel" : "search"] ?? "", text: $query).font(Txt.body).submitLabel(.search).autocorrectionDisabled()
                         }
                         .padding(.horizontal, 18)
                         .frame(minHeight: 56)

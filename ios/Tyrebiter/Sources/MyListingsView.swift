@@ -173,10 +173,9 @@ struct MyListingRow: View {
                 Text(line).font(Txt.small).foregroundStyle(Palette.muted).lines(2)
                 TagView(label: st.label, colour: Palette.named(st.colour))
             }
-            Spacer(minLength: 0)
-            Glyph(ico: .chevron, size: 16).foregroundStyle(Palette.muted)
+            RowArrow()
         }
-        .frame(maxHeight: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .padding(12)
         .filled(Palette.bg, radius: 22)
         .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Palette.line, lineWidth: 1))
@@ -205,6 +204,7 @@ struct MyListingRow: View {
 struct SellerQuestionsBox: View {
     @Environment(AppModel.self) private var app
     @Environment(MemberSession.self) private var member
+    @Environment(\.dynamicTypeSize) private var size
     let questions: [SellerQuestion]
     /// Which listing each is on (My listings); a listing's own page leaves it out.
     var showListing = false
@@ -235,7 +235,7 @@ struct SellerQuestionsBox: View {
                     }
                     .padding(.top, 8)
                 } label: {
-                    Text(Words.questionsAnswered(done.count)).font(Txt.muted).foregroundStyle(Palette.muted)
+                    Text(Words.questionsAnswered(done.count)).font(Txt.muted).foregroundStyle(Palette.muted).multilineTextAlignment(.leading)
                 }
                 .tint(Palette.ink)
             }
@@ -256,7 +256,7 @@ struct SellerQuestionsBox: View {
                 .font(Txt.body)
                 .scrollContentBackground(.hidden)
                 .padding(8)
-                .frame(minHeight: 90)
+                .frame(minHeight: 90 * size.reach * size.reach)
                 .filled(Palette.card, radius: 14)
                 .fieldEdge()
                 .overlay(alignment: .topLeading) {

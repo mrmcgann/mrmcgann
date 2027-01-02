@@ -210,8 +210,9 @@ struct SellerBackgroundBox: View {
             } label: {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(w["title"]).font(Txt.title).foregroundStyle(Palette.ink)
-                    Text(w.brief(of: s.check)).font(Txt.muted).foregroundStyle(Palette.muted).multilineTextAlignment(.leading)
+                    Text(w.brief(of: s.check)).font(Txt.muted).foregroundStyle(Palette.muted)
                 }
+                .multilineTextAlignment(.leading)
             }
             .tint(Palette.ink)
             .padding(18)

@@ -236,7 +236,8 @@ fun CourierEstimateBox(costs: CourierCosts, home: CourierParty, template: Boolea
                     // for somebody whose words are big, each price on a line of its own with what it's for
                     Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(cells[0], style = T.label)
-                        cells.drop(1).forEachIndexed { n, cell -> Text("${columns.getOrElse(n + 1) { "" }}: $cell", style = T.muted.copy(color = C.ink)) }
+                        // (the ACT is one city: there's nowhere regional to say)
+                        cells.drop(1).forEachIndexed { n, cell -> if (cell.isNotEmpty()) Text("${columns.getOrElse(n + 1) { "" }}: $cell", style = T.muted.copy(color = C.ink)) }
                     }
                 }
             }

@@ -74,6 +74,8 @@ struct ReadingCard: View {
                 if card.paidBy == nil { Text(line).font(Txt.small).foregroundStyle(Palette.muted) }
             }
             .multilineTextAlignment(.leading)
+            // (as tall as its words: sharing the card's height with the picture, the words were what gave way)
+            .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 4)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

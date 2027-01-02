@@ -172,7 +172,8 @@ struct CourierEstimateBox: View {
                     // for somebody whose words are big, each price on a line of its own with what it's for
                     VStack(alignment: .leading, spacing: 2) {
                         Text(cells[0]).font(Txt.label)
-                        ForEach(1..<cells.count, id: \.self) { n in Text("\(n < columns.count ? columns[n] : ""): \(cells[n])").font(Txt.muted) }
+                        // (the ACT is one city: there's nowhere regional to say)
+                        ForEach((1..<cells.count).filter { !cells[$0].isEmpty }, id: \.self) { n in Text("\(n < columns.count ? columns[n] : ""): \(cells[n])").font(Txt.muted) }
                     }
                     .foregroundStyle(Palette.ink)
                     .frame(maxWidth: .infinity, alignment: .leading)

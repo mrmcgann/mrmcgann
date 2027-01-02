@@ -159,11 +159,11 @@ struct SecondStepView: View {
             if let error { NoticeBox(text: error) } else if let trouble { NoticeBox(text: trouble) }
             if let notice { NoticeBox(text: notice, ok: true) }
             if method == "email" || (method == "sms" && to != nil) {
-                Button(label("sendCode")) { Task { await send() } }.font(Txt.strong).foregroundStyle(Palette.blue).frame(maxWidth: .infinity)
+                Button(label("sendCode")) { Task { await send() } }.font(Txt.strong).foregroundStyle(Palette.blue).inTheMiddle()
             }
             if method == "sms", let other {
                 Button(label(other == "whatsapp" ? "sendWhatsAppInstead" : "sendSmsInstead")) { Task { await send(other) } }
-                    .font(Txt.strong).foregroundStyle(Palette.blue).frame(maxWidth: .infinity).disabled(busy)
+                    .font(Txt.strong).foregroundStyle(Palette.blue).inTheMiddle().disabled(busy)
             }
             if !others.isEmpty {
                 if choosing || trouble != nil {
@@ -171,7 +171,7 @@ struct SecondStepView: View {
                         PillButton(title: way(m), kind: .soft, wide: true) { Task { await pick(m) } }
                     }
                 } else {
-                    Button(label("checkOther")) { choosing = true }.font(Txt.strong).foregroundStyle(Palette.muted).frame(maxWidth: .infinity)
+                    Button(label("checkOther")) { choosing = true }.font(Txt.strong).foregroundStyle(Palette.muted).inTheMiddle()
                 }
             }
         }

@@ -317,12 +317,12 @@ struct JoinFlow: View {
             if let notice { NoticeBox(text: notice, ok: true) }
             PillButton(title: busy ? "Checking…" : "Verify email", wide: true, height: 58) { Task { await submitEmailCode() } }
                 .disabled(busy)
-            Button("Send a new code") { Task { await resend() } }.font(Txt.strong).foregroundStyle(Palette.blue).frame(maxWidth: .infinity)
+            Button("Send a new code") { Task { await resend() } }.font(Txt.strong).foregroundStyle(Palette.blue).inTheMiddle()
             Button("Use a different email") {
                 confirming = false
                 notice = nil
             }
-            .font(Txt.strong).foregroundStyle(Palette.muted).frame(maxWidth: .infinity)
+            .font(Txt.strong).foregroundStyle(Palette.muted).inTheMiddle()
         }
     }
 
@@ -428,7 +428,7 @@ struct JoinFlow: View {
             if let notice { NoticeBox(text: notice, ok: true) }
             PillButton(title: busy ? "Checking…" : "Verify mobile", wide: true, height: 58) { Task { await submitMobile() } }
                 .disabled(busy)
-            Button("Resend code") { Task { await sendCode(silent: false) } }.font(Txt.strong).foregroundStyle(Palette.blue).frame(maxWidth: .infinity)
+            Button("Resend code") { Task { await sendCode(silent: false) } }.font(Txt.strong).foregroundStyle(Palette.blue).inTheMiddle()
         }
     }
 
@@ -467,7 +467,7 @@ struct JoinFlow: View {
                 if paid { Task { await finishTopUp() } }
             }
             Button("Do it later: \(laterWords)") { finish() }
-                .font(Txt.strong).foregroundStyle(Palette.muted).frame(maxWidth: .infinity)
+                .font(Txt.strong).foregroundStyle(Palette.muted).inTheMiddle()
         }
     }
 
@@ -708,7 +708,7 @@ struct ForgotForm: View {
                         FieldBox(label: "Code", text: $code, kind: .code, placeholder: String(repeating: "•", count: digits))
                         if let error { NoticeBox(text: error) }
                         PillButton(title: busy ? "Checking…" : "Continue", wide: true, height: 58) { Task { await check() } }.disabled(busy)
-                        Button("Send a new code") { Task { await send() } }.font(Txt.strong).foregroundStyle(Palette.blue).frame(maxWidth: .infinity)
+                        Button("Send a new code") { Task { await send() } }.font(Txt.strong).foregroundStyle(Palette.blue).inTheMiddle()
                     default:
                         Text("Choose a new password: at least \(app.words.passwordMin) characters.").font(Txt.muted).foregroundStyle(Palette.muted)
                         FieldBox(label: "New password", text: $password, kind: .newPassword)
@@ -716,7 +716,7 @@ struct ForgotForm: View {
                         PillButton(title: busy ? "Saving…" : "Save my new password", wide: true, height: 58) { Task { await save() } }.disabled(busy)
                     }
                 }
-                Button(app.words.header["backToLogIn"] ?? "") { go(.signIn) }.font(Txt.strong).foregroundStyle(Palette.muted).frame(maxWidth: .infinity)
+                Button(app.words.header["backToLogIn"] ?? "") { go(.signIn) }.font(Txt.strong).foregroundStyle(Palette.muted).inTheMiddle()
             }
             .padding(Metrics.gutter)
         }

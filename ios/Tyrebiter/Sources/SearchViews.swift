@@ -10,13 +10,14 @@ struct SearchView: View {
     @State private var suggestions: [Suggestion] = []
     @State private var photo = false
     @FocusState private var focused: Bool
+    @Environment(\.bigWords) private var big
 
     var body: some View {
         List {
             Section {
                 HStack(spacing: 10) {
                     Glyph(ico: .search).foregroundStyle(Palette.muted)
-                    TextField(app.words.search?["placeholder"] ?? "Search", text: $text)
+                    TextField(big ? "Search" : app.words.search?["placeholder"] ?? "Search", text: $text)
                         .font(Txt.body)
                         .focused($focused)
                         .submitLabel(.search)
@@ -567,21 +568,27 @@ struct FilterSheet: View {
     let total: Int?
     let apply: ([String: String]) -> Void
     let close: () -> Void
+    @Environment(\.bigWords) private var big
+
+    private var narrowed: Bool { filters.keys.contains { $0 != "sort" } }
+    private var clear: some View { Button(words["clear"]) { apply(filters["sort"].map { ["sort": $0] } ?? [:]) } }
 
     var body: some View {
-        let f = filters
         NavigationStack {
             ScrollView {
-                FilterGroups(words: words, categories: categories, kinds: kinds, filters: filters, facets: facets, apply: apply).padding(Metrics.gutter)
+                VStack(alignment: .leading, spacing: 18) {
+                    if big && narrowed { clear.font(Txt.strong).foregroundStyle(Palette.blue) }
+                    FilterGroups(words: words, categories: categories, kinds: kinds, filters: filters, facets: facets, apply: apply)
+                }
+                .padding(Metrics.gutter)
             }
             .background(Palette.bg)
             .navigationTitle(words["title"])
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Close", action: close) }
-                if f.keys.contains(where: { $0 != "sort" }) {
-                    ToolbarItem(placement: .destructiveAction) { Button(words["clear"]) { apply(f["sort"].map { ["sort": $0] } ?? [:]) } }
-                }
+                // (beside big words there's no room for what the sheet is: it's at the top of the filters then)
+                if narrowed && !big { ToolbarItem(placement: .destructiveAction) { clear } }
             }
             .safeAreaInset(edge: .bottom) {
                 PillButton(title: words.show(total), wide: true, action: close)
@@ -797,6 +804,8 @@ struct SelectBox: View {
             HStack(spacing: 8) {
                 Text(options.first { $0.value == selected }?.label ?? selected)
                     .font(Txt.body).foregroundStyle(Palette.ink).lines(1).multilineTextAlignment(.leading)
+                    // (nearly twice the size: past that "Comprehensive" has no room on a line of its own)
+                    .noBigger(.accessibility2)
                 Spacer(minLength: 4)
                 Glyph(ico: .chevron, size: 14).foregroundStyle(Palette.muted).rotationEffect(.degrees(90))
             }

@@ -405,11 +405,13 @@ struct FeedbackBox: View {
                 .accessibilityLabel("A few words about the trade")
             Text("\(max - comment.count) characters left. Anyone can read it on \(other == "the seller" ? "their" : "the buyer's") profile. You can change it for \(words?.changeDays ?? 30) days.")
                 .font(Txt.small).foregroundStyle(Palette.muted)
-            DisclosureGroup("The feedback rules", isExpanded: $showRules) {
+            DisclosureGroup(isExpanded: $showRules) {
                 VStack(alignment: .leading, spacing: 4) {
                     ForEach(words?.rules ?? [], id: \.self) { rule in Text("• \(rule)").font(Txt.small).foregroundStyle(Palette.ink) }
                 }
                 .padding(.top, 6)
+            } label: {
+                Text("The feedback rules").multilineTextAlignment(.leading)
             }
             .font(Txt.label).tint(Palette.blue)
             PillButton(title: busy ? "Sending…" : view.mine != nil ? "Save my feedback" : "Leave feedback", wide: true) { Task { await send() } }
@@ -442,7 +444,7 @@ struct FeedbackBox: View {
                 if let at = t.reportedAt {
                     Text("You reported it on \(Words.dateLong(at)). \(words?.promise ?? "")").font(Txt.small).foregroundStyle(Palette.muted)
                 } else {
-                    DisclosureGroup("Report it to our team", isExpanded: $reporting) {
+                    DisclosureGroup(isExpanded: $reporting) {
                         VStack(alignment: .leading, spacing: 8) {
                             Text("\(words?.notRemoved ?? "") \(words?.promise ?? "")").font(Txt.small).foregroundStyle(Palette.muted)
                             TextEditor(text: $report)
@@ -458,6 +460,8 @@ struct FeedbackBox: View {
                                 .disabled(busy)
                         }
                         .padding(.top, 6)
+                    } label: {
+                        Text("Report it to our team").multilineTextAlignment(.leading)
                     }
                     .font(Txt.label).tint(Palette.blue)
                 }
