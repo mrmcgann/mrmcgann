@@ -257,6 +257,7 @@ targets:
       - path: Tyrebiter/Resources/Assets.xcassets
       - path: Tyrebiter/Resources/Fonts
       - path: Tyrebiter/Sources/Generated/ArtNames.swift
+      - path: Pictures/WordFinder.swift
       - path: Watch/Pictures
         includes:
           - "*.swift"

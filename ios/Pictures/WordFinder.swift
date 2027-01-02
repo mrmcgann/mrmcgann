@@ -2,12 +2,12 @@ import CoreText
 import SwiftUI
 
 /// Draws a box round any words of ours that are cut short or broken in two to fit, as they're drawn: what `draw.sh` looks for with WORDS=1, the whole way
-/// down every screen, with somebody's words as big as they go. (The Android app's pictures do the same: its `Drawn.kt`.)
+/// down every screen, with somebody's words as big as they go; and the watch's (BIG=1). (The Android app's pictures do the same: its `Drawn.kt`.)
 ///
 /// A text doesn't say what its words are, only how wide each letter is, so it goes by our own typefaces: a line that ends in anything but a space, or what
 /// a line may end after (a dash, a slash), ends in the middle of a word. A heading's letters are set closer, which hides a dash at the end of one: look at
 /// the picture before calling it broken.
-@available(iOS 18.0, *)
+@available(iOS 18.0, watchOS 11.0, *)
 struct WordFinder: TextRenderer {
     func draw(layout: Text.Layout, in context: inout GraphicsContext) {
         var all = CGRect.null

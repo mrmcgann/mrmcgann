@@ -77,6 +77,7 @@ jobs:
         env:
           DEVICE: ${{ startsWith(inputs.device, 'Apple Watch') && inputs.device || '' }}
           ONLY: ${{ inputs.only }}
+          BIG: ${{ inputs.words && '1' || '' }}
         run: ios/Watch/Pictures/draw.sh "$PWD/ios/build/pictures"
       - name: Open each screen and photograph it
         if: ${{ !inputs.watch }}

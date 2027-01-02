@@ -6,6 +6,7 @@
 # DEVICE  another simulator's name ("Apple Watch SE 3 (40mm)", the smallest)
 # ONLY    just the pictures whose names start with one of these ("Listing|Bid")
 # PAGES   how many screenfuls of each
+# BIG     1: with somebody's words as big as a watch has them, and a box round any that are cut short or broken in two
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 out="${1:-$PWD/build/watch-pictures}"
@@ -34,6 +35,7 @@ cat "$out/list.txt"
 [ -s "$out/list.txt" ] || { echo "The app didn't start."; exit 1; }
 
 stopped=0
+export SIMCTL_CHILD_TYREBITER_BIG="${BIG:-}"
 while read -r _ n name; do
   if [ -n "${ONLY:-}" ] && ! grep -qE "^(${ONLY})" <<<"$name"; then continue; fi
   for ((page = 0; page < ${PAGES:-4}; page++)); do

@@ -9,6 +9,8 @@ import WidgetKit
 @main
 struct WatchPicturesApp: App {
     private static let told = ProcessInfo.processInfo.arguments.dropFirst().compactMap { Int($0) }
+    /// With somebody's words as big as a watch has them (draw.sh's BIG=1), and a box round any that are cut short or broken in two (`WordFinder`).
+    private static let big = ProcessInfo.processInfo.environment["TYREBITER_BIG"] == "1"
 
     init() {
         URLProtocol.registerClass(SavedPhotos.self)
@@ -21,7 +23,8 @@ struct WatchPicturesApp: App {
 
     var body: some Scene {
         WindowGroup {
-            Easel(picture: WatchPicture.all[Self.told.first ?? 0], page: Self.told.dropFirst().first ?? 0).tint(Palette.blue)
+            let easel = Easel(picture: WatchPicture.all[Self.told.first ?? 0], page: Self.told.dropFirst().first ?? 0).tint(Palette.blue)
+            if #available(watchOS 11.0, *), Self.big { easel.dynamicTypeSize(.accessibility3).textRenderer(WordFinder()) } else { easel }
         }
     }
 }
