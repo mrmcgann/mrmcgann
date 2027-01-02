@@ -371,9 +371,9 @@ fun WatchCard(item: WatchItem, board: WatchBoard, shared: Shared, nav: Nav, acti
                     Text(ask.price, style = T.price)
                     // plus GST, the full price is under it, drawn the same (migration 164)
                     ask.full?.let {
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(it, style = T.price, modifier = Modifier.alignByBaseline())
-                            Text(shared.words.buy.priceWays["includingLabel"], style = T.small, modifier = Modifier.alignByBaseline())
+                        Beside(gap = 6.dp, under = 0.dp) {
+                            Text(it, style = T.price)
+                            Text(shared.words.buy.priceWays["includingLabel"], style = T.small)
                         }
                     }
                     if (!ask.onApplication) Text(if (lot.nearOffer) "${w["label"]}, ${w["nearOffer"]}" else w["label"], style = T.small)
@@ -387,7 +387,7 @@ fun WatchCard(item: WatchItem, board: WatchBoard, shared: Shared, nav: Nav, acti
                         Text(rememberCountdown(lot.endsAt), style = T.small)
                     }
                 } else if (live) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Beside(gap = 6.dp, under = 0.dp) {
                         Text(Words.money(lot.shownPrice), style = T.price)
                         item.side.myMax?.let { Text(Bidding(shared.words.buy.bidding).yours(it, item.side.myAuto), style = T.small) }
                     }

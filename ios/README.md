@@ -80,8 +80,13 @@ device is set: words as big as they go, Bold Text, Increase Contrast, dark and R
   which one it is ("Remove photo 2").
 - What's said as something happens goes through `aloud()` (`Forms.swift`), or `.spoken()` on the words themselves: once, a moment
   after what was pressed has said itself. A question asked on the page is `AskedHere`, which takes VoiceOver to it.
-- Words grow: a font is one of `Txt`'s, which follow the device's size and Bold Text, and nothing with words in it has a fixed
-  height. At the biggest sizes what's side by side goes one under the other (`ViewThatFits`, `dynamicTypeSize`).
+- Words grow: a font is one of `Txt`'s, which follow the device's size (up to three times ours) and Bold Text. Nothing with words
+  in it has a fixed height, and no words are cut short or broken in two. How, for the whole app, is in `BigWords.swift`:
+  `\.bigWords` says theirs are too big for two things to go side by side where it's asked. So what's beside each other is a
+  `Beside { }`, or an `Ends { } second: { }` (one at each end of a line), which put them one under the other then. Words held to so
+  many lines say `.lines(2)`, never `.lineLimit(2)`; something that's so wide beside something else says `.wide(…)`; a button or a
+  label that may go to two lines is a `PillShape`, never a `Capsule`; and the few words that can't get much bigger (a dot's
+  number, what's over the camera) say `.noBigger()`. A sheet on an iPad says how wide it is itself (`\.column`).
 - More contrast is `STRONG` in `src/lib/appLooks.ts`, the Android app's too: `Color.look()` gives it while Increase Contrast is on.
 - `tests/unit/appaccess.test.mjs` holds most of this. To see it, the workflow "iPhone pictures" draws every screen with `text`
   ("accessibility-extra-large") or `strong`, and with `audit` opens each one and asks Apple's own checks about it

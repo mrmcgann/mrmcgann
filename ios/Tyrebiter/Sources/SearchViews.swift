@@ -374,7 +374,7 @@ struct ResultsView: View {
                     Button { filtering = true } label: {
                         HStack(spacing: 6) {
                             Glyph(ico: .filter, size: 18)
-                            Text((words?["title"] ?? "Refine") + (model.chips.isEmpty ? "" : " (\(model.chips.count))")).font(Txt.label).lineLimit(1)
+                            Text((words?["title"] ?? "Refine") + (model.chips.isEmpty ? "" : " (\(model.chips.count))")).font(Txt.label).lines(1)
                         }
                         .foregroundStyle(Palette.onInk)
                         .padding(.horizontal, 16)

@@ -81,11 +81,20 @@ device is set: words up to twice the size, bold, more contrast (Android 14 and l
   their box say nothing. `Said` is words that are read as they come, `Aloud` what's said and not drawn, `Notice` a box that is, and
   `Asked` a question on the page, which takes TalkBack and a keyboard to it. A `liveRegion` of its own is only for what's on the
   screen all along.
-- Nothing with words in it has a fixed height, and what's side by side wraps.
+- Nothing with words in it has a fixed height, and no words are cut short or broken in two for somebody whose words are big. How,
+  for the whole app, is in `ui/Window.kt`. `bigWords` says theirs are too big for two things to go side by side where it's asked:
+  so what's beside each other is a `Beside { }` (each part that should have what's left says `Modifier.share()`), or `Ends`
+  (`ui/Kit.kt`: one at each end of a line), which puts them one under the other then. Words held to so many lines say `lines(2)`,
+  never `2`: they take what they need once they're big. A card in a row that's swiped is as wide as `shelfCard(…)` says, something
+  that isn't as wide as the page says so with `InColumn(…)`, and the few words that can't get bigger (a dot's number, the letters
+  in the logo) are in `NoBigger(…)`.
 - More contrast is `STRONG` in `src/lib/appLooks.ts`, the iPhone app's too.
 
 `tests/unit/appaccess.test.mjs` holds most of this, and the pictures "…, twice the size" in `Screens.kt` are the main screens with
-words as big as Android makes them: look at one after changing its screen.
+words as big as Android makes them: look at one after changing its screen. Every picture is drawn in `Drawn` (beside
+`Screens.kt`), which looks at the words as they're laid out: any that are broken in two or cut short at that size go in
+`app/build/words.txt`, with the picture they're in, and GitHub's check fails if there's anything in it. To look for the same in
+every picture, not only those, draw them all with `TYREBITER_TWICE=1` and read the file (never accept those pictures).
 
 ## Checks
 
@@ -96,7 +105,8 @@ words as big as Android makes them: look at one after changing its screen.
 ```
 
 The screens are drawn in two halves (names from A to L, then the others), because the memory each one is drawn on is only
-given back when the process ends: all of them at once want more than 8 GB. `:app:updateDebugScreenshotTest` with the same two
+given back when the process ends: all of them at once want more than 8 GB. A machine with only 8 GB draws fewer at a time, by
+the letter their names start with (`--tests "*ScreensKt.S*"`). `:app:updateDebugScreenshotTest` with the same two
 accepts a deliberate change to a screen (the screenshots are drawn from the API's own answers in `tests/fixtures/api`, on a
 fixed clock), and `--tests "*DealerOffersPreview*"` draws one.
 

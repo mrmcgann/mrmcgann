@@ -308,7 +308,7 @@ private fun Mine(model: SpotsModel, page: SpotsPage, shared: Shared) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OnBright {
                     Box(Modifier.size(28.dp).background(spotColour(v), CircleShape), contentAlignment = Alignment.Center) {
-                        Text((n + 1).toString(), style = T.strong.copy(fontSize = 13.sp, color = Color.White))
+                        NoBigger(1.25f) { Text((n + 1).toString(), style = T.strong.copy(fontSize = 13.sp, lineHeight = 16.sp, color = Color.White)) }
                     }
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
