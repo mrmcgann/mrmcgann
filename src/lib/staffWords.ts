@@ -34,6 +34,8 @@ export const STAFF_ACTION = {
   cancel: "Cancel",
   busy: "…",
   failed: "That didn't work.",
+  /** said to somebody listening to the page, where nothing's drawn to say it worked */
+  done: (label: string) => `${label}: done.`,
 };
 
 /** Two-step sign-in (/security/two-step): admins pass it every time they sign in, before anything in Admin works. */

@@ -56,6 +56,15 @@ describe('Where the keyboard goes when what it was on has gone', () => {
     expect(document.activeElement).toBe(q('#one'));
   });
 
+  it('the row it was in, when its button went and left nothing in the cell', async () => {
+    show('<table><tbody><tr id="row"><td>Misleading photos</td><td id="status">Open</td><td><button>Mark reviewed</button></td></tr></tbody></table>');
+    q('button').focus();
+    q('#status').textContent = 'Reviewed';
+    q('button').remove();
+    await wait();
+    expect(document.activeElement).toBe(q('#row'));
+  });
+
   it('the same thing, when the page has drawn it again', async () => {
     show('<div><input data-testid="km"></div>');
     q('input').focus();

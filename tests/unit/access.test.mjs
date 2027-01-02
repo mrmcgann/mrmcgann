@@ -31,3 +31,12 @@ test("nobody's looked at twice under one name", () => {
   const names = ALL.flatMap(([, pages]) => pages.map(([name]) => name));
   assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), []);
 });
+
+test("a button of our team's that only draws the page again says it worked", () => {
+  const silent = [];
+  for (const f of fs.readdirSync(new URL("../../web/src/app/pages/admin/", import.meta.url)).filter((f) => f.endsWith(".ts") && !f.endsWith(".spec.ts"))) {
+    const page = fs.readFileSync(new URL(`../../web/src/app/pages/admin/${f}`, import.meta.url), "utf8");
+    for (const [it] of page.matchAll(/<tb-staff-action(?:(?!\/>)[^])*?\/>/g)) if (/\(done\)="\w+\.load\(\)"/.test(it) && !/ says /.test(it)) silent.push(`${f}: ${/\[label\]="([^"]+)"/.exec(it)?.[1]}`);
+  }
+  assert.deepEqual(silent, [], "add `says`, or show what the API said back in a role=\"status\"");
+});

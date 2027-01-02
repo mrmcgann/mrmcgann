@@ -38,7 +38,7 @@ export interface StaffReport {
                 <td>{{ r.profiles?.first_name }} {{ r.profiles?.last_name }}<br /><span class="muted"><tb-shown [value]="r.profiles?.email" [about]="r.profiles?.id" what="email" [page]="'reports'" /></span></td>
                 <td>@if (r.lot_id) { <a class="blue" [routerLink]="['/admin/listings', r.lot_id]">#{{ r.lot_id }}</a> }</td>
                 <td>{{ w.status[r.status] || r.status }}</td>
-                <td>@if (r.status === 'open') { <tb-staff-action action="report" [payload]="{ reportId: r.id }" [label]="w.reviewed" tone="soft" testid="report-reviewed" (done)="page.load()" /> }</td>
+                <td>@if (r.status === 'open') { <tb-staff-action action="report" [payload]="{ reportId: r.id }" [label]="w.reviewed" tone="soft" testid="report-reviewed" says (done)="page.load()" /> }</td>
               </tr>
             }</tbody></table>
         }

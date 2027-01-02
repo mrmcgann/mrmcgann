@@ -114,12 +114,12 @@ import { StaffState } from '../../shared/staff-state';
         <div class="q-acts">
           <a class="btn btn-dark" style="height:38px;font-size:13px;padding:0 14px" [routerLink]="link(it).path" [queryParams]="link(it).query" data-testid="queue-open">{{ w.open }}</a>
           @if (!it.claim) {
-            <tb-staff-action action="queue" [payload]="{ do: 'take', queueItem: key(it) }" [label]="w.take" tone="soft" testid="queue-take" (done)="page.load()" />
+            <tb-staff-action action="queue" [payload]="{ do: 'take', queueItem: key(it) }" [label]="w.take" tone="soft" testid="queue-take" says (done)="page.load()" />
           } @else if (it.claim.me) {
-            <tb-staff-action action="queue" [payload]="{ do: 'release', queueItem: key(it) }" [label]="w.release" tone="soft" testid="queue-release" (done)="page.load()" />
+            <tb-staff-action action="queue" [payload]="{ do: 'release', queueItem: key(it) }" [label]="w.release" tone="soft" testid="queue-release" says (done)="page.load()" />
           } @else {
             <tb-staff-action action="queue" [payload]="{ do: 'take', queueItem: key(it), force: true }" [label]="w.takeOver" [confirmText]="w.takeOverAsk(it.claim.name)"
-              tone="soft" testid="queue-take-over" (done)="page.load()" />
+              tone="soft" testid="queue-take-over" says (done)="page.load()" />
           }
         </div>
       </li>

@@ -100,7 +100,7 @@ export class ReportTableView {
                 <span class="mark" aria-hidden="true">{{ s.state === 'done' ? '✓' : s.state === 'look' ? '!' : '' }}</span>
                 <span class="what"><span>{{ s.text }}</span>
                   @if (s.path) { <a class="blue" [routerLink]="s.path" [queryParams]="s.query" style="font-weight:700">{{ s.go }}</a> }
-                  @if (s.action === 'check') { <tb-staff-action action="ledger-check" [label]="s.go!" tone="soft" testid="step-check" (done)="page.load()" /> }
+                  @if (s.action === 'check') { <tb-staff-action action="ledger-check" [label]="s.go!" tone="soft" testid="step-check" says (done)="page.load()" /> }
                 </span>
               </li>
             }

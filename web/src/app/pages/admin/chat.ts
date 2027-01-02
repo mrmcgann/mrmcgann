@@ -90,9 +90,9 @@ const REASONS: Record<string, string> = Object.fromEntries(CHAT_REPORT_REASONS);
         @if (waiting()) {
           <span class="pill-row" style="align-items:center">
             <tb-staff-action action="chat" [payload]="{ chatId: c.id, do: 'fine' }" [label]="w.fine" tone="blue" [confirmText]="w.fineConfirm"
-              [field]="{ name: 'note', placeholder: w.fineWhy }" testid="admin-chat-fine" (done)="page.load()" />
+              [field]="{ name: 'note', placeholder: w.fineWhy }" testid="admin-chat-fine" says (done)="page.load()" />
             <tb-staff-action action="chat" [payload]="{ chatId: c.id, do: 'close' }" [label]="w.close" tone="bad" [confirmText]="w.closeConfirm"
-              [field]="{ name: 'note', placeholder: w.closeWhy }" testid="admin-chat-close" (done)="page.load()" />
+              [field]="{ name: 'note', placeholder: w.closeWhy }" testid="admin-chat-close" says (done)="page.load()" />
           </span>
         }
       </div>

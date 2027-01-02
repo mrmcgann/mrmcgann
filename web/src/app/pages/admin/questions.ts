@@ -53,14 +53,14 @@ export interface StaffQuestion {
                     <div class="notice bad" style="margin-top:8px;display:flex;flex-direction:column;gap:6px" data-testid="question-check">
                       <span><b>{{ checkLine(c) }}</b>@if (c.verdict === 'flag' && c.note) {. {{ c.note }}}</span>
                       <span class="pill-row">
-                        <tb-staff-action action="screen" [payload]="{ do: 'clear', checkId: c.id }" [label]="s.fine" tone="soft" [field]="{ name: 'note', placeholder: s.fineWhy }" testid="question-check-fine" (done)="page.load()" />
-                        <tb-staff-action action="screen" [payload]="{ do: 'again', checkId: c.id }" [label]="s.again" tone="soft" testid="question-check-again" (done)="page.load()" />
+                        <tb-staff-action action="screen" [payload]="{ do: 'clear', checkId: c.id }" [label]="s.fine" tone="soft" [field]="{ name: 'note', placeholder: s.fineWhy }" testid="question-check-fine" says (done)="page.load()" />
+                        <tb-staff-action action="screen" [payload]="{ do: 'again', checkId: c.id }" [label]="s.again" tone="soft" testid="question-check-again" says (done)="page.load()" />
                       </span>
                     </div>
                   }
                 </td>
                 <td>@if (x.answer) { {{ x.answer }} } @else { <span class="muted">{{ w.notYet }}</span> }@if (x.public && x.status === 'answered') {<br /><span class="status-pill">{{ w.onListing }}</span>}</td>
-                <td>@if (x.status !== 'hidden') { <tb-staff-action action="hide-question" [payload]="{ questionId: x.id }" [label]="w.hide" [confirmText]="w.hideConfirm" tone="bad" testid="question-hide" (done)="page.load()" /> }</td>
+                <td>@if (x.status !== 'hidden') { <tb-staff-action action="hide-question" [payload]="{ questionId: x.id }" [label]="w.hide" [confirmText]="w.hideConfirm" tone="bad" testid="question-hide" says (done)="page.load()" /> }</td>
               </tr>
             }</tbody></table>
         }

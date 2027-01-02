@@ -50,7 +50,11 @@ export function keepPlace(doc: Document): () => void {
     if (!home || home === doc.body) return;
     const there = (home.children[Math.min(place!, home.children.length - 1)] ?? home) as HTMLElement;
     const again = id ? [...home.querySelectorAll<HTMLElement>('[data-testid]:not(:disabled)')].find((x) => x.dataset['testid'] === id) : undefined;
-    put(again ?? (there.matches('h1,h2,h3,h4') ? there : there.querySelector<HTMLElement>('h1,h2,h3,h4')) ?? there);
+    // (a table's row, say, once the button in its last cell has gone: what there is to read is the row)
+    let left = there;
+    const ON = 'a[href],button,input,select,textarea';
+    while (!left.textContent?.trim() && !left.matches(ON) && !left.querySelector(ON) && left.parentElement && left.parentElement !== doc.body) left = left.parentElement;
+    put(again ?? (left.matches('h1,h2,h3,h4') ? left : left.querySelector<HTMLElement>('h1,h2,h3,h4')) ?? left);
   };
   const seen = new MutationObserver(() => {
     if (!on || soon || (on.isConnected && usable(on) && !lost())) return;

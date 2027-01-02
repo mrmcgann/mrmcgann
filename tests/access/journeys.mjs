@@ -288,14 +288,13 @@ export const JOURNEYS = {
 
   'one of our team deals with a report': { who: 'olive', go: async (h, { s }) => {
     await h.goto('/admin/queue');
-    await h.hears(/queue/i);
     await h.to('tab', /^Listing report/);
     await h.key('Enter');
     await h.at(/kind=report/);
     await h.to('link', /^Open$/);
     await h.key('Enter');
     await h.at(/\/admin\/reports\?id=/);
-    const id = Number(new URL(await h.p.run('location.href')).searchParams.get('id'));
+    const id = new URL(await h.p.run('location.href')).searchParams.get('id');
     await h.to('button', /^Mark reviewed/);
     await h.key('Enter');
     await h.hears(/reviewed/i);

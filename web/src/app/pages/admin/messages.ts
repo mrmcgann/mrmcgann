@@ -30,7 +30,7 @@ export interface ContactMessage { id: string; name: string; email: string; topic
               <tr [attr.data-testid]="'message-' + m.id">
                 <td><b>{{ m.name }}</b><br /><a class="blue" [href]="'mailto:' + m.email">{{ m.email }}</a><br /><span class="muted">{{ m.topic }} · {{ when(m.created_at) }}</span></td>
                 <td style="white-space:pre-wrap">{{ m.message }}</td>
-                <td>@if (m.status === 'new') { <tb-staff-action action="contact-done" [payload]="{ id: m.id }" [label]="w.done" tone="soft" testid="message-done" (done)="page.load()" /> } @else { <span class="muted">{{ w.done }}</span> }</td>
+                <td>@if (m.status === 'new') { <tb-staff-action action="contact-done" [payload]="{ id: m.id }" [label]="w.done" tone="soft" testid="message-done" says (done)="page.load()" /> } @else { <span class="muted">{{ w.done }}</span> }</td>
               </tr>
             }</tbody></table>
         }
