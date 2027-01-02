@@ -13,7 +13,21 @@ namespace Tyrebiter.Api.Tests;
 /// <summary>Emails kept, not sent.</summary>
 internal sealed class FakeEmail : IEmail
 {
-    public List<(string To, string Subject, string Text)> Sent { get; } = [];
+    private readonly List<(string To, string Subject, string Text)> sent = [];
+
+    /// <summary>What's been sent, once whatever goes after an answer has gone too: a test that looked sooner would only sometimes see it.</summary>
+    public List<(string To, string Subject, string Text)> Sent
+    {
+        get
+        {
+            if (Until is null && !Monitor.IsEntered(sent)) Settle?.Invoke();
+            return sent;
+        }
+    }
+
+    /// <summary>Waits for what our server's still sending after it's answered (Security/Evenly.cs).</summary>
+    public Action? Settle { get; set; }
+
     public List<string?> ReplyTo { get; } = [];
 
     /// <summary>The outbox's emails, as the sender handed them over (each batch one list).</summary>
@@ -52,9 +66,9 @@ internal sealed class FakeEmail : IEmail
     {
         if (Until is { } until) await until;
         if (Gone) return false;
-        lock (Sent)
+        lock (sent)
         {
-            Sent.Add((to, subject, text));
+            sent.Add((to, subject, text));
             ReplyTo.Add(replyTo);
         }
         return true;

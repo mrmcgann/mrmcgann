@@ -520,7 +520,7 @@ private fun WhereThey(page: SecurityPage, said: String?, shared: Shared, busy: B
                 else TextLink(w.security("logOut"), { if (!busy) logOut(s.id) }, Modifier.semantics { contentDescription = "${w.security("logOut")}, $name" }, colour = C.badInk)
             }
         }
-        if (page.sessions.any { !it.here }) PillButton(w.security("logOutRest"), { logOut(null) }, kind = ButtonKind.White, enabled = !busy)
+        if (page.sessions.any { !it.here }) PillButton(w.security("logOutRest"), { logOut(null) }, kind = ButtonKind.Soft, enabled = !busy)
         said?.let { Notice(it, ok = true) }
     }
 }

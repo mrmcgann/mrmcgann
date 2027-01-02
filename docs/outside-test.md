@@ -54,7 +54,7 @@ The first part is for whoever books it. The second is the page to send, as it is
 >
 > **What we've tried ourselves**
 >
-> Sixteen ways in, nearly six thousand tries, again on every change; you'd have what each of them does and what came of it. We hold ourselves to OWASP's ASVS 5.0 at its
+> Sixteen ways in, about six thousand tries, again on every change; you'd have what each of them does and what came of it. We hold ourselves to OWASP's ASVS 5.0 at its
 > highest level, and to its MASVS for the apps: tell us where you think we don't meet them.
 >
 > **What's not in it**

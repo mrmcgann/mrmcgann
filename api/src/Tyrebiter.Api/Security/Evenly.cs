@@ -36,13 +36,16 @@ public sealed class Evenly(ILogger<Evenly> log) : IHostedService
         }
     }
 
+    /// <summary>Once everything that's been begun is done.</summary>
+    public Task DoneAsync() => Task.WhenAll(going.Values);
+
     public Task StartAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
     public async Task StopAsync(CancellationToken cancellationToken)
     {
         try
         {
-            await Task.WhenAll(going.Values).WaitAsync(cancellationToken);
+            await DoneAsync().WaitAsync(cancellationToken);
         }
         catch (OperationCanceledException)
         {

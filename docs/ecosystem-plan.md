@@ -55,6 +55,9 @@ The database job (below, "Stage 6, part 1") was started before the order was dec
 
 ## Stage 1, part 1: our own sign-in (built; switched on at the data move)
 
+(As it was built then. Stage 7, part 7 changed how wrong passwords are counted, how long a log-in's pass lasts, what each device holds, and how a
+change is checked; that part is what's true now.)
+
 Migration 70 (`signin` schema: no member or visitor can reach it, only the API through its functions),
 `api/src/Tyrebiter.Api/Services/OwnSignIn.cs` (`ISignIn`), `SignInKit.cs` (keys, codes, authenticator apps, bcrypt,
 Have I Been Pwned), `Passkeys.cs` (.NET's own passkey checks) and `Endpoints/AuthEndpoints.Own.cs`. Words in

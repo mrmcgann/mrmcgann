@@ -159,6 +159,7 @@ public sealed partial class OwnSignInTests(ApiFactory api)
                 if (mobile is not null) s.AddSingleton(mobile);
             });
         });
+        mail.Settle = () => Assert.True(host.Services.GetRequiredService<Security.Evenly>().DoneAsync().Wait(TimeSpan.FromSeconds(30)), "what goes after an answer never went");
         return (host, mail);
     }
 

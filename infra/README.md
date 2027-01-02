@@ -456,6 +456,7 @@ load balancer). Nothing is set up by clicking, so it can be rebuilt from here.
       second step, never a text message; each with two people in it and nobody else. Take off every phone number that could be used to get back in.
       Turn on whatever says "require two-step for everybody".
     - **The domain**: ask the registrar to lock it, so it can't be moved without ringing somebody (they call it a registry lock, or a transfer lock).
+      And turn on DNSSEC where its records are kept, so nobody on the way can answer for us and send people somewhere else.
     - **Email nobody can fake**. An email that looks just like ours is how most people are talked out of an account. Where the domain's kept, add:
       - what Resend gives you (Domains → the domain): it signs each email we send;
       - a TXT record on the domain itself saying who may send as us: one only, and ending `-all`, so nobody else can. With Google Workspace for

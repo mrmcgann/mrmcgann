@@ -390,7 +390,7 @@ struct SecurityView: View {
                         }
                     }
                 }
-                if page.sessions.contains(where: { !$0.here }) { PillButton(title: w("logOutRest"), kind: .white) { Task { await logOut(nil) } }.disabled(busy) }
+                if page.sessions.contains(where: { !$0.here }) { PillButton(title: w("logOutRest"), kind: .soft) { Task { await logOut(nil) } }.disabled(busy) }
                 if let said { NoticeBox(text: said, ok: true) }
             }
         }
